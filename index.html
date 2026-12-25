@@ -353,7 +353,7 @@
 <body>
 <div id="app">
  <div id="sceneWrap">
-  <div id="viewHint" aria-hidden="true">拖动 360° 旋转 · 双指捏合缩放 · 点小人看详情</div>
+  <div id="viewHint" aria-hidden="true">上下左右拖动无死角旋转 · 双指捏合缩放 · 点小人看详情</div>
   <div id="taskBoard">
     <button id="taskBoardHead" type="button" aria-expanded="false" aria-controls="taskList">
       <span class="pulse" aria-hidden="true"></span>
@@ -366,13 +366,13 @@
     <div id="taskList" aria-label="CEO分配的任务清单"></div>
   </div>
   <div id="stage" tabindex="0" role="application"
-       aria-label="AI办公室场景：拖动可360度旋转视角，上下拖动调整倾斜，双指捏合缩放，点击小人查看详情。键盘方向键也可旋转。"></div>
+       aria-label="AI办公室场景：左右拖动可360度旋转视角，上下拖动可在平视与俯视之间无死角调整，双指捏合缩放，点击小人查看详情。键盘方向键也可旋转。"></div>
 
   <div id="legend" aria-label="状态图例">
     <span class="item"><span class="d" style="background:#35c759"></span>空闲</span>
     <span class="item"><span class="d" style="background:#f5a623"></span>工作中</span>
     <span class="item"><span class="d" style="background:#f04438"></span>待拍板</span>
-    <span class="hint">拖动 360° 旋转 · 双指缩放 · 点小人看详情</span>
+    <span class="hint">上下左右拖动旋转 · 双指缩放 · 点小人看详情</span>
   </div>
 
   <div id="controls">
@@ -448,7 +448,8 @@
 "use strict";
 /* ===== 等距轨道投影 =====
    世界坐标:u 沿长边、v 沿短边、z 高度。方位角 theta 可连续转满 360°,
-   倾斜由 K(俯角正弦)控制并限幅,避免翻转。theta=0、K=K0 时与原画完全一致:
+   俯仰由 K(俯角正弦)控制,约 3° 平视到约 76° 俯视无死角。
+   theta=0、K=K0 时与原画完全一致:
    u 轴基向量 (820,220),v 轴基向量 (-260,150),地板中心 (600,400)。 */
 var LX=992.5, LY=461.4, K0=0.3934, A0=0.5986; /* A0≈34.3° */
 var EU=[820,220], EV=[-260,150], ZS=1;         /* 当前基向量与高度缩放 */
@@ -947,11 +948,13 @@ function makeTag(item,dy,isZone){
     b.textContent=item.tag;
   }
   b.setAttribute("aria-label",item.tag);
-  b.addEventListener("pointerdown",function(ev){
+  /* 名牌上也能起手拖动旋转(事件冒泡到 sceneWrap 手势处理);
+     只有没拖动的点按才打开详情,拖完松手不误触 */
+  b.addEventListener("click",function(ev){
     ev.stopPropagation();
-    if(stopMotionFn) stopMotionFn();
+    if(typeof moved!=="undefined"&&moved>=8) return;
+    openCard(item);
   });
-  b.addEventListener("click",function(ev){ ev.stopPropagation(); openCard(item); });
   stage.appendChild(b);
   tagEls[item.id]=b;
   tagItems.push({el:b,u:item.u,v:item.v,dy:dy,zone:isZone,lastZ:-1});
@@ -1031,10 +1034,17 @@ function closeCard(){
 }
 document.getElementById("cardClose").addEventListener("click",closeCard);
 
-/* ===== 360° 旋转 / 倾斜 / 双指缩放 / 平移 =====
+/* ===== 无死角旋转(方位 360° + 俯仰平视↔俯视)/ 双指缩放 / 平移 =====
    目标状态 tgt 由手势直接驱动,当前状态 cur 在 rAF 里插值跟随;
-   松手后角速度带惯性衰减。变换只走 transform,结构件按方位角重投影。 */
-var KMIN=0.20, KMAX=0.62, SCMIN=0.65, SCMAX=3.4;
+   松手后角速度带惯性衰减。变换只走 transform,结构件按方位角重投影。
+   俯仰角 asin(k) 从约 3°(接近平视)到约 76°(接近正上方俯视);
+   上下拖动按角度走,与左右拖动的灵敏度一致,一划即可到位。 */
+var KMIN=0.06, KMAX=0.97, SCMIN=0.65, SCMAX=3.4;
+var PHIMIN=Math.asin(KMIN), PHIMAX=Math.asin(KMAX);
+function tiltBy(k,deg){
+  var phi=clampN(Math.asin(clampN(k,-1,1))+deg*Math.PI/180,PHIMIN,PHIMAX);
+  return Math.sin(phi);
+}
 var cur={th:0,k:K0,sc:1,px:0,py:0};
 var tgt={th:0,k:K0,sc:1,px:0,py:0};
 var stageW=1120, stageH=575;
@@ -1058,11 +1068,29 @@ function clampPan(s){
   return ncx!==cx||ncy!==cy;
 }
 
-/* --- 渲染 --- */
+/* --- 渲染 ---
+   fitCur/offXCur/offYCur:俯仰变化时地板纵深随之胀缩,自动适配缩放并
+   重新居中,保证从平视到俯视整个办公室始终完整在画面内(默认视角 fit=1)。
+   spriteHF/spriteWF:精灵随俯角变矮变窄,俯视时像从上方看下去。 */
 var lastTh=NaN,lastK=NaN,lastSc=NaN,lastPx=NaN,lastPy=NaN,lastOrderKey="";
+var fitCur=1,offXCur=0,offYCur=0,spriteHF=1,spriteWF=1;
 function renderScene(){
   updateBasis(cur.th,cur.k);
   baseG.innerHTML=buildBase();
+  var corners=[[0,0,0],[1,0,0],[1,1,0],[0,1,0],[0,0,118],[1,0,118],[1,1,118],[0,1,118]];
+  var minX=1e9,maxX=-1e9,minY=1e9,maxY=-1e9,ci,cp;
+  for(ci=0;ci<corners.length;ci++){
+    cp=P(corners[ci][0],corners[ci][1],corners[ci][2]);
+    if(cp[0]<minX)minX=cp[0]; if(cp[0]>maxX)maxX=cp[0];
+    if(cp[1]<minY)minY=cp[1]; if(cp[1]>maxY)maxY=cp[1];
+  }
+  /* 纵向按 545 适配(舞台高 575),给四角外的名牌留边距;默认视角 fit 仍为 1 */
+  fitCur=clampN(Math.min(1120/(maxX-minX),545/(maxY-minY))/1.037,0.5,1);
+  offXCur=600-(minX+maxX)/2;
+  /* 默认视角居中点 341;俯视缩小时渐移到舞台中心 372.5,四角都不出画 */
+  offYCur=(341+31.5*clampN((1-fitCur)/0.22,0,1))-(minY+maxY)/2;
+  spriteHF=clampN(0.55+0.45*ZS,0.6,1.06);
+  spriteWF=clampN(0.82+0.18*ZS,0.86,1.02);
   var i,item,a,d;
   for(i=0;i<E.length;i++){
     item=E[i];
@@ -1071,7 +1099,9 @@ function renderScene(){
     }else{
       a=P(item.u,item.v,item.z); d=Pd(item.u,item.v,item.z);
       item.el.setAttribute("transform",
-        "translate("+(a[0]-d[0]).toFixed(1)+" "+(a[1]-d[1]).toFixed(1)+")");
+        "translate("+a[0].toFixed(1)+" "+a[1].toFixed(1)+")"
+        +" scale("+spriteWF.toFixed(3)+" "+spriteHF.toFixed(3)+")"
+        +" translate("+(-d[0]).toFixed(1)+" "+(-d[1]).toFixed(1)+")");
     }
     item.depth=P(item.u,item.v)[1]+item.dy;
   }
@@ -1081,11 +1111,14 @@ function renderScene(){
     lastOrderKey=key;
     for(i=0;i<sorted.length;i++) objG.appendChild(sorted[i].el);
   }
-  /* 名牌:跟随锚点,本身不旋转不镜像;近的压在远的上面 */
+  /* 名牌:跟随锚点,本身不旋转不镜像;近的压在远的上面。
+     俯视时人物/墙体变矮,名牌高度同步收拢,贴回头顶附近 */
+  var zoneDyF=clampN(0.25+0.75*ZS,0.3,1.08);
   for(i=0;i<tagItems.length;i++){
     var t=tagItems[i], an=P(t.u,t.v);
+    var dyEff=t.dy*(t.zone?zoneDyF:spriteHF);
     t.el.style.setProperty("--tx",((an[0]-40)/1120*stageW).toFixed(1)+"px");
-    t.el.style.setProperty("--ty",((an[1]+t.dy-85)/575*stageH).toFixed(1)+"px");
+    t.el.style.setProperty("--ty",((an[1]+dyEff-85)/575*stageH).toFixed(1)+"px");
     var z=(t.zone?12:20)+Math.round(clampN((an[1]-120)/480,0,1)*(t.zone?6:10));
     if(z!==t.lastZ){ t.lastZ=z; t.el.style.zIndex=z; }
   }
@@ -1096,19 +1129,30 @@ function renderScene(){
     if(!m) continue;
     var c=P(m.u,m.v);
     bubbles[i].style.left=((c[0]-40)/1120*100)+"%";
-    bubbles[i].style.top=((c[1]+(m.tagDy||-72)-30-85)/575*100)+"%";
+    bubbles[i].style.top=((c[1]+((m.tagDy||-72)-30)*spriteHF-85)/575*100)+"%";
   }
+}
+/* 实际变换 = 用户缩放/平移 × 俯仰适配(fitCur/offCur,绕舞台中心) */
+function effTransform(s){
+  var eff=s.sc*fitCur;
+  return {
+    eff:eff,
+    tx:s.px+stageW/2*(s.sc-eff)+offXCur*eff*stageW/1120,
+    ty:s.py+stageH/2*(s.sc-eff)+offYCur*eff*stageH/575
+  };
 }
 function renderTransform(){
-  stage.style.transform="translate3d("+cur.px.toFixed(2)+"px,"+cur.py.toFixed(2)+"px,0) scale("+cur.sc.toFixed(4)+")";
-  /* 名牌反向补偿缩放:放大时不至于过大,缩小时保持可读 */
-  stage.style.setProperty("--ts",clampN(1/Math.pow(cur.sc,0.6),0.5,1.1).toFixed(3));
+  var e=effTransform(cur);
+  stage.style.transform="translate3d("+e.tx.toFixed(2)+"px,"+e.ty.toFixed(2)+"px,0) scale("+e.eff.toFixed(4)+")";
+  /* 名牌反向补偿缩放:放大时不至于过大,俯视缩小时保持可读 */
+  stage.style.setProperty("--ts",clampN(1/Math.pow(e.eff,0.6),0.5,1.25).toFixed(3));
 }
 function render(force){
-  if(force||Math.abs(cur.th-lastTh)>0.001||Math.abs(cur.k-lastK)>0.00001){
+  var sceneChanged=force||Math.abs(cur.th-lastTh)>0.001||Math.abs(cur.k-lastK)>0.00001;
+  if(sceneChanged){
     renderScene(); lastTh=cur.th; lastK=cur.k;
   }
-  if(force||cur.sc!==lastSc||cur.px!==lastPx||cur.py!==lastPy){
+  if(sceneChanged||cur.sc!==lastSc||cur.px!==lastPx||cur.py!==lastPy){
     renderTransform(); lastSc=cur.sc; lastPx=cur.px; lastPy=cur.py;
   }
 }
@@ -1197,15 +1241,20 @@ function wrapPoint(ev){
 }
 function focalZoom(newScale,focal){
   var sc=clampN(newScale,SCMIN,SCMAX);
-  var lx=(focal[0]-stage.offsetLeft-tgt.px)/tgt.sc;
-  var ly=(focal[1]-stage.offsetTop-tgt.py)/tgt.sc;
+  var before=effTransform(tgt);
+  var lx=(focal[0]-stage.offsetLeft-before.tx)/before.eff;
+  var ly=(focal[1]-stage.offsetTop-before.ty)/before.eff;
   tgt.sc=sc;
-  tgt.px=focal[0]-stage.offsetLeft-sc*lx;
-  tgt.py=focal[1]-stage.offsetTop-sc*ly;
+  var eff=sc*fitCur;
+  tgt.px=(focal[0]-stage.offsetLeft-eff*lx)
+        -stageW/2*(sc-eff)-offXCur*eff*stageW/1120;
+  tgt.py=(focal[1]-stage.offsetTop-eff*ly)
+        -stageH/2*(sc-eff)-offYCur*eff*stageH/575;
   clampPan(tgt);
 }
 function isUiTarget(ev){
-  return ev.target.closest&&ev.target.closest("#taskBoard,#legend,#controls,#card,.tag");
+  /* 名牌不算 UI 障碍:在名牌上起手也能拖动旋转,点按仍打开详情 */
+  return ev.target.closest&&ev.target.closest("#taskBoard,#legend,#controls,#card");
 }
 
 sceneWrap.addEventListener("pointerdown",function(ev){
@@ -1214,7 +1263,9 @@ sceneWrap.addEventListener("pointerdown",function(ev){
   hideHint();
   freezeMotion();
   pointers.set(ev.pointerId,{x:ev.clientX,y:ev.clientY});
-  try{ sceneWrap.setPointerCapture(ev.pointerId); }catch(e){}
+  /* 在名牌上起手时把捕获给名牌本身,点按的 click 仍落在名牌上 */
+  var tagEl=ev.target.closest?ev.target.closest(".tag"):null;
+  try{ (tagEl||sceneWrap).setPointerCapture(ev.pointerId); }catch(e){}
   if(pointers.size===1){
     dragging=true; moved=0; downT=performance.now(); lastMoveT=downT;
     lastX=ev.clientX; lastY=ev.clientY;
@@ -1226,10 +1277,11 @@ sceneWrap.addEventListener("pointerdown",function(ev){
   }else if(pointers.size===2){
     var ps=Array.from(pointers.values());
     var r=sceneWrap.getBoundingClientRect();
+    var eff0=effTransform(tgt);
     pinch={
       d0:Math.max(1,Math.hypot(ps[0].x-ps[1].x,ps[0].y-ps[1].y)),
       mid0:[(ps[0].x+ps[1].x)/2-r.left,(ps[0].y+ps[1].y)/2-r.top],
-      sc0:tgt.sc,px0:tgt.px,py0:tgt.py
+      sc0:tgt.sc,eff0:eff0.eff,tx0:eff0.tx,ty0:eff0.ty
     };
     moved=999;
   }
@@ -1244,13 +1296,16 @@ sceneWrap.addEventListener("pointermove",function(ev){
     var r=sceneWrap.getBoundingClientRect();
     var d=Math.max(1,Math.hypot(ps[0].x-ps[1].x,ps[0].y-ps[1].y));
     var mid=[(ps[0].x+ps[1].x)/2-r.left,(ps[0].y+ps[1].y)/2-r.top];
-    /* 以双指中点为缩放中心,中点移动同时平移 */
+    /* 以双指中点为缩放中心,中点移动同时平移(含俯仰适配变换) */
     var sc=clampN(pinch.sc0*d/pinch.d0,SCMIN,SCMAX);
-    var lx=(pinch.mid0[0]-stage.offsetLeft-pinch.px0)/pinch.sc0;
-    var ly=(pinch.mid0[1]-stage.offsetTop-pinch.py0)/pinch.sc0;
+    var lx=(pinch.mid0[0]-stage.offsetLeft-pinch.tx0)/pinch.eff0;
+    var ly=(pinch.mid0[1]-stage.offsetTop-pinch.ty0)/pinch.eff0;
+    var eff=sc*fitCur;
     tgt.sc=sc;
-    tgt.px=mid[0]-stage.offsetLeft-sc*lx;
-    tgt.py=mid[1]-stage.offsetTop-sc*ly;
+    tgt.px=(mid[0]-stage.offsetLeft-eff*lx)
+          -stageW/2*(sc-eff)-offXCur*eff*stageW/1120;
+    tgt.py=(mid[1]-stage.offsetTop-eff*ly)
+          -stageH/2*(sc-eff)-offYCur*eff*stageH/575;
     clampPan(tgt);
     lastMoveT=now;
     ensureLoop();
@@ -1268,12 +1323,14 @@ sceneWrap.addEventListener("pointermove",function(ev){
     velPy=clampN(velPy*0.65+(dy/dtm)*0.35,-2.5,2.5);
     velTh=0; velK=0;
   }else{
-    var dth=dx*0.32;                    /* 横向拖动:360° 连续旋转 */
-    var dk=dy*0.0011;                   /* 纵向拖动:倾斜,限幅防翻转 */
+    var dth=dx*0.32;                    /* 左右拖动:方位角 360° 连续旋转 */
+    /* 上下拖动:俯仰角按角度走(与左右同灵敏度),平视↔俯视无死角;
+       向下拖趋向俯视,向上拖趋向平视 */
+    var dk=tiltBy(tgt.k,dy*0.26)-tgt.k;
     tgt.th+=dth;
-    tgt.k=clampN(tgt.k+dk,KMIN,KMAX);
+    tgt.k+=dk;
     velTh=clampN(velTh*0.65+(dth/dtm)*0.35,-0.9,0.9);
-    velK=clampN(velK*0.65+(dk/dtm)*0.35,-0.0007,0.0007);
+    velK=clampN(velK*0.65+(dk/dtm)*0.35,-0.0022,0.0022);
     velPx=0; velPy=0;
   }
   ensureLoop();
@@ -1363,8 +1420,8 @@ stage.addEventListener("keydown",function(ev){
   cancelMotionKeepTarget();
   if(ev.key==="ArrowLeft") tgt.th-=18;
   else if(ev.key==="ArrowRight") tgt.th+=18;
-  else if(ev.key==="ArrowUp") tgt.k=clampN(tgt.k+0.04,KMIN,KMAX);
-  else if(ev.key==="ArrowDown") tgt.k=clampN(tgt.k-0.04,KMIN,KMAX);
+  else if(ev.key==="ArrowUp") tgt.k=tiltBy(tgt.k,6);
+  else if(ev.key==="ArrowDown") tgt.k=tiltBy(tgt.k,-6);
   else if(ev.key==="+"||ev.key==="=")
     focalZoom(tgt.sc*1.2,[sceneWrap.clientWidth/2,sceneWrap.clientHeight/2]);
   else if(ev.key==="-"||ev.key==="_")
