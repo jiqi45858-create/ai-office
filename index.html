@@ -21,15 +21,12 @@
   #app{position:relative;height:100%;overflow:hidden;display:flex;flex-direction:column}
   #sceneWrap{
     position:relative;flex:1 1 auto;min-height:0;
-    display:flex;align-items:center;justify-content:center;
-    container-type:size;touch-action:none;overscroll-behavior:none;
+    touch-action:none;overscroll-behavior:none;
   }
+  /* 舞台铺满整个场景区;建筑由 JS 按可用区自动适配缩放/居中(见 computeFit),
+     不再用固定宽高比小舞台,竖屏也不会只占中间一小块 */
   #stage{
-    position:relative;flex:none;
-    width:min(1320px,99vw,150dvh);
-    width:min(1320px,99cqw,194.78cqh);
-    aspect-ratio:1120/575;
-    transform-origin:0 0;will-change:transform;
+    position:absolute;inset:0;
     touch-action:none;cursor:grab;user-select:none;-webkit-user-select:none;
     outline:none;
   }
@@ -123,7 +120,7 @@
   #legend .d{width:8px;height:8px;border-radius:50%}
   #legend .hint{color:#a2947c;white-space:nowrap}
   /* 视角操作提示(首次打开短暂显示) */
-  #viewHint{
+  #viewHint{display:none;
     position:absolute;left:50%;z-index:15;pointer-events:none;white-space:nowrap;
     bottom:calc(66px + max(env(safe-area-inset-bottom,0px),var(--bottom-padding,0px)));
     transform:translate(-50%,0);
@@ -134,10 +131,12 @@
   }
   #viewHint.hide{opacity:0;transform:translate(-50%,8px)}
   @media (prefers-reduced-motion:reduce){#viewHint{transition:none}}
+  /* 紧凑名牌:全景/小缩放时只显示名字+KPI,放大后显示职位,避免互相遮挡 */
+  #stage.compact .tag .rolePart{display:none}
   @media (max-width:640px){
-    .tag{font-size:8.5px;min-height:16px;padding:2px 5px;gap:3px}
-    .tag .dot{width:5px;height:5px}
-    .tag.zone{font-size:8px;min-height:15px;padding:1px 5px}
+    .tag{font-size:11px;min-height:20px;padding:2px 7px;gap:3px}
+    .tag .dot{width:6px;height:6px}
+    .tag.zone{font-size:10.5px;min-height:19px;padding:2px 7px}
   }
   @media (max-width:560px){#legend{gap:7px;padding:7px 11px;font-size:11px}#legend .hint{display:none}}
 
@@ -780,7 +779,7 @@
 <body>
 <div id="app">
  <div id="sceneWrap">
-  <div id="viewHint" aria-hidden="true">三层大楼：右侧切楼层 · 时钟看全天作息 · 拖动旋转 · 点小人看详情</div>
+  <div id="viewHint" aria-hidden="true">拖动旋转 · 双指缩放 · 点小人看详情</div>
   <div id="nightShade" aria-hidden="true"></div>
   <div id="clockBar" aria-label="公司作息时钟">
     <span class="day" id="clockDay">第 1 天</span>
@@ -1314,12 +1313,14 @@ function kpiFloat(m,delta){
   if(typeof stage==="undefined"||!stage||!m) return;
   var old=stage.querySelectorAll(".kpiFloat");
   while(old.length>=8){ old[0].remove(); old=stage.querySelectorAll(".kpiFloat"); }
-  var c=P(m.cu,m.cv);
   var el=document.createElement("div");
   el.className="kpiFloat "+(delta>=0?"up":"down");
   el.textContent="KPI "+(delta>=0?"+":"")+delta.toFixed(1);
-  el.style.left=clampN(c[0]/1120*100,6,94)+"%";
-  el.style.top=Math.max(6,(c[1]+((m.tagDy||-72)-34))/575*100)+"%";
+  if(typeof mapPt==="function"&&typeof viewSX!=="undefined"){
+    var kp=mapPt(P(m.cu,m.cv));
+    el.style.left=clampN(kp[0],56,Math.max(56,stageW-56))+"px";
+    el.style.top=clampN(kp[1]+((m.tagDy||-72)-40)*viewSX*charBoost,44,Math.max(44,stageH-80))+"px";
+  }
   stage.appendChild(el);
   setTimeout(function(){ el.remove(); },1950);
 }
@@ -1835,7 +1836,6 @@ function addElevator(){
     }
     return s;
   },4);
-  add(0.947,0.93,labelSprite(0.947,0.93,106,currentFloor+"F 电梯",13,"#8a5f2a",800),-100,{z:98});
 }
 function roundTableObj(u,v,r){
   var c=Pd(u,v);
@@ -1993,8 +1993,7 @@ function buildFloor1Objects(){
       +rect(c[0]-11,c[1]-59,22,17,2,"#a8dcf2")
       +line([c[0]-8,c[1]-53],[c[0]+5,c[1]-53],"#ffffff",2.4)
       +line([c[0]-8,c[1]-48],[c[0]+1,c[1]-48],"#f2b879",2.4)
-      +circ([c[0],c[1]-34],5,"#57e6a9",'class="steamPuff"')
-      +labelSprite(0.845,0.905,72,"打卡机",11,"#0b7a6c",800),-2);
+      +circ([c[0],c[1]-34],5,"#57e6a9",'class="steamPuff"'),-2);
   })();
   addElevator();
 }
@@ -2032,7 +2031,7 @@ function buildFloor2Objects(){
     });
     add(r.desk[0],r.desk[1],laptop(r.desk[0],r.desk[1]),-4,{z:29});
     /* 门牌写名字 */
-    add(doorU,wallV,labelSprite(doorU,wallV,64,m.name+" 的宿舍",11.5,"#8a5f2a",800),-58,{z:54});
+    add(doorU,wallV,labelSprite(doorU,wallV,60,String(201+i),10.5,"rgba(138,95,42,.8)",800),-54,{z:54});
   });
   /* 公共卫浴间:洗漱台x4+镜子+淋浴间x3+马桶 */
   add(0.865,0.24,function(){
@@ -2062,7 +2061,6 @@ function buildFloor2Objects(){
       +line([c[0],c[1]-54],[c[0],c[1]-30],"#7fc4de",2)
       +line([c[0]+6,c[1]-54],[c[0]+6,c[1]-34],"#a8d8ea",2)+'</g>',-2);
   });
-  add(0.865,0.20,labelSprite(0.865,0.20,96,"卫浴间",13,"#0b7a6c",800),-88,{z:88});
   /* 洗衣房:洗衣机x3(滚筒转)+晾衣区+衣篮 */
   add(0.865,0.69,function(){
     return partitionU(0.73,0.54,0.855)+partitionV(0.54,0.73,0.86);
@@ -2089,7 +2087,6 @@ function buildFloor2Objects(){
       +line([b[0],b[1]],[b[0],b[1]-40],"#8d99a5",3)
       +line([a[0],a[1]-40],[b[0],b[1]-40],"#8d99a5",2.4)+clothes,2);
   })();
-  add(0.865,0.70,labelSprite(0.865,0.70,96,"洗衣房",13,"#3f7d4e",800),-88,{z:88});
   add(0.36,0.50,plant(0.36,0.50,0.8));
   add(0.60,0.50,plant(0.60,0.50,0.8));
   addElevator();
@@ -2111,7 +2108,6 @@ function buildFloor3Objects(){
       +'<path class="steamPuff" d="M'+(c[0]-4)+' '+(c[1]-12)+' q2,-4 0,-7 M'+(c[0]+4)+' '+(c[1]-12)
       +' q2,-4 0,-7" fill="none" stroke="#c9b8a0" stroke-width="1.6" stroke-linecap="round"/>',-4,{z:34});
   });
-  add(0.24,0.10,labelSprite(0.24,0.10,104,"食堂 · 取餐窗口",13,"#b56a1e",800),-96,{z:96});
   /* 厨房灶台(做晚餐) */
   add(0.075,0.24,function(){
     return box(0.02,0.16,0.11,0.16,30,"#e8edf2","#cdd6df","#b4c2cf");
@@ -2150,7 +2146,6 @@ function buildFloor3Objects(){
         +ell([cc[0],cc[1]-13],7,2.6,"#8a5a34"),-4,{z:38});
     });
   })();
-  add(0.75,0.10,labelSprite(0.75,0.10,104,"咖啡厅",13,"#6b4f36",800),-96,{z:96});
   [[0.62,0.28],[0.76,0.34],[0.90,0.27]].forEach(function(tp){
     add(tp[0],tp[1],roundTableObj(tp[0],tp[1],34));
     add(tp[0]-0.045,tp[1]+0.02,chair(tp[0]-0.045,tp[1]+0.01,"#c9a878"),2);
@@ -2170,7 +2165,6 @@ function buildFloor3Objects(){
       +rect(c[0]-17,c[1]-58,34,14,2,"#a8dcf2")
       +line([c[0]-13,c[1]-51],[c[0]+6,c[1]-51],"#ffffff",2.6),-2);
   });
-  add(0.22,0.60,labelSprite(0.22,0.60,104,"健身房",13,"#2e7d5b",800),-96,{z:96});
   add(0.42,0.66,function(){
     return box(0.395,0.56,0.05,0.20,26,"#5b6672","#454f5a","#39424c");
   },1);
@@ -2203,7 +2197,6 @@ function buildFloor3Objects(){
       return s;
     },2);
   });
-  add(0.70,0.60,labelSprite(0.70,0.60,104,"超市",13,"#2c5f8a",800),-96,{z:96});
   add(0.70,0.92,function(){
     var s=box(0.60,0.885,0.20,0.07,32,"#eef4f8","#d5e2ec","#bccfde");
     s+=box(0.76,0.89,0.035,0.05,20,"#4c5866","#333a45","#262d3b",32);
@@ -2241,8 +2234,10 @@ var stage=document.getElementById("stage");
 var sceneWrap=document.getElementById("sceneWrap");
 updateBasis(0,K0);          /* 精灵按默认视角绘制 */
 buildObjects();
-stage.innerHTML='<svg viewBox="40 85 1120 575" role="img" aria-label="AI办公室三层大楼等距插画">'
-  +'<g id="baseG"></g><g id="objG"></g></svg>';
+stage.innerHTML='<svg id="sceneSvg" viewBox="0 0 1120 575" preserveAspectRatio="none" role="img" aria-label="AI办公室三层大楼等距插画">'
+  +'<g id="worldG"><g id="baseG"></g><g id="objG"></g></g></svg>';
+var sceneSvg=document.getElementById("sceneSvg");
+var worldG=document.getElementById("worldG");
 var baseG=document.getElementById("baseG");
 var objG=document.getElementById("objG");
 var SVGNS="http://www.w3.org/2000/svg";
@@ -2305,7 +2300,11 @@ function makeTag(item,dy,isZone,floor){
   b.dataset.id=item.id;
   if(item.status||!isZone){
     b.dataset.status=item.status||"working";
-    b.innerHTML='<span class="dot"></span>'+item.tag
+    var tagParts=String(item.tag).split(" · ");
+    var tagHtml=tagParts.length>1
+      ? tagParts[0]+'<span class="rolePart"> · '+tagParts.slice(1).join(" · ")+'</span>'
+      : item.tag;
+    b.innerHTML='<span class="dot"></span>'+tagHtml
       +(!isZone&&typeof ABILITY!=="undefined"&&ABILITY[item.id]
         ?'<span class="tagKpi" title="KPI"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"><path d="M8 21h8M12 17v4M7 4h10v6a5 5 0 0 1-10 0V4Z"/><path d="M7 6H4a1 1 0 0 0-1 1c0 2.2 1.8 4 4 4M17 6h3a1 1 0 0 1 1 1c0 2.2-1.8 4-4 4"/></svg><span class="tagKpiNum">'+Math.round(kpiOf(item.id).kpi)+'</span></span>'
         :"");
@@ -2350,9 +2349,14 @@ function renderTaskBoard(){
         +'<span class="who">'+escHtml(m.name)+'</span><span>'+escHtml(rowText)+'</span></div>';
   });
   taskListEl.innerHTML=html;
-  taskBoardSub.textContent=boardNote||(pending
-    ? working+" 人工作中 · "+pending+" 人待拍板 · 无人闲着"
-    : "全员工作中 · 无人闲着 · 点开看分工");
+  updateBoardSub(pending,working);
+}
+function updateBoardSub(pending,working){
+  if(typeof simMin==="undefined") return;
+  var base="第 "+simDay+" 天 "+fmtMin(simMin)+" · "+phaseLabel();
+  taskBoardSub.textContent=boardNote
+    ? base+" · "+boardNote
+    : base+" · 点开看大家在干嘛";
 }
 renderTaskBoard();
 document.getElementById("taskBoardHead").addEventListener("click",function(){
@@ -2414,7 +2418,7 @@ document.getElementById("cardClose").addEventListener("click",function(){
    松手后角速度带惯性衰减。变换只走 transform,结构件按方位角重投影。
    俯仰角 asin(k) 从约 3°(接近平视)到约 76°(接近正上方俯视);
    上下拖动按角度走,与左右拖动的灵敏度一致,一划即可到位。 */
-var KMIN=0.06, KMAX=0.97, SCMIN=0.65, SCMAX=3.4;
+var KMIN=0.06, KMAX=0.97, SCMIN=1, SCMAX=3.2; /* 缩放下限=铺满全景,不能缩成一小团 */
 var PHIMIN=Math.asin(KMIN), PHIMAX=Math.asin(KMAX);
 function tiltBy(k,deg){
   var phi=clampN(Math.asin(clampN(k,-1,1))+deg*Math.PI/180,PHIMIN,PHIMAX);
@@ -2428,49 +2432,74 @@ var reducedMotion=window.matchMedia&&window.matchMedia("(prefers-reduced-motion:
 function clampN(x,a,b){ return x<a?a:x>b?b:x; }
 E.forEach(function(item,i){ item.idx=i; });
 
+/* ===== 自动适配:建筑铺满可用场景区 =====
+   舞台=整个场景区。建筑逻辑包围盒用与方位角无关的上界估算
+   (boundW/boundH 只随俯仰 k 变),所以旋转一圈缩放比例恒定、
+   建筑始终居中,不忽大忽小。竖屏时纵向拉伸地板纵深填满高度,
+   精灵(人物/家具小件)反向补偿拉伸,保持自身比例不被压扁拉长。
+   顶部任务横幅与底部时钟/按钮区预留,不被建筑压住。 */
+var fitSX=0.5, fitSY=0.5, viewSX=0.5, viewSY=0.5;
+var viewCX=0, viewCY=0, cyLog=341, centerY=0, availH=0;
+var boundW=1085, boundH=533, spriteHF=1, spriteWF=1, charBoost=1, spriteBoost=1;
+function computeFit(){
+  var portrait=stageW<stageH;
+  var topReserve=portrait?86:16;
+  var botReserve=portrait?102:64;
+  availH=Math.max(180,stageH-topReserve-botReserve);
+  centerY=topReserve+availH/2;
+  boundH=cur.k*980+118*ZS+20;
+  var availW=Math.max(200,stageW-14);
+  var fx=availW/boundW, fy=availH/boundH;
+  var cap=portrait?2.55:1.14;
+  fitSX=fx;
+  fitSY=clampN(fy,fx*0.85,fx*cap);
+  if(fitSY<=fx*0.851&&fy<fx*0.85){ fitSY=fy; fitSX=fy/0.85; }
+  cyLog=400-59*ZS+12;
+  charBoost=clampN(0.42/fitSX,1,1.32);
+  spriteBoost=clampN(0.42/fitSX,1,1.15);
+}
 function measure(){
-  stageW=stage.offsetWidth||1120;
-  stageH=stage.offsetHeight||575;
+  stageW=sceneWrap.clientWidth||window.innerWidth||1120;
+  stageH=sceneWrap.clientHeight||window.innerHeight||575;
+  if(sceneSvg) sceneSvg.setAttribute("viewBox","0 0 "+stageW+" "+stageH);
+  computeFit();
+}
+/* 逻辑坐标 -> 舞台像素(名牌/气泡/KPI 飘字与建筑共用同一映射,永不脱节) */
+function mapPt(p){
+  return [viewCX+(p[0]-600)*viewSX, viewCY+(p[1]-cyLog)*viewSY];
 }
 function clampPan(s){
-  var wrapW=sceneWrap.clientWidth||window.innerWidth;
-  var wrapH=sceneWrap.clientHeight||window.innerHeight;
-  var cx=stage.offsetLeft+s.px+s.sc*stageW/2;
-  var cy=stage.offsetTop+s.py+s.sc*stageH/2;
-  var ncx=clampN(cx,-wrapW*0.12,wrapW*1.12);
-  var ncy=clampN(cy,-wrapH*0.12,wrapH*1.12);
-  s.px+=ncx-cx; s.py+=ncy-cy;
-  return ncx!==cx||ncy!==cy;
+  var hw=boundW*fitSX*s.sc/2, hh=boundH*fitSY*s.sc/2;
+  var limX=Math.min(hw*0.8,Math.max(20,hw-stageW/2+52));
+  var limY=Math.min(hh*0.8,Math.max(20,hh-availH/2+52));
+  var nx=clampN(s.px,-limX,limX), ny=clampN(s.py,-limY,limY);
+  var changed=nx!==s.px||ny!==s.py;
+  s.px=nx; s.py=ny;
+  return changed;
 }
 
-/* --- 渲染 ---
-   fitCur/offXCur/offYCur:俯仰变化时地板纵深随之胀缩,自动适配缩放并
-   重新居中,保证从平视到俯视整个办公室始终完整在画面内(默认视角 fit=1)。
-   spriteHF/spriteWF:精灵随俯角变矮变窄,俯视时像从上方看下去。 */
+/* --- 渲染 --- */
 var lastTh=NaN,lastK=NaN,lastSc=NaN,lastPx=NaN,lastPy=NaN,lastOrderKey="";
 var lastStructTh=0,lastStructK=K0; /* 视角没变时不重绘结构件,走动帧只挪精灵/名牌/气泡 */
-var fitCur=1,offXCur=0,offYCur=0,spriteHF=1,spriteWF=1;
 function renderScene(){
   updateBasis(cur.th,cur.k);
+  computeFit();
+  viewSX=fitSX*cur.sc; viewSY=fitSY*cur.sc;
+  viewCX=stageW/2+cur.px; viewCY=centerY+cur.py;
+  if(worldG) worldG.setAttribute("transform",
+    "translate("+viewCX.toFixed(1)+" "+viewCY.toFixed(1)+")"
+    +" scale("+viewSX.toFixed(4)+" "+viewSY.toFixed(4)+")"
+    +" translate(-600 "+(-cyLog).toFixed(1)+")");
+  stage.classList.toggle("compact",stageW<680&&cur.sc<1.55);
+  stage.style.setProperty("--ts",clampN(1/Math.pow(cur.sc,0.42),0.62,1).toFixed(3));
   var viewChanged=Math.abs(cur.th-lastStructTh)>0.001||Math.abs(cur.k-lastStructK)>0.00001;
   if(viewChanged){
     baseG.innerHTML=buildBase();
     lastStructTh=cur.th; lastStructK=cur.k;
   }
-  var corners=[[0,0,0],[1,0,0],[1,1,0],[0,1,0],[0,0,118],[1,0,118],[1,1,118],[0,1,118]];
-  var minX=1e9,maxX=-1e9,minY=1e9,maxY=-1e9,ci,cp;
-  for(ci=0;ci<corners.length;ci++){
-    cp=P(corners[ci][0],corners[ci][1],corners[ci][2]);
-    if(cp[0]<minX)minX=cp[0]; if(cp[0]>maxX)maxX=cp[0];
-    if(cp[1]<minY)minY=cp[1]; if(cp[1]>maxY)maxY=cp[1];
-  }
-  /* 纵向按 545 适配(舞台高 575),给四角外的名牌留边距;默认视角 fit 仍为 1 */
-  fitCur=clampN(Math.min(1120/(maxX-minX),545/(maxY-minY))/1.037,0.5,1);
-  offXCur=600-(minX+maxX)/2;
-  /* 默认视角居中点 341;俯视缩小时渐移到舞台中心 372.5,四角都不出画 */
-  offYCur=(341+31.5*clampN((1-fitCur)/0.22,0,1))-(minY+maxY)/2;
   spriteHF=clampN(0.55+0.45*ZS,0.6,1.06);
   spriteWF=clampN(0.82+0.18*ZS,0.86,1.02);
+  var unStretch=viewSX/viewSY; /* 精灵反拉伸:净比例与横向一致 */
   var i,item,a,d;
   for(i=0;i<E.length;i++){
     item=E[i];
@@ -2483,14 +2512,16 @@ function renderScene(){
       a=P(mm.cu,mm.cv,item.z); d=Pd(item.bu,item.bv,item.z);
       item.el.setAttribute("transform",
         "translate("+a[0].toFixed(1)+" "+a[1].toFixed(1)+")"
-        +" scale("+(spriteWF*mm.face).toFixed(3)+" "+spriteHF.toFixed(3)+")"
+        +" scale("+(spriteWF*charBoost*mm.face).toFixed(3)+" "
+        +(spriteHF*charBoost*unStretch).toFixed(3)+")"
         +" translate("+(-d[0]).toFixed(1)+" "+(-d[1]).toFixed(1)+")");
       item.depth=a[1]+item.dy;
     }else{
       a=P(item.u,item.v,item.z); d=Pd(item.u,item.v,item.z);
       item.el.setAttribute("transform",
         "translate("+a[0].toFixed(1)+" "+a[1].toFixed(1)+")"
-        +" scale("+spriteWF.toFixed(3)+" "+spriteHF.toFixed(3)+")"
+        +" scale("+(spriteWF*spriteBoost).toFixed(3)+" "
+        +(spriteHF*spriteBoost*unStretch).toFixed(3)+")"
         +" translate("+(-d[0]).toFixed(1)+" "+(-d[1]).toFixed(1)+")");
       item.depth=P(item.u,item.v)[1]+item.dy;
     }
@@ -2501,54 +2532,59 @@ function renderScene(){
     lastOrderKey=key;
     for(i=0;i<sorted.length;i++) objG.appendChild(sorted[i].el);
   }
-  /* 名牌:跟随锚点,本身不旋转不镜像;近的压在远的上面。
-     俯视时人物/墙体变矮,名牌高度同步收拢,贴回头顶附近 */
-  var zoneDyF=clampN(0.25+0.75*ZS,0.3,1.08);
-  for(i=0;i<tagItems.length;i++){
-    var t=tagItems[i];
+  /* 名牌:每人一个,紧跟本人;不在当前楼层绝不显示;边缘钳制不飘出画面;
+     碰撞避让:重叠时把靠后的名牌逐级上移错开(区域标签让成员名牌) */
+  var placed=[];
+  var ordered=tagItems.slice().sort(function(x,y){
+    return (x.zone?1:0)-(y.zone?1:0);
+  });
+  for(i=0;i<ordered.length;i++){
+    var t=ordered[i];
     var vis=t.zone?(t.floor===currentFloor):(t.member.floor===currentFloor);
     t.el.style.display=vis?"":"none";
     if(!vis) continue;
     var an=t.member?P(t.member.cu,t.member.cv):P(t.u,t.v);
-    var dyEff=t.dy*(t.zone?zoneDyF:spriteHF);
-    t.el.style.setProperty("--tx",((an[0]-40)/1120*stageW).toFixed(1)+"px");
-    t.el.style.setProperty("--ty",((an[1]+dyEff-85)/575*stageH).toFixed(1)+"px");
+    var sp=mapPt(an);
+    var dyScreen=t.dy*viewSX*(t.zone?0.92:charBoost*spriteHF);
+    var tx=sp[0], ty=sp[1]+dyScreen;
+    var w=t.el.offsetWidth||64, h=t.el.offsetHeight||20;
+    tx=clampN(tx,w/2+3,Math.max(w/2+3,stageW-w/2-3));
+    ty=clampN(ty,h+4,Math.max(h+4,stageH-58));
+    for(var pass=0;pass<3;pass++){
+      var moved=false;
+      for(var j=0;j<placed.length;j++){
+        var q=placed[j];
+        if(Math.abs(tx-q.x)<(w+q.w)/2+2&&Math.abs(ty-q.y)<(h+q.h)/2+2){
+          ty=q.y-(h+q.h)/2-3;
+          moved=true;
+        }
+      }
+      if(!moved) break;
+    }
+    ty=clampN(ty,h+4,Math.max(h+4,stageH-58));
+    placed.push({x:tx,y:ty,w:w,h:h});
+    t.el.style.setProperty("--tx",tx.toFixed(1)+"px");
+    t.el.style.setProperty("--ty",ty.toFixed(1)+"px");
     var z=(t.zone?12:20)+Math.round(clampN((an[1]-120)/480,0,1)*(t.zone?6:10));
     if(z!==t.lastZ){ t.lastZ=z; t.el.style.zIndex=z; }
   }
-  /* 调度气泡跟随人物 */
+  /* 调度气泡跟随人物(与建筑同一映射) */
   var bubbles=stage.querySelectorAll(".bubble");
   for(i=0;i<bubbles.length;i++){
     var m=members.filter(function(x){ return x.id===bubbles[i].dataset.for; })[0];
     if(!m) continue;
     bubbles[i].style.display=m.floor===currentFloor?"":"none";
-    var c=P(m.cu,m.cv);
-    bubbles[i].style.left=clampN((c[0]-40)/1120*100,10,90)+"%";
-    bubbles[i].style.top=Math.max(14,(c[1]+((m.tagDy||-72)-30)*spriteHF-85)/575*100)+"%";
+    var bp=mapPt(P(m.cu,m.cv));
+    bubbles[i].style.left=clampN(bp[0],74,Math.max(74,stageW-74))+"px";
+    bubbles[i].style.top=clampN(bp[1]+((m.tagDy||-72)-36)*viewSX*charBoost,52,Math.max(52,stageH-90))+"px";
   }
-}
-/* 实际变换 = 用户缩放/平移 × 俯仰适配(fitCur/offCur,绕舞台中心) */
-function effTransform(s){
-  var eff=s.sc*fitCur;
-  return {
-    eff:eff,
-    tx:s.px+stageW/2*(s.sc-eff)+offXCur*eff*stageW/1120,
-    ty:s.py+stageH/2*(s.sc-eff)+offYCur*eff*stageH/575
-  };
-}
-function renderTransform(){
-  var e=effTransform(cur);
-  stage.style.transform="translate3d("+e.tx.toFixed(2)+"px,"+e.ty.toFixed(2)+"px,0) scale("+e.eff.toFixed(4)+")";
-  /* 名牌反向补偿缩放:放大时不至于过大,俯视缩小时保持可读 */
-  stage.style.setProperty("--ts",clampN(1/Math.pow(e.eff,0.6),0.5,1.25).toFixed(3));
 }
 function render(force){
-  var sceneChanged=force||Math.abs(cur.th-lastTh)>0.001||Math.abs(cur.k-lastK)>0.00001;
-  if(sceneChanged){
-    renderScene(); lastTh=cur.th; lastK=cur.k;
-  }
-  if(sceneChanged||cur.sc!==lastSc||cur.px!==lastPx||cur.py!==lastPy){
-    renderTransform(); lastSc=cur.sc; lastPx=cur.px; lastPy=cur.py;
+  var changed=force||Math.abs(cur.th-lastTh)>0.001||Math.abs(cur.k-lastK)>0.00001
+    ||cur.sc!==lastSc||cur.px!==lastPx||cur.py!==lastPy;
+  if(changed){
+    renderScene();
+    lastTh=cur.th; lastK=cur.k; lastSc=cur.sc; lastPx=cur.px; lastPy=cur.py;
   }
 }
 
@@ -2628,7 +2664,7 @@ function hideHint(){
   hintHidden=true;
   viewHint.classList.add("hide");
 }
-setTimeout(hideHint,4200);
+setTimeout(hideHint,2600);
 
 function wrapPoint(ev){
   var r=sceneWrap.getBoundingClientRect();
@@ -2636,15 +2672,12 @@ function wrapPoint(ev){
 }
 function focalZoom(newScale,focal){
   var sc=clampN(newScale,SCMIN,SCMAX);
-  var before=effTransform(tgt);
-  var lx=(focal[0]-stage.offsetLeft-before.tx)/before.eff;
-  var ly=(focal[1]-stage.offsetTop-before.ty)/before.eff;
+  /* 焦点下的逻辑点保持不动 */
+  var lx=600+(focal[0]-(stageW/2+tgt.px))/(fitSX*tgt.sc);
+  var ly=cyLog+(focal[1]-(centerY+tgt.py))/(fitSY*tgt.sc);
   tgt.sc=sc;
-  var eff=sc*fitCur;
-  tgt.px=(focal[0]-stage.offsetLeft-eff*lx)
-        -stageW/2*(sc-eff)-offXCur*eff*stageW/1120;
-  tgt.py=(focal[1]-stage.offsetTop-eff*ly)
-        -stageH/2*(sc-eff)-offYCur*eff*stageH/575;
+  tgt.px=focal[0]-stageW/2-(lx-600)*fitSX*sc;
+  tgt.py=focal[1]-centerY-(ly-cyLog)*fitSY*sc;
   clampPan(tgt);
 }
 function isUiTarget(ev){
@@ -2672,11 +2705,10 @@ sceneWrap.addEventListener("pointerdown",function(ev){
   }else if(pointers.size===2){
     var ps=Array.from(pointers.values());
     var r=sceneWrap.getBoundingClientRect();
-    var eff0=effTransform(tgt);
     pinch={
       d0:Math.max(1,Math.hypot(ps[0].x-ps[1].x,ps[0].y-ps[1].y)),
       mid0:[(ps[0].x+ps[1].x)/2-r.left,(ps[0].y+ps[1].y)/2-r.top],
-      sc0:tgt.sc,eff0:eff0.eff,tx0:eff0.tx,ty0:eff0.ty
+      sc0:tgt.sc,px0:tgt.px,py0:tgt.py
     };
     moved=999;
   }
@@ -2693,14 +2725,11 @@ sceneWrap.addEventListener("pointermove",function(ev){
     var mid=[(ps[0].x+ps[1].x)/2-r.left,(ps[0].y+ps[1].y)/2-r.top];
     /* 以双指中点为缩放中心,中点移动同时平移(含俯仰适配变换) */
     var sc=clampN(pinch.sc0*d/pinch.d0,SCMIN,SCMAX);
-    var lx=(pinch.mid0[0]-stage.offsetLeft-pinch.tx0)/pinch.eff0;
-    var ly=(pinch.mid0[1]-stage.offsetTop-pinch.ty0)/pinch.eff0;
-    var eff=sc*fitCur;
+    var lx=600+(pinch.mid0[0]-(stageW/2+pinch.px0))/(fitSX*pinch.sc0);
+    var ly=cyLog+(pinch.mid0[1]-(centerY+pinch.py0))/(fitSY*pinch.sc0);
     tgt.sc=sc;
-    tgt.px=(mid[0]-stage.offsetLeft-eff*lx)
-          -stageW/2*(sc-eff)-offXCur*eff*stageW/1120;
-    tgt.py=(mid[1]-stage.offsetTop-eff*ly)
-          -stageH/2*(sc-eff)-offYCur*eff*stageH/575;
+    tgt.px=mid[0]-stageW/2-(lx-600)*fitSX*sc;
+    tgt.py=mid[1]-centerY-(ly-cyLog)*fitSY*sc;
     clampPan(tgt);
     lastMoveT=now;
     ensureLoop();
@@ -2795,7 +2824,6 @@ bindInstant(btnMode,function(){
     :"切换拖动模式：当前旋转，点按切换为平移");
   btnModeText.textContent=pan?"平移":"旋转";
   stage.classList.toggle("panmode",pan);
-  showToast(pan?"已切换为平移模式：拖动画面移动位置":"已切换为旋转模式：上下左右拖动无死角旋转",false,1800);
 });
 function resetView(){
   hideHint();
@@ -2813,7 +2841,6 @@ function resetView(){
 }
 document.getElementById("btnReset").addEventListener("click",function(){
   resetView();
-  showToast("视角已复位");
 });
 stage.addEventListener("keydown",function(ev){
   var handled=true;
@@ -2838,7 +2865,7 @@ function onResize(){
   resizeRaf=requestAnimationFrame(function(){
     resizeRaf=null;
     var w=sceneWrap.clientWidth,h=sceneWrap.clientHeight;
-    if(w===lastWrapW&&h===lastWrapH&&stage.offsetWidth===stageW) return;
+    if(w===lastWrapW&&h===lastWrapH) return;
     lastWrapW=w; lastWrapH=h;
     measure();
     clampPan(tgt);
@@ -2848,7 +2875,6 @@ function onResize(){
 }
 if(window.ResizeObserver){
   var ro=new ResizeObserver(onResize);
-  ro.observe(stage);
   ro.observe(sceneWrap);
 }else{
   window.addEventListener("resize",onResize);
@@ -3190,14 +3216,16 @@ function showBubble(member,text,holdMs){
     first.remove();
     existing=stage.querySelectorAll(".bubble");
   }
-  var c=P(member.cu,member.cv);
   var tg=targetById(member.id);
   var b=document.createElement("div");
   b.className="bubble"; b.dataset.for=member.id;
   b.innerHTML='<span class="bname" style="color:'+(tg?tg.color:member.hair)+'">'
     +escHtml(member.name)+'</span><span class="btext"></span>';
-  b.style.left=clampN((c[0]-40)/1120*100,10,90)+"%";
-  b.style.top=Math.max(14,(c[1]+((member.tagDy||-72)-30)*spriteHF-85)/575*100)+"%";
+  if(typeof mapPt==="function"){
+    var bp0=mapPt(P(member.cu,member.cv));
+    b.style.left=clampN(bp0[0],74,Math.max(74,stageW-74))+"px";
+    b.style.top=clampN(bp0[1]+((member.tagDy||-72)-36)*viewSX*charBoost,52,Math.max(52,stageH-90))+"px";
+  }
   stage.appendChild(b);
   var span=b.querySelector(".btext"), full=String(text||"");
   var typeMs=0;
@@ -3576,7 +3604,7 @@ function runDaily(manual){
     m.status="working";
     if(tagEls[m.id]) tagEls[m.id].dataset.status="working";
   });
-  boardNote="今日任务："+round.title+" · 点开看分工";
+  boardNote="今日任务："+round.title;
   renderTaskBoard();
   flashBoard();
   var ceo=memberById("muse");
@@ -3787,6 +3815,15 @@ function setFloor(f,quiet){
   });
   rebuildScene();
   updateFloorCounts();
+  if(typeof tgt!=="undefined"&&(tgt.sc!==1||tgt.px!==0||tgt.py!==0)){
+    if(reducedMotion){ cur.sc=tgt.sc=1; cur.px=tgt.px=0; cur.py=tgt.py=0; render(true); }
+    else{
+      tween={t0:performance.now(),dur:480,
+        from:{th:tgt.th,k:tgt.k,sc:tgt.sc,px:tgt.px,py:tgt.py},
+        to:{th:tgt.th,k:tgt.k,sc:1,px:0,py:0}};
+      ensureLoop();
+    }
+  }
   if(!quiet){
     var names={1:"1F 办公层",2:"2F 宿舍层",3:"3F 生活层"};
     var n=members.filter(function(m){return m.floor===f;}).length;
@@ -3875,6 +3912,51 @@ function lifeEnqueue(m,fn){
   });
 }
 function interruptLife(m){ m.lifeGen++; }
+function cancelWalkSnap(m){
+  for(var i=walkers.length-1;i>=0;i--){
+    if(walkers[i].m===m){
+      var w=walkers[i], last=w.pts[w.pts.length-1];
+      walkers.splice(i,1);
+      m.cu=last[0]; m.cv=last[1];
+      w.resolve(true);
+    }
+  }
+  m.walking=false; m.autoWalking=false;
+  if(m.el) m.el.classList.remove("walking","carrying");
+}
+/* 手动跳阶段:先把全员安置到该阶段的合理位置(乘电梯的过程跳过),
+   再跑阶段编排,保证切过去人都在、名牌跟人,不长时间消失 */
+function settleForPhase(id){
+  members.forEach(function(m,i){
+    interruptLife(m);
+    cancelWalkSnap(m);
+    var dorm=dormRoomOf(m.id);
+    if(id==="wake"||id==="sleep"){
+      m.floor=2; m.cu=dorm.bed[0]; m.cv=dorm.bed[1];
+      setPose(m,id==="sleep"?"sleep":"pajama");
+      setAct(m,id==="sleep"?"在宿舍睡觉":"起床，准备洗漱");
+    }else if(id==="breakfast"||id==="lunch"||id==="dinner"){
+      m.floor=3; var ts=TABLE_SEATS[i%TABLE_SEATS.length];
+      m.cu=ts[0]; m.cv=ts[1]; setPose(m,"tray");
+      setAct(m,id==="dinner"?"在食堂吃晚饭":id==="lunch"?"在食堂吃午饭":"在食堂吃早餐");
+    }else if(id==="commute"||id==="offwork"){
+      m.floor=1; m.cu=PUNCH_PT[0]-0.03+(i%3)*0.03; m.cv=PUNCH_PT[1]+0.02;
+      setPose(m,""); setAct(m,"在打卡机前");
+    }else if(id==="shower"){
+      m.floor=2;
+      if(i<5){ var sp=SHOWER_PTS[i%3]; m.cu=sp[0]; m.cv=sp[1]; setPose(m,"shower"); setAct(m,"在卫浴间洗澡"); }
+      else{ m.cu=0.785+(i%3)*0.08; m.cv=0.68; setPose(m,"basket"); setAct(m,"在洗衣房洗衣服"); }
+    }else if(id==="evening"){
+      m.floor=2; m.cu=dorm.center[0]; m.cv=dorm.center[1];
+      setPose(m,"pajama"); setAct(m,"在宿舍休息");
+    }else{ /* workAm / workPm / meeting:回工位 */
+      m.floor=1; m.cu=m.homeU; m.cv=m.homeV; m.face=1;
+      setPose(m,""); setAct(m,"在工位工作");
+    }
+  });
+  updateFloorCounts();
+  renderScene();
+}
 function calledLine(m){
   if(simPhase==="sleep") return "睡梦中被老板叫醒…马上到！";
   if(simPhase==="lunch") return "午休被叫醒…来了来了，马上回工位！";
@@ -4057,6 +4139,7 @@ function updateClockUI(){
   if(t) t.textContent=fmtMin(simMin);
   if(d) d.textContent="第 "+simDay+" 天";
   if(ph) ph.textContent=phaseLabel()+(clockPaused?"（已暂停）":"");
+  if(typeof updateBoardSub==="function") updateBoardSub();
   var shade=document.getElementById("nightShade");
   if(shade){
     var op=0;
@@ -4074,23 +4157,25 @@ function snapshotDay(){
     m.dayKpi0=kpiOf(m.id).kpi;
   });
 }
-function triggerPhase(ph){
+function triggerPhase(ph,jumped){
   if(typeof commandProcessing!=="undefined"&&commandProcessing){
-    setTimeout(function(){ triggerPhase(ph); },4000);
+    setTimeout(function(){ triggerPhase(ph,jumped); },4000);
     return;
   }
   simPhase=ph.id;
-  boardNote="第 "+simDay+" 天 "+fmtMin(ph.at)+" · "+ph.label+" · 点开看大家在干嘛";
+  members.forEach(function(m){ interruptLife(m); });
+  if(jumped) settleForPhase(ph.id);
+  boardNote="";
   renderTaskBoard(); updateClockUI(); renderAtt();
   showToast("第 "+simDay+" 天 "+fmtMin(ph.at)+" · "+ph.label,false,2400);
   var fn=PHASE_FN[ph.id];
   if(fn) fn();
 }
-function nextDayWake(){
+function nextDayWake(jumped){
   simDay++;
   simMin=510;
   attState.day=simDay; attState.records={};
-  triggerPhase(PHASES[0]);
+  triggerPhase(PHASES[0],jumped);
 }
 var lastTickAt=Date.now();
 setInterval(function(){
@@ -4126,10 +4211,9 @@ if(btnClockNext) bindInstant(btnClockNext,function(){
   for(var i=0;i<PHASES.length;i++){
     if(PHASES[i].at>simMin+0.5){ next=PHASES[i]; break; }
   }
-  if(!next){ showToast("跳到下一天早上，起床啦"); nextDayWake(); return; }
+  if(!next){ nextDayWake(true); return; }
   simMin=next.at;
-  showToast("跳到 "+fmtMin(next.at)+" · "+next.label,false,1800);
-  triggerPhase(next);
+  triggerPhase(next,true);
 });
 Array.prototype.forEach.call(document.querySelectorAll("#floorBar button"),function(b){
   bindInstant(b,function(){ setFloor(parseInt(b.dataset.floor,10)); });
@@ -4524,11 +4608,9 @@ var PHASE_FN={
 };
 if(window.innerWidth<640&&typeof setDockCollapsed==="function") setDockCollapsed(true);
 /* 生活系统初始化 */
-boardNote="第 1 天 08:26 · 宿舍睡觉中，08:30 起床 · 点开看大家在干嘛";
+boardNote="08:30 起床";
 renderTaskBoard(); updateClockUI(); updateFloorCounts(); renderAtt(); snapshotDay();
-setTimeout(function(){
-  showToast("大整改完成：1F办公 2F宿舍 3F生活，08:30起床",false,3600);
-},700);
+
 
 
 /* --- 与指令框联动的演出 --- */
@@ -5200,7 +5282,7 @@ function singleDemo(p){
       m.task=(p.mode==="qa"?"老板提问：":"老板指令：")+trunc(p.text,52);
       m.status="working";
       if(tagEls[m.id]) tagEls[m.id].dataset.status="working";
-      boardNote="新指令已下达给 "+m.name+" · 点开看分工";
+      boardNote="新指令已下达给 "+m.name;
       renderTaskBoard();
       activateMember(m,thinkLine(id),3800);
       return sleep(randPause(1100,2100)).then(function(){
@@ -5238,7 +5320,7 @@ function runDemoCommand(cmd){
   choreoActive++;
   var work;
   if(p.actor==="all"&&p.action==="move"){
-    boardNote="老板指令 · 全员集合 · 点开看分工"; renderTaskBoard();
+    boardNote="老板指令 · 全员集合"; renderTaskBoard();
     work=gatherAll(p,null).then(function(){
       var r=addApiRow("CEO Muse","会议汇总","#8a4fb8","演示模式 · 人格模拟会议（非真实模型）");
       var meetSummary="老板，会议开完了，我给结论：关于「"+trunc(p.topic,48)
@@ -5256,7 +5338,7 @@ function runDemoCommand(cmd){
   }else if(p.actor==="all"){
     var ceo=memberById("muse");
     ceo.task="CEO统筹：调度全员流水线推进「"+trunc(cmd.text,36)+"」";
-    boardNote="新指令已下达 · 全员流水线开跑 · 点开看分工";
+    boardNote="新指令已下达 · 全员流水线开跑";
     renderTaskBoard();
     addLogRow("CEO Muse","统筹分配","#8a4fb8",
       "全员流水线开跑：Gemini 方案 → DeepSeek 分析 → 千问整理 → 豆包润色 → Alex 审批，每一步都会抱文件交接。");
@@ -5881,15 +5963,15 @@ function singleApi(p){
       var m=memberById(id);
       m.task=(p.mode==="qa"?"老板提问：":"老板指令：")+trunc(p.text,52);
       apiSingleStart(m);
-      boardNote="API 模式 · "+m.name+" 正在真实调用模型 · 点开看分工";
+      boardNote="API 模式 · "+m.name+" 正在真实调用模型";
       renderTaskBoard();
       return apiCallRow(id,p.text).then(function(res){
         if(res.ok){
           apiSingleSuccess(m,res.out?res.out.text:"");
-          boardNote="API 模式 · "+m.name+" 已交付 · 点开看分工";
+          boardNote="API 模式 · "+m.name+" 已交付";
         }else{
           anyFail=true;
-          boardNote="API 模式 · "+m.name+" 调用失败 · 点开看分工";
+          boardNote="API 模式 · "+m.name+" 调用失败";
         }
         renderTaskBoard();
       });
@@ -5901,7 +5983,7 @@ function runApiCommand(cmd){
   var p=cmd.parsed;
   abortAutonomous();
   if(p.actor==="all"&&p.action==="move"){
-    boardNote="API 模式 · 全员集合开会 · 点开看分工"; renderTaskBoard();
+    boardNote="API 模式 · 全员集合开会"; renderTaskBoard();
     return gatherAll(p,function(){ return allReplyApi(p); });
   }
   if(p.allExplicit||(p.actor==="all"&&p.mode==="qa")){
@@ -5918,7 +6000,7 @@ function runPipelineApi(text,done){
   var ceo=memberById("muse");
   ceo.task="CEO统筹：调度全员流水线推进「"+trunc(text,36)+"」（API 模式）";
   activateMember(ceo,pick(["全员流水线，开跑！各棒说自己的判断。","好，流水线走起来，我盯全局。"]),5000);
-  boardNote="API 模式 · 全员流水线真实调用中 · 点开看分工";
+  boardNote="API 模式 · 全员流水线真实调用中";
   renderTaskBoard();
   addLogRow("CEO Muse","统筹编排","#8a4fb8",
     "收到，老板！我来编排流水线（我不冒充 API 调用）：Gemini 方案 → DeepSeek 分析 → 千问整理 → 豆包润色 → Alex 审批，每一步真实调用、输出传给下一步。");
@@ -5953,7 +6035,7 @@ function runPipelineApi(text,done){
       var fr=addApiRow("CEO Muse","汇总汇报","#8a4fb8","流水线最终结果");
       if(outputs.length>=3) completeTask("muse",{text:text,domain:"coordinate",scale:0.85});
       setRowResult(fr,finalText);
-      boardNote="API 模式 · 全员流水线完成 · 点开看分工";
+      boardNote="API 模式 · 全员流水线完成";
       renderTaskBoard();
       setHint("全员流水线完成，最终结果在上方，可点「复制结果」。","ok");
       done(true);
