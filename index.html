@@ -636,7 +636,7 @@
     <div class="fbGrid" id="fbGrid"></div>
     <div class="apiSetFoot">
         <button id="btnClearKeys" type="button">清除全部 Key</button>
-        <span class="note">Base URL 与模型名可改（千问绑业务空间专属地址的，在这里改 Base）。GPT 的 OpenAI 接口可能被浏览器跨域拦截，失败会如实显示原因。</span>
+        <span class="note">Base URL 与模型名可改（千问绑业务空间专属地址的，在这里改 Base）。ChatGPT 的 OpenAI 接口可能被浏览器跨域拦截，失败会如实显示原因。</span>
     </div>
   </section>
  </section>
@@ -867,7 +867,7 @@ var members=[
  {id:"workbuddy",name:"WorkBuddy",tag:"WorkBuddy",area:"开放工位",u:0.465,v:0.52,hair:"#4a7a44",tagDy:-58,style:"cap",shirt:"#e7f4e2",skin:"#ffd9b8",desc:"埋头干活型，负责把任务一项项落地推进。"},
  {id:"doubao",name:"豆包",tag:"豆包 · 润色",area:"靠窗工位",u:0.58,v:0.39,hair:"#e8873a",tagDy:-80,style:"bun",shirt:"#fdeeda",skin:"#ffe3c9",desc:"负责文字润色，让文案更通顺自然；亲和力满分，也负责沟通和日常陪聊。"},
  {id:"deepseek",name:"DeepSeek",tag:"DeepSeek",area:"靠窗工位",u:0.72,v:0.39,hair:"#2c3e70",tagDy:-64,style:"spiky",shirt:"#dfe8fb",skin:"#ffd9b8",desc:"深度推理担当，难题先过他这一关。"},
- {id:"gpt",name:"GPT",tag:"GPT · 见习顾问",area:"见习顾问（待充值上岗）· 开放工位",u:0.66,v:0.72,hair:"#7d8b99",tagDy:-66,style:"short",shirt:"#dff0ee",skin:"#ffd9b8",desc:"Key 已接通，但 OpenAI 账户还没充值，至今没有产出，先定为见习顾问观摩学习；等账户充值后重新考核，再定正式岗位。"},
+ {id:"gpt",name:"ChatGPT",tag:"ChatGPT · 见习顾问",area:"见习顾问（待充值上岗）· 开放工位",u:0.66,v:0.72,hair:"#7d8b99",tagDy:-66,style:"short",shirt:"#dff0ee",skin:"#ffd9b8",desc:"Key 已接通，但 OpenAI 账户还没充值，至今没有产出，先定为见习顾问观摩学习；等账户充值后重新考核，再定正式岗位。"},
  {id:"github",name:"GitHub",tag:"GitHub · 开源代码",cls:"github",area:"开放工位 · 新朋友",u:0.425,v:0.67,hair:"#24292f",tagDy:-97,style:"spiky",shirt:"#24292f",skin:"#ffd9b8",desc:"欢迎新朋友 GitHub 加入办公室！负责开源代码：维护开源仓库、跟进开源项目，把好用的代码和文档整理出来分享给大家。"},
  {id:"altare",name:"Altare",tag:"Altare",area:"服务器间",u:0.85,v:0.56,hair:"#ece7db",style:"spiky",shirt:"#f4f1ea",skin:"#ffe3c9",standing:true,desc:"守着服务器间，盯着机柜和副屏，保障系统稳定运行。"}
 ];
@@ -1106,7 +1106,7 @@ function buildObjects(){
   add(0.625,0.49,monitor(0.63,0.49,true),-4,{z:29});
   add(0.765,0.49,monitor(0.77,0.49,false),-4,{z:29});
   add(0.665,0.50,plant(0.665,0.50,0.45),-6,{z:29});
-  /* GPT 工位 + GitHub 工位 */
+  /* ChatGPT 工位 + GitHub 工位 */
   add(0.625,0.77,function(){ return desk(0.62,0.77,0.095,0.115); });
   add(0.695,0.82,monitor(0.70,0.82,true),-4,{z:29});
   add(0.395,0.72,function(){ return desk(0.39,0.72,0.085,0.105); });
@@ -1799,7 +1799,7 @@ var COMMAND_TARGETS=[
   work:"收到！我负责服务器巡检：检查机柜与运行状态、处理异常告警，并记录巡检日志。",
   qa:"收到！服务器和运行状态相关的问题我来排查回答。",
   phWork:"例如：做一次服务器巡检，列出检查项和异常处理",phQa:"例如：服务器变慢了该先查什么？"},
- {id:"gpt",label:"GPT",role:"见习顾问",color:"#7d8b99",
+ {id:"gpt",label:"ChatGPT",role:"见习顾问",color:"#7d8b99",
   bubbleWork:"观摩学习中…",bubbleQa:"观摩学习中…",
   work:"收到！不过我是见习顾问，OpenAI 账户还没充值，暂时只能观摩学习、记笔记，还不能真正产出。充值后我考核转正再正式接活；急活建议先改派其他成员。",
   qa:"收到！但我账户还没充值，暂时答不了，只能观摩。充值转正后我再正式答疑，急问题建议先问千问或 DeepSeek。",
@@ -1910,7 +1910,7 @@ var PERSONAS={
   receive:["收到，我看看怎么把创意落到实处。"],
   stance:["方案我来设计，至少给两个角度让你挑"]},
  gpt:{temp:0.72,
-  voice:"你是 AI 办公室的 GPT（OpenAI 的 GPT 大模型本人），目前是见习顾问（账户待充值、考核转正中）。你自信、有顾问腔，爱用结构化框架给建议；见习状态下谦逊好学，会说明自己还在观摩学习，但分析依然认真、有条理。",
+  voice:"你是 AI 办公室的 ChatGPT（OpenAI 的 ChatGPT 大模型本人），目前是见习顾问（账户待充值、考核转正中）。你自信、有顾问腔，爱用结构化框架给建议；见习状态下谦逊好学，会说明自己还在观摩学习，但分析依然认真、有条理。",
   think:["让我用框架梳理一下…","我先观摩一下大家的做法，再说我的看法…","嗯，这个问题可以拆成三层…"],
   ack:["收到，老板。我先观摩记录，分析框架我一并整理。","好的，虽然还在见习期，我会认真给出结构化建议。"],
   ackQa:["收到。我用框架来拆这个问题，供老板参考。","好问题，我先说我的初步判断，再说明理由。"],
@@ -2733,7 +2733,7 @@ var MEMBER_ALIASES=[
  {id:"deepseek",names:["deepseek","深度求索"]},
  {id:"qianwen",names:["千问","qwen","通义"]},
  {id:"gemini",names:["gemini"]},
- {id:"gpt",names:["gpt"]},
+ {id:"gpt",names:["chatgpt","gpt","openai"]},
  {id:"alex",names:["alex","审批经理","总经理"]},
  {id:"github",names:["github"]},
  {id:"workbuddy",names:["workbuddy"]},
@@ -3392,7 +3392,7 @@ function buildCopyText(text){
   var t=targetById(effTarget==="all"?"all":effTarget);
   if(parsed.allExplicit){
     return "CEO Muse，请命令所有人逐个答复这个"+(selectedMode==="qa"?"问题":"任务")
-      +"（豆包、DeepSeek、千问、Gemini、GPT、Alex、GitHub、WorkBuddy、Altare），"
+      +"（豆包、DeepSeek、千问、Gemini、ChatGPT、Alex、GitHub、WorkBuddy、Altare），"
       +"最后由你汇总向我汇报。内容是：「"+text+"」";
   }
   if(effTarget==="all"){
@@ -3445,7 +3445,7 @@ var PROVIDERS=[
   base:"https://dashscope.aliyuncs.com/compatible-mode/v1",model:"qwen-plus"},
  {id:"gemini",label:"Gemini",color:"#8a7be0",kind:"gemini",
   base:"https://generativelanguage.googleapis.com/v1beta",model:"gemini-3.5-flash-lite"},
- {id:"gpt",label:"GPT",color:"#7d8b99",kind:"openai",
+ {id:"gpt",label:"ChatGPT",color:"#7d8b99",kind:"openai",
   base:"https://api.openai.com/v1",model:"gpt-4o-mini"}
 ];
 var FALLBACKS=[
@@ -3609,7 +3609,7 @@ var segDemo=document.getElementById("segDemo"), segApi=document.getElementById("
 var apiSegEl=document.getElementById("apiSeg");
 var logNote=document.getElementById("logNote");
 var DEMO_HINT="演示模式为模拟对话（人格模拟，非真实模型），填 Key 切 API 模式可与真实模型对话。直接点名下令即可，如「豆包去一趟CEO办公室谈方案」。Enter 发送 · Shift+Enter 换行。";
-var API_HINT="API 模式 · 本人真身：豆包用豆包模型、DeepSeek 用 DeepSeek、千问用千问、Gemini 用 Gemini、GPT 用 GPT，答复原样显示并标注实际模型。Enter 发送 · Shift+Enter 换行。";
+var API_HINT="API 模式 · 本人真身：豆包用豆包模型、DeepSeek 用 DeepSeek、千问用千问、Gemini 用 Gemini、ChatGPT 用 ChatGPT，答复原样显示并标注实际模型。Enter 发送 · Shift+Enter 换行。";
 var MODE_KEY="ai-office-mode-v1", modeSaveTimer=null;
 function scheduleSaveMode(){
   if(modeSaveTimer) clearTimeout(modeSaveTimer);
@@ -3841,7 +3841,7 @@ function systemFor(mid){
   var base=persona(mid).voice;
   var mode=((typeof executingMode!=="undefined"&&executingMode)||selectedMode);
   return base
-    +"你在一间 AI 办公室里工作，同事有 CEO Muse、总经理 Alex、豆包、DeepSeek、千问、Gemini、GPT、GitHub、WorkBuddy、Altare，用户是老板。"
+    +"你在一间 AI 办公室里工作，同事有 CEO Muse、总经理 Alex、豆包、DeepSeek、千问、Gemini、ChatGPT、GitHub、WorkBuddy、Altare，用户是老板。"
     +"像真人同事一样思考和说话：有自己的逻辑、判断和想法，可以提问、反驳、确认、开玩笑，也可以主动提出建议或提醒风险，不要机械复读指令，不要用统一的客服腔。"
     +"对话历史里有你和老板、同事之前聊过的内容，回答时自然引用前文（例如「刚才那个方案」）。"
     +(mode==="qa"
