@@ -453,6 +453,22 @@
     #apiSettings{padding:10px}
     #dispatchLog{max-height:220px}
   }
+  /* 全局反馈提示条:任何按钮点了都立刻有可见回音 */
+  #toast{
+    position:fixed;left:50%;z-index:1000;pointer-events:none;
+    top:calc(12px + env(safe-area-inset-top,0px));
+    transform:translate(-50%,-16px);opacity:0;
+    max-width:min(92vw,560px);text-align:center;
+    background:rgba(63,55,41,.94);color:#fdf6e3;border-radius:999px;
+    padding:10px 18px;font-size:13.5px;font-weight:700;line-height:1.45;
+    box-shadow:0 10px 26px rgba(63,55,41,.35);
+    transition:opacity .22s ease,transform .22s ease;
+  }
+  #toast.show{opacity:1;transform:translate(-50%,0)}
+  #toast.err{background:rgba(180,35,24,.96)}
+  @media (prefers-reduced-motion:reduce){#toast{transition:none}}
+  #legend{pointer-events:none}
+  #btnSendCmd.executing{background:linear-gradient(135deg,#0e9b8a,#0b7a6c)}
   @media (max-width:640px){
     #commandDock{padding:8px 10px 9px}
     .dockTitle .dockSub{display:none}
@@ -562,7 +578,7 @@
       <div id="memberChips" role="group" aria-label="选择要调动的成员"></div>
       <div class="dockMain">
         <textarea id="commandInput" rows="2" aria-label="任务或问题"
-          placeholder="例如：帮我写一份下周的产品推广方案"></textarea>
+          placeholder="例如：豆包去一趟CEO办公室谈方案 / 豆包把这份文案写出来：…… / 所有人汇报进度"></textarea>
         <div class="dockSide">
           <div class="modeSeg" role="group" aria-label="模式选择">
             <button type="button" data-mode="work" class="active" aria-pressed="true">派活工作</button>
@@ -574,19 +590,52 @@
           </div>
         </div>
       </div>
-      <div id="dockHint" aria-live="polite">Enter 发送 · Shift+Enter 换行。页面内只做调度确认；点「复制指令给CEO」粘贴到聊天里，CEO Muse 会真正调用模型执行。</div>
+      <div id="dockHint" aria-live="polite">直接点名下令即可，如「豆包去一趟CEO办公室谈方案」「所有人汇报进度」。Enter 发送 · Shift+Enter 换行；演示模式演出并给出演示答复，API 模式真实调用模型。</div>
       <div id="dispatchLogWrap" hidden>
-        <div class="logHead"><span>调度记录</span><span class="logNote" id="logNote">调度确认 · 尚未调用真实模型</span></div>
+        <div class="logHead"><span>指令与答复记录</span><span class="logNote" id="logNote">演示模式 · 演出+演示答复</span></div>
         <div id="dispatchLog" aria-live="polite"></div>
       </div>
     </div>
   </div>
  </section>
 </div>
+<div id="toast" role="status" aria-live="polite"></div>
 
 <script>
 (function(){
 "use strict";
+/* ===== 全局反馈与错误捕获:任何点击/错误都不许静默 ===== */
+var toastEl=document.getElementById("toast"), toastTimer=null;
+function showToast(msg,isErr){
+  if(!toastEl) return;
+  toastEl.textContent=msg;
+  toastEl.dataset.t=Date.now();
+  toastEl.className="show"+(isErr?" err":"");
+  if(toastTimer) clearTimeout(toastTimer);
+  toastTimer=setTimeout(function(){ toastEl.className=""; },3400);
+}
+function reportError(msg){
+  showToast("出错了："+msg,true);
+  try{ if(typeof setHint==="function") setHint("出错了："+msg+"（按钮已恢复，可重试）","warn"); }catch(e){}
+  try{
+    if(typeof logWrap!=="undefined"&&logWrap&&typeof addLogRow==="function"){
+      logWrap.hidden=false;
+      addLogRow("系统","错误提示","#d92d20","运行时错误："+msg+"。已恢复按钮状态，请重试；若反复出现请把这条发给 CEO 排查。");
+    }
+  }catch(e){}
+  try{
+    if(typeof btnSend!=="undefined"&&btnSend){ btnSend.disabled=false; }
+  }catch(e){}
+}
+window.addEventListener("error",function(ev){
+  var msg=(ev&&ev.message)||"未知错误";
+  if(/ResizeObserver loop/.test(msg)) return;
+  reportError(msg);
+});
+window.addEventListener("unhandledrejection",function(ev){
+  var r=ev&&ev.reason;
+  reportError(r&&r.message?r.message:String(r||"未知异步错误"));
+});
 /* ===== 等距轨道投影 =====
    世界坐标:u 沿长边、v 沿短边、z 高度。方位角 theta 可连续转满 360°,
    俯仰由 K(俯角正弦)控制,约 3° 平视到约 76° 俯视无死角。
@@ -1099,6 +1148,7 @@ var zones=[
 var tagEls={};
 var tagItems=[]; /* {el,u,v,dy,zone,lastZ} 旋转时逐帧更新位置,名牌始终直立可读 */
 var stopMotionFn=null; /* 手势模块注入:点名牌时先停下惯性旋转 */
+var lastDragEndAt=0; /* 拖动结束时刻:只在紧随拖动的 click 上防误触,键盘/后续点按不受影响 */
 function makeTag(item,dy,isZone){
   var b=document.createElement("button");
   b.type="button";
@@ -1115,8 +1165,9 @@ function makeTag(item,dy,isZone){
      只有没拖动的点按才打开详情,拖完松手不误触 */
   b.addEventListener("click",function(ev){
     ev.stopPropagation();
-    if(typeof moved!=="undefined"&&moved>=8) return;
+    if(typeof moved!=="undefined"&&moved>=8&&Date.now()-lastDragEndAt<500) return;
     openCard(item);
+    showToast("已打开 "+(item.name||item.tag)+" 的详情");
   });
   stage.appendChild(b);
   tagEls[item.id]=b;
@@ -1153,6 +1204,7 @@ renderTaskBoard();
 document.getElementById("taskBoardHead").addEventListener("click",function(){
   var open=taskBoard.classList.toggle("open");
   this.setAttribute("aria-expanded",open?"true":"false");
+  showToast(open?"任务看板已展开：全员分工如下":"任务看板已收起");
 });
 
 /* ===== 详情卡 ===== */
@@ -1195,7 +1247,10 @@ function closeCard(){
   card.classList.remove("open");
   Object.keys(tagEls).forEach(function(id){ tagEls[id].classList.remove("selected"); });
 }
-document.getElementById("cardClose").addEventListener("click",closeCard);
+document.getElementById("cardClose").addEventListener("click",function(){
+  closeCard();
+  showToast("详情卡已关闭");
+});
 
 /* ===== 无死角旋转(方位 360° + 俯仰平视↔俯视)/ 双指缩放 / 平移 =====
    目标状态 tgt 由手势直接驱动,当前状态 cur 在 rAF 里插值跟随;
@@ -1527,6 +1582,7 @@ function endPointer(ev,cancelled){
   }
   if(pointers.size>0) return;
   pinch=null; dragging=false;
+  if(moved>=8) lastDragEndAt=Date.now();
   stage.classList.remove("dragging","panmode");
   if(cancelled){ velTh=velK=velPx=velPy=0; ensureLoop(); return; }
   var now=performance.now();
@@ -1534,7 +1590,7 @@ function endPointer(ev,cancelled){
     velTh=velK=velPx=velPy=0;
     if(hitMemberId){
       var m=members.filter(function(x){ return x.id===hitMemberId; })[0];
-      if(m) openCard(m);
+      if(m){ openCard(m); showToast("已打开 "+m.name+" 的详情"); }
     }else{
       closeCard();
     }
@@ -1576,6 +1632,7 @@ btnMode.addEventListener("click",function(){
     :"切换拖动模式：当前旋转，点按切换为平移");
   btnModeText.textContent=pan?"平移":"旋转";
   stage.classList.toggle("panmode",pan);
+  showToast(pan?"已切换为平移模式：拖动画面移动位置":"已切换为旋转模式：上下左右拖动无死角旋转");
 });
 function resetView(){
   hideHint();
@@ -1591,7 +1648,10 @@ function resetView(){
     from:{th:tgt.th,k:tgt.k,sc:tgt.sc,px:tgt.px,py:tgt.py},to:goal};
   ensureLoop();
 }
-document.getElementById("btnReset").addEventListener("click",resetView);
+document.getElementById("btnReset").addEventListener("click",function(){
+  resetView();
+  showToast("视角已复位");
+});
 stage.addEventListener("keydown",function(ev){
   var handled=true;
   cancelMotionKeepTarget();
@@ -1716,7 +1776,11 @@ COMMAND_TARGETS.forEach(function(t){
   b.type="button"; b.className="chip"; b.dataset.target=t.id;
   b.setAttribute("aria-pressed","false");
   b.innerHTML='<span class="cdot" style="background:'+t.color+'"></span>'+escHtml(t.label);
-  b.addEventListener("click",function(){ selectTarget(t.id); });
+  b.addEventListener("click",function(){
+    selectTarget(t.id);
+    showToast("已选择："+t.label+(t.role?"（"+t.role+"）":"")+"，写好指令点发送");
+    cmdInput.focus();
+  });
   chipsEl.appendChild(b);
 });
 function selectTarget(id){
@@ -1740,6 +1804,7 @@ Array.prototype.forEach.call(document.querySelectorAll(".modeSeg button"),functi
       x.setAttribute("aria-pressed",on?"true":"false");
     });
     selectTarget(selectedTarget);
+    showToast(selectedMode==="qa"?"已切换为「回答问题」：被问成员会给出答复":"已切换为「派活工作」：成员会执行并交付成果");
   });
 });
 
@@ -1749,7 +1814,9 @@ function setDockCollapsed(collapsed){
   dockToggle.setAttribute("aria-expanded",collapsed?"false":"true");
 }
 dockToggle.addEventListener("click",function(){
-  setDockCollapsed(!dock.classList.contains("collapsed"));
+  var collapsed=!dock.classList.contains("collapsed");
+  setDockCollapsed(collapsed);
+  showToast(collapsed?"指令框已收起，点「展开」恢复":"指令框已展开，可以下令了");
 });
 
 document.getElementById("cardDispatch").addEventListener("click",function(){
@@ -1758,6 +1825,8 @@ document.getElementById("cardDispatch").addEventListener("click",function(){
   setDockCollapsed(false);
   closeCard();
   cmdInput.focus();
+  var t=id?targetById(id):null;
+  showToast("已选中 "+(t?t.label:"成员")+"，在指令框写下命令后点发送");
 });
 
 function setHint(msg,kind){
@@ -1769,7 +1838,8 @@ function requireInput(){
   var text=cmdInput.value.trim();
   if(text) return text;
   cmdInput.classList.remove("shake"); void cmdInput.offsetWidth; cmdInput.classList.add("shake");
-  setHint("先在指令框里写下任务或问题，再发送。","warn");
+  setHint("先在指令框里写下任务或问题，再发送。例如：豆包去一趟CEO办公室谈方案。","warn");
+  showToast("指令是空的：先写下要命令谁、做什么，再发送",true);
   cmdInput.focus();
   return "";
 }
@@ -2250,7 +2320,11 @@ setInterval(function(){
 /* --- 看板按钮:发布今日任务 / 自主活动开关 --- */
 var btnDaily=document.getElementById("btnDaily");
 var btnAuto=document.getElementById("btnAuto");
-btnDaily.addEventListener("click",function(){ runDaily(true); });
+btnDaily.addEventListener("click",function(){
+  if(dailyRunning){ showToast("CEO 正在发布今日任务，请稍候看气泡和看板"); return; }
+  showToast("CEO Muse 正在发布今日任务…");
+  runDaily(true);
+});
 function setAutonomous(on){
   autonomousOn=on;
   btnAuto.textContent=on?"自主活动：开":"自主活动：关";
@@ -2264,7 +2338,10 @@ function setAutonomous(on){
     scheduleDaily(90000);
   }
 }
-btnAuto.addEventListener("click",function(){ setAutonomous(!autonomousOn); });
+btnAuto.addEventListener("click",function(){
+  setAutonomous(!autonomousOn);
+  showToast(autonomousOn?"自主活动已开启：大家会自己走动交接":"自主活动已暂停：大家回工位待命");
+});
 scheduleDaily(2000); /* 打开后约 2 秒,CEO 发布今日任务;之后约每 90 秒一轮 */
 
 /* --- 与指令框联动的演出 --- */
@@ -2377,6 +2454,267 @@ function apiPipelineStepSuccess(step,nextStep){
   }
 }
 
+/* ===== 指令解析:点名成员 / 目的地 / 动作(文本点名优先于下拉选择) ===== */
+var MEMBER_ALIASES=[
+ {id:"doubao",names:["豆包"]},
+ {id:"deepseek",names:["deepseek","深度求索"]},
+ {id:"qianwen",names:["千问","qwen","通义"]},
+ {id:"gemini",names:["gemini"]},
+ {id:"gpt",names:["gpt"]},
+ {id:"alex",names:["alex","审批经理","总经理"]},
+ {id:"github",names:["github"]},
+ {id:"workbuddy",names:["workbuddy"]},
+ {id:"altare",names:["altare"]},
+ {id:"muse",names:["ceo","muse"]}
+];
+function findMentions(text){
+  var low=text.toLowerCase(), out=[];
+  MEMBER_ALIASES.forEach(function(a){
+    a.names.forEach(function(n){
+      var idx=low.indexOf(n);
+      if(idx>=0) out.push({id:a.id,idx:idx,name:n});
+    });
+  });
+  out.sort(function(x,y){ return x.idx-y.idx; });
+  var seen={}, dedup=[];
+  out.forEach(function(m){ if(!seen[m.id]){ seen[m.id]=1; dedup.push(m); } });
+  return dedup;
+}
+function cleanTopic(text){
+  var t=text.replace(/^(命令|请|让|叫|麻烦|帮我|帮忙)+/,"");
+  MEMBER_ALIASES.forEach(function(a){
+    a.names.forEach(function(n){ t=t.replace(new RegExp(n,"gi"),""); });
+  });
+  t=t.replace(/所有人|全员|大家|每个人/g,"")
+     .replace(/谈方案/g,"方案").replace(/谈话|聊聊/g,"")
+     .replace(/办公室|会议室|服务器间|服务器区|休息区|总经理室/g,"")
+     .replace(/去一趟|去一下|前往|去|到|找|汇报一下|汇报|提交|开会|集合|一起/g,"")
+     .replace(/把这份文案写出来|把文案写出来|写一份|写出来|写一下|润色一下|润色|分析一下|整理一下/g,"")
+     .replace(/[：:，,。！!？?\s]+/g," ").trim();
+  return t||"本次主题";
+}
+function parseCommand(text,chipTarget,mode){
+  var allExplicit=/所有人|全员|大家|每个人|全部成员|所有成员|全体/.test(text);
+  var mentions=findMentions(text);
+  var actors=[], destMember=null, destSpot=null, destLabel="";
+  /* 目的地:地点词优先 */
+  if(/ceo\s*办公室|Muse\s*办公室/i.test(text)){ destMember="muse"; destLabel="CEO办公室"; }
+  else if(/总经理室|alex\s*办公室/i.test(text)){ destMember="alex"; destLabel="总经理室"; }
+  else if(/会议室/.test(text)){ destSpot="meeting"; destLabel="会议室"; }
+  else if(/服务器间|服务器区|机房/.test(text)){ destSpot="server"; destLabel="服务器间"; }
+  else if(/休息区|沙发/.test(text)){ destSpot="rest"; destLabel="休息区"; }
+  else if(/圆桌/.test(text)){ destSpot="round"; destLabel="圆桌"; }
+  /* 被命令者:文本点名优先;「去找X」句式里 X 是目的地不是执行者 */
+  if(allExplicit){
+    actors=["all"];
+  }else if(mentions.length){
+    var first=mentions[0];
+    var before=text.slice(Math.max(0,first.idx-4),first.idx);
+    var destFirst=/去找|去|到|找|向|给$/.test(before)&&!/命令|让|请|叫/.test(text.slice(0,first.idx));
+    if(destFirst&&chipTarget&&chipTarget!=="all"){
+      actors=[chipTarget];
+      if(!destMember&&!destSpot){ destMember=first.id; destLabel=memberById(first.id).name+"工位"; }
+    }else{
+      actors=[first.id];
+      /* 「豆包和千问一起…」多执行者 */
+      if(mentions.length>1){
+        var between=text.slice(first.idx+first.name.length,mentions[1].idx);
+        if(/和|、|与|跟/.test(between)&&between.length<=3) actors.push(mentions[1].id);
+      }
+      /* 第二个被点名者(非执行者)视为目的地/对象 */
+      mentions.forEach(function(m){
+        if(actors.indexOf(m.id)<0&&!destMember&&!destSpot){
+          destMember=m.id; destLabel=memberById(m.id).name+"工位";
+        }
+      });
+    }
+  }else{
+    actors=[chipTarget||"all"];
+  }
+  if(destMember&&actors.length===1&&actors[0]===destMember&&destLabel.indexOf("办公室")<0&&destLabel.indexOf("总经理室")<0){
+    destMember=null; destLabel="";
+  }
+  var moveWord=/去一趟|去一下|前往|过去|集合|开会|谈方案|谈话|聊聊|串门|拜访|汇报|提交|送到|送去|去找|去/.test(text);
+  var action;
+  if((destMember||destSpot)&&moveWord) action="move";
+  else if(/开会|集合/.test(text)){ action="move"; destSpot=destSpot||"meeting"; destLabel=destLabel||"会议室"; }
+  else if(mode==="qa") action="qa";
+  else action="work";
+  var material="";
+  var colon=text.search(/[：:]/);
+  if(colon>=0) material=text.slice(colon+1).trim();
+  return {
+    text:text,mode:mode,allExplicit:allExplicit,actors:actors,
+    actor:actors[0],destMember:destMember,destSpot:destSpot,destLabel:destLabel,
+    action:action,topic:cleanTopic(text),material:material
+  };
+}
+function actorLabel(p){
+  if(p.actor==="all") return "所有人";
+  return p.actors.map(function(id){ return memberById(id).name; }).join("、");
+}
+function actionLabel(p){
+  if(p.action==="move") return "前往"+(p.destLabel||"目的地")+"谈话";
+  if(p.action==="qa") return "回答问题";
+  return "派活工作";
+}
+
+/* ===== 走过去对话(至少两轮) / 集合开会 ===== */
+function dialogueLines(p,actorName,destName){
+  var topic=trunc(p.topic,26);
+  var verb=/汇报/.test(p.text)?"汇报":(/提交|送/.test(p.text)?"提交成果":"谈");
+  return [
+    [0,destName+"，我来了。关于「"+topic+"」，我先"+verb+"要点：目标、分工和时间节点我都理好了。"],
+    [1,"好，思路清楚。我补充一点：风险和验收标准也要提前定好，别临交付才发现问题。"],
+    [0,"收到，我回去就按这个整理成稿，弄好再送你确认。"],
+    [1,"就这么定，辛苦了，有卡点随时找我。"]
+  ];
+}
+function goVisitDialogue(from,to,lines){
+  var dest=visitDest(to);
+  var task=function(){
+    return walkPath(from,pathFromSeat(from,dest),{carry:true,keepCarry:true,outbound:true})
+    .then(function(){
+      faceTowards(from,to);
+      var chain=Promise.resolve();
+      lines.forEach(function(l){
+        chain=chain.then(function(){ return say(l[0]===0?from:to,l[1],2700); });
+      });
+      return chain;
+    }).then(function(){
+      if(from.el) from.el.classList.remove("carrying");
+      return walkReturn(from,dest,false);
+    });
+  };
+  return enqueue(from,task);
+}
+function goSpotDialogue(m,spotName,lines,host){
+  var spot=SPOTS[spotName];
+  var task=function(){
+    return walkPath(m,pathFromSeat(m,spot),{carry:true,keepCarry:true,outbound:true})
+    .then(function(){
+      var chain=Promise.resolve();
+      lines.forEach(function(l){
+        chain=chain.then(function(){ return say(l[0]===0?m:(host||m),l[1],2700); });
+      });
+      return chain;
+    }).then(function(){
+      if(m.el) m.el.classList.remove("carrying");
+      return walkReturn(m,spot,false);
+    });
+  };
+  return enqueue(m,task);
+}
+var GATHER_POINTS={
+  meeting:{node:"NE",via:[[0.845,0.315]],pts:[[0.915,0.27],[0.865,0.15],[0.965,0.17],[0.875,0.285],[0.955,0.285],[0.845,0.20],[0.98,0.23],[0.90,0.11],[0.94,0.10],[0.86,0.24]]},
+  ceo:{node:"W1",via:null,pts:[[0.225,0.48],[0.18,0.54],[0.27,0.54],[0.16,0.62],[0.29,0.62],[0.20,0.68],[0.26,0.68],[0.14,0.48],[0.31,0.48],[0.225,0.74]]}
+};
+function gatherAll(p,afterGather){
+  abortAutonomous();
+  var key=p.destSpot==="meeting"||!p.destMember?"meeting":"ceo";
+  if(p.destLabel==="会议室") key="meeting";
+  var g=GATHER_POINTS[key];
+  var order=["muse","alex","gemini","deepseek","qianwen","doubao","github","workbuddy","altare","gpt"];
+  var spots={};
+  var walks=order.map(function(id,i){
+    var m=memberById(id);
+    var pt=g.pts[i%g.pts.length];
+    spots[id]={node:g.node,pt:pt};
+    var dest={node:g.node,pt:pt,via:g.via};
+    return enqueue(m,function(){
+      return walkPath(m,pathFromSeat(m,dest),{carry:id!=="muse",keepCarry:true,outbound:true});
+    });
+  });
+  return Promise.all(walks).then(function(){
+    var ceo=memberById("muse");
+    return say(ceo,"人都到齐了。关于「"+trunc(p.topic,24)+"」，逐个汇报，我最后汇总。",3200);
+  }).then(function(){
+    if(afterGather) return afterGather();
+    var chain=Promise.resolve();
+    order.slice(1).forEach(function(id){
+      chain=chain.then(function(){
+        showBubble(memberById(id),shortBubble(id,p),2600);
+        return sleep(820);
+      });
+    });
+    return chain;
+  }).then(function(){
+    return say(memberById("muse"),"好，我汇总成结论发到记录区，散会回工位。",2800);
+  }).then(function(){
+    return Promise.all(order.map(function(id){
+      var m=memberById(id);
+      if(m.el) m.el.classList.remove("carrying");
+      return walkReturn(m,spots[id],false);
+    }));
+  });
+}
+
+/* ===== 演示答复生成(结构化、贴合指令,明确标注演示) ===== */
+function shortBubble(id,p){
+  var map={
+    alex:"审批角度：风险可控，我把关",gemini:"方案框架我来出",deepseek:"我挑风险查漏洞",
+    qianwen:"资料要点我整理",doubao:"文案润色交给我",github:"开源代码我跟进",
+    workbuddy:"待办落地我盯进度",altare:"服务器状态我保障",gpt:"观摩学习，记笔记中",
+    muse:"我来统筹汇总"
+  };
+  return map[id]||"收到，我来处理";
+}
+function demoReply(id,p){
+  var topic=trunc(p.topic,60), t=targetById(id);
+  if(p.mode==="qa"||p.action==="qa"){
+    var angle={
+      doubao:"从表达角度",deepseek:"从逻辑与风险角度",qianwen:"从资料整理角度",
+      gemini:"从方案设计角度",github:"从开源代码角度",workbuddy:"从执行落地角度",
+      altare:"从服务器与运行状态角度",alex:"从审批与经营角度",gpt:"从观摩学习角度",
+      muse:"从统筹全局角度"
+    }[id]||"";
+    return "关于「"+topic+"」，"+angle+"我的答复是：\n"
+      +"1）先说结论：这件事可以推进，但要先把目标和验收标准定清楚，避免做到一半改方向。\n"
+      +"2）关键理由：把问题拆成目标、资源、风险三块看，最大的变量通常在风险那块，提前列出来逐个确认。\n"
+      +"3）下一步：先做一个最小版本验证，确认没问题再扩大投入；需要我深入哪一块，老板再点名下令即可。\n"
+      +"（演示答复：切到 API 模式并填好 Key，可得到真实模型回答。）";
+  }
+  if(id==="doubao"){
+    if(p.material){
+      var polished=p.material.replace(/\s+/g," ").trim();
+      if(!/[。！？]$/.test(polished)) polished+="。";
+      return "【润色成稿】\n"+polished+"\n\n已理顺语序、统一语气并补齐标点，可直接使用。需要换风格（正式/活泼/简短）再告诉我。\n（演示答复：API 模式下由豆包真实模型润色。）";
+    }
+    return "【文案成稿 · "+topic+"】\n"
+      +"开场："+topic+"，是我们接下来要认真做好的一件事。\n"
+      +"正文：第一，目标明确——把要达成的结果说清楚；第二，路径清晰——每一步都有负责人和时间节点；第三，结果可验——交付时有明确的验收标准。\n"
+      +"结尾：把这三点做到位，"+topic+"就能稳稳落地。需要我再改语气或长度，随时下令。\n"
+      +"（演示答复：把原文贴在指令冒号后面，我会直接润色原文；API 模式下由豆包真实模型写作。）";
+  }
+  if(id==="gpt"){
+    return "收到！我是见习顾问，OpenAI 账户还没充值，暂时不能真正产出。关于「"+topic+"」我已观摩记录要点，充值考核转正后正式接活；急活建议改派其他成员。";
+  }
+  var bodies={
+    deepseek:"【深度分析 · "+topic+"】\n1）逻辑链：目标→路径→资源→风险，逐环检查后，最薄弱的是风险环。\n2）主要风险：范围蔓延、验收标准不清、关键依赖未确认。\n3）对策：先冻结范围、写明验收标准、把依赖逐项落实到人。结论：补齐这三点后可推进。",
+    qianwen:"【整理清单 · "+topic+"】\n□ 目标与背景 □ 关键资料与出处 □ 执行步骤（按顺序） □ 负责人与时间节点 □ 验收标准。已按要点归类，缺哪项我再补查。",
+    gemini:"【方案设计 · "+topic+"】\n方案A（稳妥）：分三阶段推进，每阶段可验收。方案B（快速）：先上最小版本再迭代。推荐A，风险更低；需要版式/配图我继续细化。",
+    github:"【开源代码 · "+topic+"】\n建议先找成熟开源仓库复用，再补自有代码；README 写清安装、用法、示例。真正操作仓库时点「复制指令给CEO」在聊天里执行。",
+    workbuddy:"【执行待办 · "+topic+"】\n1）拆任务并排顺序 2）逐项落实负责人 3）每天核对进度 4）交付前逐项验收。我会盯到全部完成为止。",
+    altare:"【巡检结论 · "+topic+"】\n检查项：机柜温度、负载、指示灯、副屏数据、异常告警。当前按巡检流程逐项确认，异常会第一时间上报并记录日志。",
+    alex:"【审批意见 · "+topic+"】\n审阅结论：方向可批，但预算与风险说明要补齐；补齐后我确认放行，不合格项会明确退回理由。",
+    muse:"【统筹安排 · "+topic+"】\n已拆解并分配：Gemini 出方案、DeepSeek 挑风险、千问整理清单、豆包润色成稿、Alex 审批，我盯进度最后汇总汇报。"
+  };
+  return (bodies[id]||"【成果 · "+topic+"】已按要求处理完毕，细节见上。")
+    +"\n（演示答复：API 模式下由真实模型生成。）";
+}
+function shortReply(id,p){
+  var t=targetById(id);
+  return "关于「"+trunc(p.topic,36)+"」："+shortBubble(id,p)+"，具体成果我会按"+(t?t.role:"职责")+"交付，卡点提前上报。";
+}
+function showLogArea(){
+  logWrap.hidden=false;
+  var body=document.getElementById("dockBody");
+  setTimeout(function(){
+    if(body&&logWrap.offsetTop) body.scrollTop=Math.max(0,logWrap.offsetTop-8);
+    if(logEl) logEl.scrollTop=logEl.scrollHeight;
+  },60);
+}
+
 /* 调度记录 */
 function addLogGroupHead(text){
   var d=document.createElement("div");
@@ -2411,51 +2749,202 @@ function nowTime(){
   return p(d.getHours())+":"+p(d.getMinutes());
 }
 
-function dispatch(){
-  if(dispatching) return;
-  if(apiMode){ dispatchApi(); return; }
-  var text=requireInput();
-  if(!text) return;
+/* ===== 指令队列:发送必有回音,执行中再发自动排队,按钮永不卡死 ===== */
+var commandQueue=[], commandProcessing=false, executingMode=null;
+function ackCommand(cmd,queuePos){
+  var p=cmd.parsed;
   setDockCollapsed(false);
   logWrap.hidden=false;
-  var t=targetById(selectedTarget);
-  var modeLabel=selectedMode==="qa"?"回答问题":"派活工作";
-  addLogGroupHead(nowTime()+" · 老板指令 → "+t.label+"（"+modeLabel+"）："+text);
+  addLogGroupHead(nowTime()+" · 老板指令 → "+actorLabel(p)+"（"+actionLabel(p)
+    +(cmd.api?" · API模式":" · 演示模式")+"）："+cmd.text);
   flashBoard();
-  dispatching=true; btnSend.disabled=true;
-  function finish(hint){
-    dispatching=false; btnSend.disabled=false;
-    setHint(hint,"ok");
+  var ackName, ackText, bubbleMember, bubbleText;
+  if(p.actor==="all"){
+    ackName="CEO Muse"; bubbleMember=memberById("muse");
+    ackText="收到，老板！我来组织所有人"+(p.action==="move"?"集合行动":"逐个答复")+"，最后由我汇总。";
+    bubbleText="收到！所有人注意，老板有令！";
+  }else{
+    var m=memberById(p.actor), t=targetById(p.actor);
+    ackName=m.name; bubbleMember=m;
+    if(p.action==="move") ackText="收到，老板！我这就去"+(p.destLabel||"目的地")+"，谈完回来汇报。";
+    else if(p.action==="qa") ackText="收到，老板！这个问题我来回答，答复写在下面记录区。";
+    else ackText="收到，老板！我这就开工，成果写在下面记录区，并送审/汇报。";
+    bubbleText="收到，老板！";
+    if(t) addLogRow(m.name,t.role,t.color,ackText);
   }
-
-  if(selectedTarget==="all"){
+  if(p.actor==="all") addLogRow("CEO Muse","统筹分配","#8a4fb8",ackText);
+  if(queuePos>0){
+    addLogRow("系统","排队提示","#8a5f2a","上一条指令还在执行，这条已排队（前面还有 "+queuePos+" 条），轮到它会自动执行，不用重复发送。");
+  }
+  abortAutonomous();
+  showBubble(bubbleMember,bubbleText,3200);
+  showToast(queuePos>0?"指令已收到并排队，前面还有 "+queuePos+" 条":"指令已收到："+actorLabel(p)+" 正在执行…");
+  showLogArea();
+}
+function allReplyDemo(p){
+  var order=["gemini","deepseek","qianwen","doubao","github","workbuddy","altare","gpt","alex"];
+  var chain=Promise.resolve();
+  order.forEach(function(id){
+    chain=chain.then(function(){
+      var m=memberById(id), t=targetById(id);
+      activateMember(m,shortBubble(id,p),2600);
+      addLogRow(m.name,t.role,t.color,shortReply(id,p));
+      return sleep(820);
+    });
+  });
+  return chain.then(function(){
+    var r=addApiRow("CEO Muse","汇总答复","#8a4fb8","演示模式 · 全员答复汇总");
+    setRowResult(r,"全员已逐个答复。汇总结论：关于「"+trunc(p.topic,48)
+      +"」，Gemini 出方案、DeepSeek 挑风险、千问整理清单、豆包润色成稿、GitHub 跟进代码、WorkBuddy 盯落地、Altare 保障服务器、Alex 最后审批。老板需要深入哪一块，再点名下令即可。");
+    showBubble(memberById("muse"),"全员答复完毕，我已汇总 ✓",3200);
+    showLogArea();
+  });
+}
+function moveDemo(p){
+  var chain=Promise.resolve();
+  p.actors.forEach(function(id){
+    chain=chain.then(function(){
+      var m=memberById(id);
+      m.task="老板指令：去"+(p.destLabel||"目的地")+"谈「"+trunc(p.topic,30)+"」";
+      renderTaskBoard();
+      showBubble(m,"收到，我去"+(p.destLabel||"目的地")+"！",3000);
+      if(p.destMember&&p.destMember!==id){
+        var to=memberById(p.destMember);
+        return goVisitDialogue(m,to,dialogueLines(p,m.name,to.name));
+      }
+      var spot=p.destSpot||"meeting";
+      var host=spot==="server"?memberById("altare"):(spot==="rest"?memberById("doubao"):memberById("muse"));
+      return goSpotDialogue(m,spot,dialogueLines(p,m.name,p.destLabel||"大家"),host);
+    });
+  });
+  return chain.then(function(){
+    var r=addApiRow(actorLabel(p),"谈话纪要","#8a5f2a","演示模式 · 谈话答复");
+    setRowResult(r,"【谈话纪要】"+actorLabel(p)+" 已到"+(p.destLabel||"目的地")
+      +"谈「"+trunc(p.topic,48)+"」：双方确认了目标、分工与时间节点，补充了风险与验收标准；"
+      +actorLabel(p)+" 回工位后整理成稿，再送确认。有卡点随时上报 CEO。");
+    showBubble(memberById(p.actor),"谈完了，纪要在记录区 ✓",3200);
+    showLogArea();
+  });
+}
+function singleDemo(p){
+  var chain=Promise.resolve();
+  p.actors.forEach(function(id,idx){
+    chain=chain.then(function(){
+      var m=memberById(id), t=targetById(id);
+      m.task=(p.mode==="qa"?"老板提问：":"老板指令：")+trunc(p.text,52);
+      m.status="working";
+      if(tagEls[m.id]) tagEls[m.id].dataset.status="working";
+      boardNote="新指令已下达给 "+m.name+" · 点开看分工";
+      renderTaskBoard();
+      activateMember(m,p.mode==="qa"?t.bubbleQa:t.bubbleWork,3600);
+      return sleep(1500).then(function(){
+        var r=addApiRow(m.name,t.role,t.color,"演示答复");
+        setRowResult(r,demoReply(id,p));
+        showLogArea();
+        var isLast=idx===p.actors.length-1;
+        if(p.mode!=="qa"&&id!=="muse"&&isLast){
+          if(id==="doubao"){
+            return goVisit(m,memberById("alex"),
+              "Alex，成果好了，请审批","收到，我审完给你答复",{carry:true})
+              .then(function(){ return say(memberById("alex"),"审批通过，可以发布 ✓",2500); });
+          }
+          return goVisit(m,memberById("muse"),
+            "CEO，处理好了，请过目","好，我汇总向老板汇报",{carry:true});
+        }
+        showBubble(m,"答复在记录区 ✓",3000);
+        return null;
+      });
+    });
+  });
+  return chain;
+}
+function runDemoCommand(cmd){
+  var p=cmd.parsed;
+  abortAutonomous();
+  choreoActive++;
+  var work;
+  if(p.actor==="all"&&p.action==="move"){
+    boardNote="老板指令 · 全员集合 · 点开看分工"; renderTaskBoard();
+    work=gatherAll(p,null).then(function(){
+      var r=addApiRow("CEO Muse","会议汇总","#8a4fb8","演示模式 · 全员会议答复");
+      setRowResult(r,"全员已集合开会并逐个汇报「"+trunc(p.topic,48)
+        +"」。汇总：方案、风险、清单、文案、代码、落地、服务器与审批各线都有人负责，我盯进度，有卡点随时向老板汇报。");
+      showLogArea();
+    });
+  }else if((p.actor==="all"&&p.mode==="qa")||p.allExplicit){
+    work=allReplyDemo(p);
+  }else if(p.actor==="all"){
     var ceo=memberById("muse");
-    ceo.task="CEO统筹：调度全员流水线推进「"+trunc(text,36)+"」";
+    ceo.task="CEO统筹：调度全员流水线推进「"+trunc(cmd.text,36)+"」";
     boardNote="新指令已下达 · 全员流水线开跑 · 点开看分工";
     renderTaskBoard();
     addLogRow("CEO Muse","统筹分配","#8a4fb8",
-      "收到，老板！全员流水线开跑：Gemini 方案 → DeepSeek 分析 → 千问整理 → 豆包润色 → Alex 审批。以下为调度确认，复制指令给我后我会真正调用各位模型执行。");
-    demoPipelineChoreo(text).then(function(){
-      finish("调度确认完成。点「复制指令给CEO」粘贴到聊天里，CEO Muse 会按流水线真正调用模型执行并汇报。");
-    },function(){
-      finish("调度确认完成。点「复制指令给CEO」粘贴到聊天里，CEO Muse 会按流水线真正调用模型执行并汇报。");
+      "全员流水线开跑：Gemini 方案 → DeepSeek 分析 → 千问整理 → 豆包润色 → Alex 审批，每一步都会抱文件交接。");
+    work=demoPipelineChoreo(cmd.text).then(function(){
+      var r=addApiRow("CEO Muse","汇总答复","#8a4fb8","演示模式 · 流水线成果");
+      setRowResult(r,"流水线完成：方案已出、风险已挑、清单已整理、文案已润色、Alex 已审批通过。关于「"
+        +trunc(p.topic,48)+"」的成果可直接推进；切到 API 模式可得到各模型真实产出。");
+      showBubble(ceo,"流水线完成，汇总在记录区 ✓",3200);
+      showLogArea();
     });
+  }else if(p.action==="move"){
+    work=moveDemo(p);
+  }else{
+    work=singleDemo(p);
+  }
+  return Promise.resolve(work).then(function(v){ choreoActive--; return v; },
+    function(e){ choreoActive--; throw e; });
+}
+function processQueue(){
+  if(commandProcessing) return;
+  var cmd=commandQueue.shift();
+  if(!cmd){
+    btnSend.textContent="发送指令";
+    btnSend.classList.remove("executing");
+    btnSend.disabled=false;
     return;
   }
-
-  var m=memberById(selectedTarget);
-  m.task=(selectedMode==="qa"?"老板提问：":"老板指令：")+trunc(text,52);
-  m.status="working";
-  if(tagEls[m.id]){ tagEls[m.id].dataset.status="working"; tagEls[m.id].classList.add("dispatching"); }
-  boardNote="新指令已下达给 "+m.name+" · 点开看分工";
-  renderTaskBoard();
-  addLogRow(m.name,t.role,t.color,selectedMode==="qa"?t.qa:t.work);
-  if(current&&current.id===m.id) openCard(current);
-  demoSingleChoreo(selectedTarget,text,selectedMode).then(function(){
-    finish("已下达给 "+m.name+"（调度确认）。点「复制指令给CEO」粘贴到聊天里，CEO Muse 会真正调用模型执行。");
-  },function(){
-    finish("已下达给 "+m.name+"（调度确认）。点「复制指令给CEO」粘贴到聊天里，CEO Muse 会真正调用模型执行。");
+  commandProcessing=true;
+  dispatching=true;
+  executingMode=cmd.mode;
+  btnSend.disabled=false; /* 永不禁用:执行中点击发送 = 排队新指令 */
+  btnSend.textContent="执行中…再发自动排队";
+  btnSend.classList.add("executing");
+  var run;
+  try{
+    run=cmd.api?runApiCommand(cmd):runDemoCommand(cmd);
+  }catch(e){
+    run=Promise.reject(e);
+  }
+  Promise.resolve(run).then(function(v){
+    if(v===false){
+      setHint("指令已处理，但有失败项，原因已原样显示在记录区，修好后可重新发送。","warn");
+      showToast("有失败项，原因在记录区",true);
+    }else{
+      setHint("指令完成，答复在上方「指令与答复记录」区，可复制单条答复。","ok");
+      showToast("指令完成，答复在记录区 ✓");
+    }
+  },function(err){
+    reportError(err&&err.message?err.message:String(err));
+  }).then(function(){
+    commandProcessing=false;
+    dispatching=false;
+    executingMode=null;
+    btnSend.disabled=false;
+    processQueue();
   });
+}
+function dispatch(){
+  var text=requireInput();
+  if(!text) return;
+  var parsed=parseCommand(text,selectedTarget,selectedMode);
+  if(parsed.actor!=="all") selectTarget(parsed.actor);
+  else selectTarget("all");
+  var cmd={text:text,mode:selectedMode,api:apiMode,parsed:parsed};
+  var queuePos=commandQueue.length+(commandProcessing?1:0);
+  ackCommand(cmd,queuePos);
+  commandQueue.push(cmd);
+  processQueue();
 }
 btnSend.addEventListener("click",dispatch);
 cmdInput.addEventListener("keydown",function(ev){
@@ -2467,13 +2956,20 @@ cmdInput.addEventListener("keydown",function(ev){
 
 /* 复制一句可粘贴给 CEO 的真实执行指令 */
 function buildCopyText(text){
-  var t=targetById(selectedTarget);
-  if(selectedTarget==="all"){
+  var parsed=parseCommand(text,selectedTarget,selectedMode);
+  var effTarget=parsed.allExplicit?"all":parsed.actor;
+  var t=targetById(effTarget==="all"?"all":effTarget);
+  if(parsed.allExplicit){
+    return "CEO Muse，请命令所有人逐个答复这个"+(selectedMode==="qa"?"问题":"任务")
+      +"（豆包、DeepSeek、千问、Gemini、GPT、Alex、GitHub、WorkBuddy、Altare），"
+      +"最后由你汇总向我汇报。内容是：「"+text+"」";
+  }
+  if(effTarget==="all"){
     return "CEO Muse，请按全员流水线调动成员真正执行这个"+(selectedMode==="qa"?"问题":"任务")
       +"：Gemini 出方案 → DeepSeek 深度分析挑风险 → 千问整理成清单 → 豆包润色成稿 → Alex 审批，"
       +"最后由你汇总向我汇报。内容是：「"+text+"」";
   }
-  if(selectedTarget==="muse"){
+  if(effTarget==="muse"){
     return "CEO Muse，请你统筹处理这个"+(selectedMode==="qa"?"问题":"任务")
       +"，需要时调动其他成员（豆包润色、DeepSeek 分析、千问答疑整理、Gemini 方案设计、GitHub 开源代码），"
       +"最后汇总向我汇报。内容是：「"+text+"」";
@@ -2491,13 +2987,14 @@ btnCopy.addEventListener("click",function(){
     btnCopy.textContent="已复制 ✓";
     setTimeout(function(){ btnCopy.textContent=old; },1800);
     setHint("已复制！去聊天里粘贴发送，CEO Muse 就会真正调用模型执行。","ok");
+    showToast("指令已复制，去聊天里粘贴发送即可");
   }
   function fallback(){
     var ta=document.createElement("textarea");
     ta.value=payload; ta.style.position="fixed"; ta.style.opacity="0";
     document.body.appendChild(ta); ta.select();
     try{ document.execCommand("copy"); done(); }
-    catch(e){ setHint("复制失败，请长按选中这句话手动复制："+payload,"warn"); }
+    catch(e){ setHint("复制失败，请长按选中这句话手动复制："+payload,"warn"); showToast("复制失败，请长按手动复制",true); }
     ta.remove();
   }
   if(navigator.clipboard&&navigator.clipboard.writeText){
@@ -2625,6 +3122,12 @@ FALLBACKS.forEach(function(f){
   var sel=document.getElementById("fb-"+f.id);
   if(sel) sel.addEventListener("change",saveApiSettings);
 });
+document.getElementById("apiSettings").addEventListener("focusin",function(ev){
+  var el=ev.target;
+  if(el&&el.tagName==="INPUT"){
+    setTimeout(function(){ el.scrollIntoView({block:"center",behavior:"smooth"}); },320);
+  }
+});
 var apiSettingsEl=document.getElementById("apiSettings");
 var btnApiSettings=document.getElementById("btnApiSettings");
 function setSettingsOpen(open){
@@ -2634,7 +3137,10 @@ function setSettingsOpen(open){
 }
 btnApiSettings.addEventListener("click",function(){
   setDockCollapsed(false);
-  setSettingsOpen(apiSettingsEl.hidden);
+  var open=apiSettingsEl.hidden;
+  setSettingsOpen(open);
+  showToast(open?"API 设置已展开：填好 Key（星星遮罩）自动保存":"API 设置已收起");
+  if(open) setTimeout(function(){ apiSettingsEl.scrollIntoView({block:"nearest",behavior:"smooth"}); },60);
 });
 document.getElementById("btnClearKeys").addEventListener("click",function(){
   PROVIDERS.forEach(function(p){
@@ -2644,22 +3150,27 @@ document.getElementById("btnClearKeys").addEventListener("click",function(){
   });
   saveApiSettings();
   setHint("已清除全部 Key（浏览器本地存储里的也一并清除了）。","ok");
+  showToast("已清除全部 Key");
 });
 
 /* 模式切换 */
 var segDemo=document.getElementById("segDemo"), segApi=document.getElementById("segApi");
 var logNote=document.getElementById("logNote");
-var DEMO_HINT="Enter 发送 · Shift+Enter 换行。页面内只做调度确认；点「复制指令给CEO」粘贴到聊天里，CEO Muse 会真正调用模型执行。";
-var API_HINT="API 模式：发送后会用你在「API 设置」里填的 Key 真实调用模型，结果显示在下方。Enter 发送 · Shift+Enter 换行。";
+var DEMO_HINT="直接点名下令即可，如「豆包去一趟CEO办公室谈方案」「所有人汇报进度」。Enter 发送 · Shift+Enter 换行；演示模式演出并给出演示答复。";
+var API_HINT="API 模式：发送后会用你在「API 设置」里填的 Key 真实调用模型，答复显示在下方记录区。Enter 发送 · Shift+Enter 换行。";
 function setApiMode(on){
   apiMode=on;
   segDemo.classList.toggle("active",!on);
   segApi.classList.toggle("active",on);
   segDemo.setAttribute("aria-pressed",on?"false":"true");
   segApi.setAttribute("aria-pressed",on?"true":"false");
-  logNote.textContent=on?"API 模式 · 真实调用模型":"调度确认 · 尚未调用真实模型";
+  logNote.textContent=on?"API 模式 · 真实调用模型":"演示模式 · 演出+演示答复";
   setHint(on?API_HINT:DEMO_HINT,"");
-  if(on) setSettingsOpen(true);
+  if(on){
+    setSettingsOpen(true);
+    setTimeout(function(){ apiSettingsEl.scrollIntoView({block:"start",behavior:"smooth"}); },60);
+  }
+  showToast(on?"已切换到 API 模式：填好 Key 后发送即真实调用":"已切换到演示模式：演出+演示答复，无需 Key");
 }
 segDemo.addEventListener("click",function(){ setApiMode(false); });
 segApi.addEventListener("click",function(){ setApiMode(true); });
@@ -2806,7 +3317,7 @@ function callProvider(pid,system,prompt){
 }
 function systemFor(mid){
   var base=ROLE_PROMPTS[mid]||"你是 AI 办公室的成员，认真完成老板交代的工作。";
-  return base+(selectedMode==="qa"
+  return base+(((typeof executingMode!=="undefined"&&executingMode)||selectedMode)==="qa"
     ?"老板现在是在提问，请直接、清楚地回答问题本身。"
     :"老板现在是在派活，请直接交付成果，不要只说计划。")
     +"用简体中文回复。";
@@ -2822,49 +3333,126 @@ function focusMissingKey(pid){
   if(el){ el.scrollIntoView({block:"center",behavior:"smooth"}); setTimeout(function(){el.focus();},350); }
 }
 
-function dispatchApi(){
-  var text=requireInput();
-  if(!text) return;
-  setDockCollapsed(false);
-  logWrap.hidden=false;
-  var t=targetById(selectedTarget);
-  var modeLabel=selectedMode==="qa"?"回答问题":"派活工作";
-  addLogGroupHead(nowTime()+" · 老板指令 → "+t.label+"（"+modeLabel+" · API 模式）："+text);
-  flashBoard();
-  dispatching=true; btnSend.disabled=true;
-  function done(){ dispatching=false; btnSend.disabled=false; }
-
-  if(selectedTarget==="all"||selectedTarget==="muse"){
-    runPipelineApi(text,done);
-    return;
-  }
-  var m=memberById(selectedTarget);
-  var pid=providerForMember(selectedTarget);
-  var p=providerById(pid);
-  var model=provInput(pid,"model").value.trim()||p.model;
-  var meta="实际调用："+p.label+" · "+model+(pid!==selectedTarget?"（后备模型）":"");
-  m.task=(selectedMode==="qa"?"老板提问：":"老板指令：")+trunc(text,52);
-  apiSingleStart(m);
-  boardNote="API 模式 · "+m.name+" 正在真实调用模型 · 点开看分工";
-  renderTaskBoard();
-  var r=addApiRow(m.name,t.role,t.color,meta);
-  setRowProgress(r,"正在调用 "+p.label+"（"+model+"）…");
-  callMember(selectedTarget,text).then(function(out){
+function apiMetaFor(mid){
+  var pid=providerForMember(mid), prov=providerById(pid);
+  var model=provInput(pid,"model").value.trim()||prov.model;
+  return {pid:pid,prov:prov,model:model,
+    meta:"实际调用："+prov.label+" · "+model+(pid!==mid?"（后备模型）":"")};
+}
+function apiCallRow(mid,prompt,roleLabel){
+  var m=memberById(mid), t=targetById(mid), info=apiMetaFor(mid);
+  var r=addApiRow(m.name,roleLabel||t.role,t.color,info.meta);
+  setRowProgress(r,"正在调用 "+info.prov.label+"（"+info.model+"）…");
+  showLogArea();
+  return callMember(mid,prompt).then(function(out){
     setRowResult(r,out.text);
-    apiSingleSuccess(m);
-    boardNote="API 模式 · "+m.name+" 已交付 · 点开看分工";
-    renderTaskBoard();
-    setHint(m.name+" 已真实调用 "+out.providerLabel+"（"+out.model+"）完成，结果在上方，可点「复制结果」。","ok");
-    done();
+    showLogArea();
+    return {ok:true,out:out};
   },function(err){
     setRowError(r,"调用失败："+err.message);
     apiSingleFail(m);
-    boardNote="API 模式 · "+m.name+" 调用失败 · 点开看分工";
-    renderTaskBoard();
     if(err.missingKey) focusMissingKey(err.missingKey);
-    setHint("调用失败，原因已原样显示在结果区，修好后可重新发送。","warn");
-    done();
+    showToast(m.name+" 调用失败，原因已显示在记录区",true);
+    showLogArea();
+    return {ok:false,err:err};
   });
+}
+function allReplyApi(p){
+  var order=["gemini","deepseek","qianwen","doubao","github","workbuddy","altare","gpt","alex"];
+  var results=[];
+  var chain=Promise.resolve();
+  order.forEach(function(id){
+    chain=chain.then(function(){
+      var m=memberById(id);
+      activateMember(m,thinkLine(id),API_TIMEOUT_MS);
+      return apiCallRow(id,p.text).then(function(res){
+        results.push({id:id,ok:res.ok});
+        if(res.ok) showBubble(m,"答复好了 ✓",2600);
+      });
+    });
+  });
+  return chain.then(function(){
+    var okNames=results.filter(function(r){return r.ok;})
+      .map(function(r){return memberById(r.id).name;});
+    var failNames=results.filter(function(r){return !r.ok;})
+      .map(function(r){return memberById(r.id).name;});
+    var r=addApiRow("CEO Muse","汇总答复","#8a4fb8","API 模式 · 全员答复汇总（本地整理，不冒充模型）");
+    setRowResult(r,"全员已逐个答复（见上方各条，可分别复制）。"
+      +(okNames.length?"成功："+okNames.join("、")+"。":"")
+      +(failNames.length?"失败："+failNames.join("、")+"（原因见各自记录，常见为未填 Key）。":"")
+      +"老板需要我深入汇总哪一块，再点名下令即可。");
+    showBubble(memberById("muse"),"全员答复完毕，我已汇总 ✓",3200);
+    showLogArea();
+    return okNames.length>0;
+  });
+}
+function moveApi(p){
+  var anyFail=false;
+  var chain=Promise.resolve();
+  p.actors.forEach(function(id){
+    chain=chain.then(function(){
+      var m=memberById(id);
+      m.task="老板指令：去"+(p.destLabel||"目的地")+"谈「"+trunc(p.topic,30)+"」（API模式）";
+      renderTaskBoard();
+      showBubble(m,"收到，我去"+(p.destLabel||"目的地")+"！",3000);
+      var prompt="老板命令你去"+(p.destLabel||"目的地")+"谈这件事：「"+p.text
+        +"」。请给出谈话要点和纪要式答复：谈了什么、结论是什么、下一步谁负责。";
+      var apiPromise=apiCallRow(id,prompt,"谈话纪要");
+      var walk;
+      if(p.destMember&&p.destMember!==id){
+        var to=memberById(p.destMember);
+        walk=goVisitDialogue(m,to,dialogueLines(p,m.name,to.name));
+      }else{
+        var spot=p.destSpot||"meeting";
+        var host=spot==="server"?memberById("altare"):(spot==="rest"?memberById("doubao"):memberById("muse"));
+        walk=goSpotDialogue(m,spot,dialogueLines(p,m.name,p.destLabel||"大家"),host);
+      }
+      return Promise.all([walk,apiPromise]).then(function(rs){
+        if(rs[1]&&!rs[1].ok) anyFail=true;
+      });
+    });
+  });
+  return chain.then(function(){ return !anyFail; });
+}
+function singleApi(p){
+  var anyFail=false;
+  var chain=Promise.resolve();
+  p.actors.forEach(function(id){
+    chain=chain.then(function(){
+      var m=memberById(id);
+      m.task=(p.mode==="qa"?"老板提问：":"老板指令：")+trunc(p.text,52);
+      apiSingleStart(m);
+      boardNote="API 模式 · "+m.name+" 正在真实调用模型 · 点开看分工";
+      renderTaskBoard();
+      return apiCallRow(id,p.text).then(function(res){
+        if(res.ok){
+          apiSingleSuccess(m);
+          boardNote="API 模式 · "+m.name+" 已交付 · 点开看分工";
+        }else{
+          anyFail=true;
+          boardNote="API 模式 · "+m.name+" 调用失败 · 点开看分工";
+        }
+        renderTaskBoard();
+      });
+    });
+  });
+  return chain.then(function(){ return !anyFail; });
+}
+function runApiCommand(cmd){
+  var p=cmd.parsed;
+  abortAutonomous();
+  if(p.actor==="all"&&p.action==="move"){
+    boardNote="API 模式 · 全员集合开会 · 点开看分工"; renderTaskBoard();
+    return gatherAll(p,function(){ return allReplyApi(p); });
+  }
+  if(p.allExplicit||(p.actor==="all"&&p.mode==="qa")){
+    return allReplyApi(p);
+  }
+  if(p.actor==="all"||p.actor==="muse"){
+    return new Promise(function(resolve){ runPipelineApi(cmd.text,resolve); });
+  }
+  if(p.action==="move") return moveApi(p);
+  return singleApi(p);
 }
 
 function runPipelineApi(text,done){
@@ -2881,7 +3469,7 @@ function runPipelineApi(text,done){
     var prev=outputs.length
       ?"\n\n【上一步（"+outputs[outputs.length-1].step+"）的输出】\n"+outputs[outputs.length-1].text
       :"";
-    var head=selectedMode==="qa"
+    var head=(((typeof executingMode!=="undefined"&&executingMode)||selectedMode)==="qa")
       ?"老板的问题是：「"+text+"」\n你在流水线中负责「"+step.step+"」，请在前序输出基础上完成你这一棒。"
       :"老板的任务是：「"+text+"」\n你在流水线中负责「"+step.step+"」，请在前序输出基础上完成你这一棒，直接交付成果。";
     return head+prev;
@@ -2893,8 +3481,8 @@ function runPipelineApi(text,done){
       skip.textContent="跳过「"+step.step+"」继续";
       var stop=document.createElement("button"); stop.type="button"; stop.className="stop";
       stop.textContent="停止流水线";
-      skip.addEventListener("click",function(){ skip.disabled=true; stop.disabled=true; resolve(true); });
-      stop.addEventListener("click",function(){ skip.disabled=true; stop.disabled=true; resolve(false); });
+      skip.addEventListener("click",function(){ skip.disabled=true; stop.disabled=true; showToast("已跳过「"+step.step+"」，流水线继续"); resolve(true); });
+      stop.addEventListener("click",function(){ skip.disabled=true; stop.disabled=true; showToast("流水线已停止"); resolve(false); });
       acts.appendChild(skip); acts.appendChild(stop);
       r.tx.appendChild(acts);
       logEl.scrollTop=logEl.scrollHeight;
@@ -2908,7 +3496,7 @@ function runPipelineApi(text,done){
       boardNote="API 模式 · 全员流水线完成 · 点开看分工";
       renderTaskBoard();
       setHint("全员流水线完成，最终结果在上方，可点「复制结果」。","ok");
-      done();
+      done(true);
       return;
     }
     var step=PIPELINE[idx];
@@ -2936,7 +3524,7 @@ function runPipelineApi(text,done){
         if(cont){ idx++; next(); }
         else{
           setHint("流水线已停在「"+step.step+"」这一步。修好 Key 或接口后可重新发送。","warn");
-          done();
+          done(false);
         }
       });
     });
@@ -2944,6 +3532,18 @@ function runPipelineApi(text,done){
   next();
 }
 
+/* 安全网:指令框/控制区内任何按钮被点,300ms 内必有可见反馈 */
+document.addEventListener("click",function(ev){
+  var b=ev.target&&ev.target.closest?ev.target.closest("button"):null;
+  if(!b) return;
+  if(b.classList.contains("tag")||b.classList.contains("chip")) return;
+  if(b.closest&&b.closest("#commandDock,#controls,#card,#taskBoard")){
+    var clickT=Date.now(), label=(b.textContent||"按钮").trim().slice(0,24);
+    setTimeout(function(){
+      if((+toastEl.dataset.t||0)<clickT-100) showToast("已收到点击："+label);
+    },160);
+  }
+});
 })();
 </script>
 </body>
