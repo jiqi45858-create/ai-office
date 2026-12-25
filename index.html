@@ -1,0 +1,1327 @@
+<!doctype html>
+<html lang="zh-CN">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<meta name="color-scheme" content="light">
+<link rel="icon" href="data:,">
+<title>AI办公室</title>
+<style>
+  *{box-sizing:border-box;-webkit-tap-highlight-color:transparent}
+  html,body{height:100%}
+  body{
+    margin:0;overflow:hidden;
+    font-family:"PingFang SC","Hiragino Sans GB","Microsoft YaHei",system-ui,sans-serif;
+    background:linear-gradient(180deg,#dff1f7 0%,#eef7f2 42%,#f7f1df 78%,#f3ecd9 100%);
+    color:#4a4234;
+    padding-bottom:max(env(safe-area-inset-bottom,0px),var(--bottom-padding,0px));
+  }
+  #app{position:relative;height:100%;overflow:hidden;display:flex;flex-direction:column}
+  #app.fs{position:fixed;inset:0;z-index:50;background:linear-gradient(180deg,#dff1f7,#f3ecd9)}
+  #sceneWrap{
+    position:relative;flex:1 1 auto;min-height:0;
+    display:flex;align-items:center;justify-content:center;perspective:1400px;
+    container-type:size;
+  }
+  #stage{
+    position:relative;flex:none;
+    width:min(1320px,99vw,150dvh);
+    width:min(1320px,99cqw,194.78cqh);
+    aspect-ratio:1120/575;
+    transform-style:preserve-3d;will-change:transform;
+    touch-action:none;cursor:grab;user-select:none;-webkit-user-select:none;
+  }
+  #stage.dragging{cursor:grabbing}
+  #stage svg{position:absolute;inset:0;width:100%;height:100%;display:block;overflow:visible}
+  .bob{animation:bob 2.6s ease-in-out infinite;transform-box:fill-box;transform-origin:50% 100%}
+  @keyframes bob{0%,100%{transform:translateY(0)}50%{transform:translateY(-3.5px)}}
+  .blink{animation:blink 3.4s infinite}
+  @keyframes blink{0%,92%,100%{opacity:.25}95%{opacity:1}}
+  @media (prefers-reduced-motion:reduce){.bob,.blink{animation:none}}
+
+  /* 名牌 */
+  .tag{
+    position:absolute;transform:translate(-50%,-100%);z-index:6;
+    display:inline-flex;align-items:center;gap:4px;white-space:nowrap;
+    min-height:22px;padding:3px 8px;border:0;border-radius:999px;
+    background:rgba(255,255,255,.94);color:#4c4436;
+    font:600 clamp(10px,1.02vw,13px)/1.25 inherit;
+    box-shadow:0 2px 7px rgba(120,100,60,.22),inset 0 0 0 1px rgba(160,140,100,.14);
+    cursor:pointer;transition:transform .15s ease,box-shadow .15s ease;
+  }
+  .tag:hover{transform:translate(-50%,-100%) scale(1.1);box-shadow:0 4px 12px rgba(120,100,60,.3)}
+  .tag .dot{width:7px;height:7px;border-radius:50%;background:#35c759;flex:none;box-shadow:0 0 0 2px rgba(53,199,89,.18)}
+  .tag[data-status="working"] .dot{background:#f5a623;box-shadow:0 0 0 2px rgba(245,166,35,.2)}
+  .tag[data-status="pending"] .dot{background:#f04438;box-shadow:0 0 0 2px rgba(240,68,56,.2)}
+  .tag.boss{background:#b98a52;color:#fff}
+  .tag.ceo{background:linear-gradient(135deg,#a97c3f,#8a5f2a);color:#fff;font-weight:700;box-shadow:0 3px 10px rgba(138,95,42,.45),inset 0 0 0 1px rgba(255,225,170,.55)}
+  .tag.teal{background:#0e9b8a;color:#fff}
+  .tag.github{background:#24292f;color:#fff;font-weight:700;box-shadow:0 3px 10px rgba(36,41,47,.4),inset 0 0 0 1px rgba(255,255,255,.35)}
+  .tag.zone{z-index:4;font-weight:500;color:#7a6f5c;padding:2px 7px;min-height:20px;font-size:clamp(9px,.92vw,11.5px);box-shadow:0 1px 5px rgba(120,100,60,.16)}
+  .tag.selected{outline:2px solid #f0a13c;outline-offset:1px}
+  .tag.ceo{animation:ceoPulse 2.2s ease-in-out infinite}
+  @keyframes ceoPulse{
+    0%,100%{box-shadow:0 3px 10px rgba(138,95,42,.45),inset 0 0 0 1px rgba(255,225,170,.55)}
+    50%{box-shadow:0 3px 16px rgba(240,161,60,.75),0 0 0 5px rgba(240,161,60,.22),inset 0 0 0 1px rgba(255,225,170,.8)}
+  }
+  @media (prefers-reduced-motion:reduce){.tag.ceo{animation:none}}
+
+  /* CEO 任务看板 */
+  #taskBoard{
+    position:absolute;left:14px;z-index:25;
+    top:calc(14px + env(safe-area-inset-top,0px));
+    width:min(318px,calc(100vw - 28px));
+    background:rgba(255,255,255,.96);border-radius:16px;overflow:hidden;
+    box-shadow:0 10px 28px rgba(110,90,50,.24),inset 0 0 0 1px rgba(185,138,82,.28);
+  }
+  #taskBoardHead{
+    width:100%;border:0;cursor:pointer;text-align:left;color:#fff;
+    background:linear-gradient(135deg,#b98a52,#8a5f2a);
+    padding:10px 14px;display:flex;align-items:center;gap:10px;
+    font-family:inherit;
+  }
+  #taskBoardHead .pulse{
+    width:10px;height:10px;border-radius:50%;background:#ffb340;flex:none;
+    box-shadow:0 0 0 0 rgba(255,179,64,.55);animation:boardPulse 1.8s ease-out infinite;
+  }
+  @keyframes boardPulse{0%{box-shadow:0 0 0 0 rgba(255,179,64,.55)}100%{box-shadow:0 0 0 9px rgba(255,179,64,0)}}
+  @media (prefers-reduced-motion:reduce){#taskBoardHead .pulse{animation:none}}
+  #taskBoardHead .tt{font-size:14.5px;font-weight:700;line-height:1.3}
+  #taskBoardHead .ts{font-size:11.5px;opacity:.88;line-height:1.35;margin-top:1px}
+  #taskBoardHead .chev{margin-left:auto;flex:none;font-size:13px;transition:transform .25s ease}
+  #taskBoard.open #taskBoardHead .chev{transform:rotate(180deg)}
+  #taskList{display:none;max-height:min(46dvh,348px);overflow-y:auto;padding:8px 14px 10px}
+  #taskBoard.open #taskList{display:block}
+  #taskList .row{display:flex;gap:8px;align-items:flex-start;padding:6px 0;border-bottom:1px dashed rgba(185,138,82,.22);font-size:12.5px;line-height:1.5;color:#6b6050}
+  #taskList .row:last-child{border-bottom:0}
+  #taskList .d{width:8px;height:8px;border-radius:50%;background:#f5a623;flex:none;margin-top:5px}
+  #taskList .d.pending{background:#f04438}
+  #taskList .who{font-weight:700;color:#3f3729;white-space:nowrap}
+  #taskList .row.bossrow .who{color:#8a5f2a}
+  @media (max-width:560px){
+    #taskBoard{left:10px;top:calc(10px + env(safe-area-inset-top,0px))}
+    #taskBoardHead{padding:8px 12px}
+    #taskBoardHead .tt{font-size:13.5px}
+  }
+
+  /* 左下图例 */
+  #legend{
+    position:absolute;left:14px;z-index:20;
+    bottom:calc(14px + max(env(safe-area-inset-bottom,0px),var(--bottom-padding,0px)));
+    display:flex;align-items:center;gap:10px;flex-wrap:wrap;max-width:calc(100vw - 170px);
+    background:rgba(255,255,255,.92);border-radius:999px;padding:8px 14px;
+    font-size:12px;color:#6b6050;box-shadow:0 3px 12px rgba(120,100,60,.18);
+  }
+  #legend .item{display:inline-flex;align-items:center;gap:5px;white-space:nowrap}
+  #legend .d{width:8px;height:8px;border-radius:50%}
+  #legend .hint{color:#a2947c;white-space:nowrap}
+  #panHint{display:none}
+  @media (max-width:640px){
+    .tag{font-size:8.5px;min-height:16px;padding:2px 5px;gap:3px}
+    .tag .dot{width:5px;height:5px}
+    .tag.zone{font-size:8px;min-height:15px;padding:1px 5px}
+  }
+  @media (max-width:560px){#legend{gap:7px;padding:7px 11px;font-size:11px}#legend .hint{display:none}}
+
+  /* 右下按钮 */
+  #controls{
+    position:absolute;right:14px;z-index:20;display:flex;gap:9px;
+    bottom:calc(14px + max(env(safe-area-inset-bottom,0px),var(--bottom-padding,0px)));
+  }
+  #controls button{
+    width:42px;height:42px;border-radius:50%;border:0;cursor:pointer;
+    background:rgba(255,255,255,.95);color:#6b6050;
+    display:flex;align-items:center;justify-content:center;
+    box-shadow:0 3px 12px rgba(120,100,60,.2);transition:transform .15s ease,background .15s ease;
+  }
+  #controls button:hover{transform:translateY(-2px);background:#fff}
+  #controls button:active{transform:scale(.94)}
+  #controls svg{width:19px;height:19px}
+  #btnRefresh.spin svg{animation:spin .6s ease}
+  @keyframes spin{from{transform:rotate(0)}to{transform:rotate(360deg)}}
+
+  /* 详情卡 */
+  #card{
+    position:absolute;left:50%;z-index:30;width:min(340px,calc(100vw - 28px));
+    bottom:calc(68px + max(env(safe-area-inset-bottom,0px),var(--bottom-padding,0px)));
+    transform:translate(-50%,0);display:none;
+    background:rgba(255,255,255,.97);border-radius:18px;padding:16px 18px 14px;
+    box-shadow:0 14px 40px rgba(110,90,50,.28),inset 0 0 0 1px rgba(160,140,100,.15);
+    animation:cardIn .25s ease;
+  }
+  #card.open{display:block}
+  @keyframes cardIn{from{transform:translate(-50%,16px);opacity:0}to{transform:translate(-50%,0);opacity:1}}
+  #card .head{display:flex;align-items:center;gap:12px}
+  #card .avatar{
+    width:46px;height:46px;border-radius:50%;flex:none;position:relative;overflow:hidden;
+    display:flex;align-items:flex-end;justify-content:center;
+    font-size:19px;font-weight:700;color:#fff;text-shadow:0 1px 3px rgba(0,0,0,.25);
+  }
+  #card h2{margin:0;font-size:18px;color:#3f3729}
+  #card .area{font-size:12.5px;color:#9a8b70;margin-top:2px}
+  #card .status{
+    margin-left:auto;display:inline-flex;align-items:center;gap:6px;flex:none;
+    font-size:12.5px;font-weight:600;padding:5px 11px;border-radius:999px;background:#e9f9ee;color:#1d9e4b;
+  }
+  #card .status .d{width:8px;height:8px;border-radius:50%;background:#35c759}
+  #card .status.working{background:#fdf3e0;color:#c47d0a}#card .status.working .d{background:#f5a623}
+  #card .status.pending{background:#fdecea;color:#d92d20}#card .status.pending .d{background:#f04438}
+  #cardTask{
+    display:none;margin-top:12px;padding:9px 12px;border-radius:12px;
+    background:linear-gradient(135deg,#fdf3e0,#fbe9cf);color:#7a551f;
+    font-size:13px;line-height:1.55;
+    box-shadow:inset 0 0 0 1px rgba(185,138,82,.3);
+  }
+  #cardTask.show{display:block}
+  #cardTask b{color:#8a5f2a}
+  #card p{margin:11px 0 2px;font-size:13.5px;line-height:1.65;color:#6b6050}
+  #card .close{
+    position:absolute;top:8px;right:8px;width:36px;height:36px;border:0;border-radius:50%;
+    background:transparent;color:#b3a488;cursor:pointer;font-size:17px;line-height:1;
+  }
+  #card .close:hover{background:#f5efe1;color:#6b6050}
+  #cardDispatch{
+    display:none;width:100%;margin-top:12px;padding:10px 14px;border:0;border-radius:12px;cursor:pointer;
+    background:linear-gradient(135deg,#b98a52,#8a5f2a);color:#fff;
+    font:700 13.5px/1.3 inherit;box-shadow:0 4px 12px rgba(138,95,42,.35);
+  }
+  #cardDispatch.show{display:block}
+  #cardDispatch:active{transform:scale(.98)}
+
+  /* 调度气泡与工作动画 */
+  .bubble{
+    position:absolute;z-index:9;transform:translate(-50%,-100%);pointer-events:none;
+    max-width:158px;padding:6px 10px;border-radius:12px;white-space:nowrap;
+    background:#fff;color:#5c4a26;font:700 clamp(10px,1.05vw,12.5px)/1.35 inherit;
+    box-shadow:0 5px 16px rgba(110,90,50,.3),inset 0 0 0 1.5px rgba(240,161,60,.65);
+    animation:bubbleIn .35s cubic-bezier(.2,1.6,.4,1),bubbleFloat 1.6s ease-in-out .35s infinite;
+  }
+  .bubble::after{
+    content:"";position:absolute;left:50%;bottom:-5px;width:9px;height:9px;
+    background:#fff;transform:translateX(-50%) rotate(45deg);
+    box-shadow:inset -1.5px -1.5px 0 rgba(240,161,60,.65);
+  }
+  .bubble.fade{opacity:0;transition:opacity .5s ease}
+  @keyframes bubbleIn{from{transform:translate(-50%,-70%) scale(.6);opacity:0}to{transform:translate(-50%,-100%) scale(1);opacity:1}}
+  @keyframes bubbleFloat{0%,100%{margin-top:0}50%{margin-top:-4px}}
+  .bob.fast{animation-duration:.62s}
+  .tag.dispatching{outline:2px solid #f0a13c;outline-offset:1px}
+  #taskBoard.flash{animation:boardFlash 1s ease}
+  @keyframes boardFlash{0%{box-shadow:0 0 0 0 rgba(240,161,60,.8)}100%{box-shadow:0 0 0 16px rgba(240,161,60,0)}}
+  @media (prefers-reduced-motion:reduce){.bubble,.bob.fast,#taskBoard.flash{animation:none}}
+
+  /* ===== 底部指令框 ===== */
+  #commandDock{
+    flex:none;position:relative;z-index:40;
+    background:rgba(255,253,248,.97);
+    border-top:2px solid rgba(185,138,82,.45);
+    box-shadow:0 -8px 26px rgba(110,90,50,.18);
+    padding:9px 14px 10px;
+  }
+  .dockInner{max-width:1020px;margin:0 auto}
+  .dockHead{display:flex;align-items:center;gap:10px}
+  .dockTitle{display:flex;align-items:center;gap:10px;min-width:0}
+  .dockIcon{
+    width:34px;height:34px;border-radius:11px;flex:none;
+    background:linear-gradient(135deg,#b98a52,#8a5f2a);color:#fff;
+    display:flex;align-items:center;justify-content:center;
+    font:700 16px/1 ui-monospace,Menlo,monospace;letter-spacing:-1px;
+    box-shadow:0 4px 10px rgba(138,95,42,.4);
+  }
+  .dockTitle strong{font-size:15.5px;color:#3f3729;letter-spacing:.02em}
+  .dockTitle .dockSub{display:block;font-size:11.5px;color:#9a8b70;margin-top:1px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+  #dockToggle{
+    margin-left:auto;flex:none;border:0;cursor:pointer;border-radius:999px;
+    background:#f5efe1;color:#7a6f5c;padding:7px 14px;font:600 12.5px/1.2 inherit;
+  }
+  #dockToggle:hover{background:#efe4cf;color:#5c4a26}
+  #commandDock.collapsed #dockBody{display:none}
+  #memberChips{display:flex;flex-wrap:wrap;gap:6px;margin-top:10px}
+  .chip{
+    display:inline-flex;align-items:center;gap:6px;cursor:pointer;
+    border:1.5px solid rgba(160,140,100,.35);background:#fff;color:#6b6050;
+    border-radius:999px;padding:6px 12px;font:600 12.5px/1.25 inherit;
+    transition:background .15s ease,color .15s ease,border-color .15s ease,transform .1s ease;
+  }
+  .chip .cdot{width:8px;height:8px;border-radius:50%;flex:none}
+  .chip:hover{border-color:rgba(185,138,82,.7);color:#3f3729}
+  .chip:active{transform:scale(.96)}
+  .chip.active{background:#8a5f2a;border-color:#8a5f2a;color:#fff;box-shadow:0 3px 9px rgba(138,95,42,.4)}
+  .chip.active .cdot{box-shadow:0 0 0 2px rgba(255,255,255,.45)}
+  .dockMain{display:flex;gap:10px;margin-top:10px;align-items:stretch;flex-wrap:wrap}
+  #commandInput{
+    flex:1 1 340px;min-height:52px;resize:vertical;max-height:110px;
+    border:1.5px solid rgba(185,138,82,.5);border-radius:14px;background:#fff;
+    padding:11px 14px;font:400 14.5px/1.55 inherit;color:#3f3729;outline:none;
+  }
+  #commandInput:focus{border-color:#b98a52;box-shadow:0 0 0 3px rgba(240,161,60,.25)}
+  #commandInput.shake{animation:shake .4s ease}
+  @keyframes shake{0%,100%{transform:translateX(0)}25%{transform:translateX(-5px)}75%{transform:translateX(5px)}}
+  .dockSide{flex:none;width:238px;display:flex;flex-direction:column;gap:8px}
+  .modeSeg{display:flex;background:#f5efe1;border-radius:12px;padding:3px;gap:3px}
+  .modeSeg button{
+    flex:1;border:0;background:transparent;cursor:pointer;border-radius:9px;
+    padding:8px 6px;font:600 13px/1.2 inherit;color:#7a6f5c;transition:background .15s ease,color .15s ease;
+  }
+  .modeSeg button.active{background:#fff;color:#8a5f2a;box-shadow:0 2px 7px rgba(120,100,60,.22)}
+  .dockBtns{display:flex;gap:8px;flex:1}
+  .dockBtns button{
+    flex:1;border-radius:12px;cursor:pointer;padding:10px 8px;
+    font:700 13.5px/1.25 inherit;transition:transform .1s ease,opacity .15s ease;
+  }
+  .dockBtns button:active{transform:scale(.97)}
+  #btnSendCmd{border:0;color:#fff;background:linear-gradient(135deg,#c99a5b,#8a5f2a);box-shadow:0 4px 12px rgba(138,95,42,.4)}
+  #btnSendCmd:disabled{opacity:.55;cursor:default}
+  #btnCopyCmd{border:1.5px solid #0e9b8a;background:#e9f7f4;color:#0b7a6c}
+  #btnCopyCmd:hover{background:#d9f0eb}
+  #dockHint{margin-top:8px;font-size:11.5px;line-height:1.5;color:#a2947c}
+  #dockHint.warn{color:#d92d20;font-weight:600}
+  #dockHint.ok{color:#1d9e4b;font-weight:600}
+  #dispatchLogWrap{margin-top:10px;border-top:1px dashed rgba(185,138,82,.4);padding-top:8px}
+  .logHead{display:flex;align-items:baseline;gap:10px;flex-wrap:wrap}
+  .logHead>span:first-child{font-size:13px;font-weight:700;color:#3f3729}
+  .logNote{font-size:11px;color:#b07d2b;background:#fdf3e0;border-radius:999px;padding:2px 9px}
+  #dispatchLog{max-height:126px;overflow-y:auto;margin-top:7px;padding-right:2px}
+  .logGroupHead{font-size:12px;font-weight:700;color:#8a5f2a;margin:9px 0 5px;line-height:1.5;word-break:break-word}
+  .logGroupHead:first-child{margin-top:0}
+  .logRow{display:flex;gap:9px;align-items:flex-start;padding:5px 0}
+  .logAvatar{
+    width:27px;height:27px;border-radius:50%;flex:none;color:#fff;
+    display:flex;align-items:center;justify-content:center;
+    font-size:12px;font-weight:700;text-shadow:0 1px 2px rgba(0,0,0,.25);
+  }
+  .logText{font-size:13px;line-height:1.6;color:#6b6050;word-break:break-word;min-width:0}
+  .logText b{color:#3f3729}
+  .logStep{
+    display:inline-block;min-width:17px;text-align:center;margin-right:5px;
+    background:#f0a13c;color:#fff;border-radius:999px;padding:0 5px;
+    font-size:11px;font-weight:700;line-height:17px;vertical-align:1px;
+  }
+  @media (max-width:640px){
+    #commandDock{padding:8px 10px 9px}
+    .dockTitle .dockSub{display:none}
+    .bubble{font-size:10px;padding:4px 7px;max-width:118px}
+    .dockTitle strong{font-size:14.5px}
+    .dockIcon{width:30px;height:30px}
+    #memberChips{gap:5px;margin-top:8px}
+    .chip{padding:5px 10px;font-size:12px}
+    .dockMain{margin-top:8px;gap:8px}
+    #commandInput{flex-basis:100%;min-height:46px;font-size:14px}
+    .dockSide{width:100%;flex-direction:row}
+    .modeSeg{flex:1}
+    .dockBtns{flex:1.4}
+    .dockBtns button{padding:9px 5px;font-size:13px}
+    #dispatchLog{max-height:104px}
+    #dockHint{font-size:11px}
+  }
+</style>
+</head>
+<body>
+<div id="app">
+ <div id="sceneWrap">
+  <div id="panHint">双指放大查看 · 点小人看详情</div>
+  <div id="taskBoard">
+    <button id="taskBoardHead" type="button" aria-expanded="false" aria-controls="taskList">
+      <span class="pulse" aria-hidden="true"></span>
+      <span>
+        <span class="tt">CEO Muse 正在分配任务</span>
+        <span class="ts" id="taskBoardSub" style="display:block">全员工作中 · 无人闲着 · 点开看分工</span>
+      </span>
+      <span class="chev" aria-hidden="true">▾</span>
+    </button>
+    <div id="taskList" aria-label="CEO分配的任务清单"></div>
+  </div>
+  <div id="stage" aria-label="AI办公室等距场景，可拖动旋转视角，点击小人查看详情"></div>
+
+  <div id="legend" aria-label="状态图例">
+    <span class="item"><span class="d" style="background:#35c759"></span>空闲</span>
+    <span class="item"><span class="d" style="background:#f5a623"></span>工作中</span>
+    <span class="item"><span class="d" style="background:#f04438"></span>待拍板</span>
+    <span class="hint">拖动转视角 · 点小人看详情</span>
+  </div>
+
+  <div id="controls">
+    <button id="btnReset" type="button" aria-label="重置视角" title="重置视角">
+      <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M9 14 4 9l5-5"/><path d="M4 9h10.5a5.5 5.5 0 0 1 0 11H11"/></svg>
+    </button>
+    <button id="btnRefresh" type="button" aria-label="刷新状态" title="刷新状态">
+      <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M21 12a9 9 0 1 1-2.64-6.36"/><path d="M21 3v6h-6"/></svg>
+    </button>
+    <button id="btnFull" type="button" aria-label="全屏" title="全屏">
+      <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M8 3H5a2 2 0 0 0-2 2v3"/><path d="M16 3h3a2 2 0 0 1 2 2v3"/><path d="M8 21H5a2 2 0 0 1-2-2v-3"/><path d="M16 21h3a2 2 0 0 0 2-2v-3"/></svg>
+    </button>
+  </div>
+
+  <section id="card" aria-live="polite">
+    <button class="close" id="cardClose" type="button" aria-label="关闭详情">✕</button>
+    <div class="head">
+      <div class="avatar" id="cardAvatar">A</div>
+      <div>
+        <h2 id="cardName"></h2>
+        <div class="area" id="cardArea"></div>
+      </div>
+      <span class="status" id="cardStatus"><span class="d"></span><span id="cardStatusText"></span></span>
+    </div>
+    <div id="cardTask"></div>
+    <p id="cardDesc"></p>
+    <button id="cardDispatch" type="button">在指令框里调动 TA</button>
+  </section>
+ </div>
+
+ <section id="commandDock" aria-label="指令框">
+  <div class="dockInner">
+    <div class="dockHead">
+      <div class="dockTitle">
+        <span class="dockIcon" aria-hidden="true">&gt;_</span>
+        <div>
+          <strong>指令框</strong>
+          <span class="dockSub">选成员、写任务或问题，一键调动他们</span>
+        </div>
+      </div>
+      <button id="dockToggle" type="button" aria-expanded="true" aria-controls="dockBody">收起 ▾</button>
+    </div>
+    <div id="dockBody">
+      <div id="memberChips" role="group" aria-label="选择要调动的成员"></div>
+      <div class="dockMain">
+        <textarea id="commandInput" rows="2" aria-label="任务或问题"
+          placeholder="例如：帮我写一份下周的产品推广方案"></textarea>
+        <div class="dockSide">
+          <div class="modeSeg" role="group" aria-label="模式选择">
+            <button type="button" data-mode="work" class="active" aria-pressed="true">派活工作</button>
+            <button type="button" data-mode="qa" aria-pressed="false">回答问题</button>
+          </div>
+          <div class="dockBtns">
+            <button id="btnCopyCmd" type="button">复制指令给CEO</button>
+            <button id="btnSendCmd" type="button">发送指令</button>
+          </div>
+        </div>
+      </div>
+      <div id="dockHint" aria-live="polite">Enter 发送 · Shift+Enter 换行。页面内只做调度确认；点「复制指令给CEO」粘贴到聊天里，CEO Muse 会真正调用模型执行。</div>
+      <div id="dispatchLogWrap" hidden>
+        <div class="logHead"><span>调度记录</span><span class="logNote">调度确认 · 尚未调用真实模型</span></div>
+        <div id="dispatchLog" aria-live="polite"></div>
+      </div>
+    </div>
+  </div>
+ </section>
+</div>
+
+<script>
+(function(){
+"use strict";
+/* ===== 等距坐标:u 沿长边(向右下),v 沿短边(向左下),z 高度 ===== */
+var T=[320,215], XV=[820,220], VV=[-260,150];
+function P(u,v,z){ z=z||0; return [T[0]+u*XV[0]+v*VV[0], T[1]+u*XV[1]+v*VV[1]-z]; }
+function pts(a){ return a.map(function(p){return p[0].toFixed(1)+","+p[1].toFixed(1);}).join(" "); }
+function poly(a,fill,extra){ return '<polygon points="'+pts(a)+'" fill="'+fill+'" '+(extra||"")+'/>'; }
+function line(a,b,stroke,w,extra){ return '<line x1="'+a[0].toFixed(1)+'" y1="'+a[1].toFixed(1)+'" x2="'+b[0].toFixed(1)+'" y2="'+b[1].toFixed(1)+'" stroke="'+stroke+'" stroke-width="'+(w||1.5)+'" stroke-linecap="round" '+(extra||"")+'/>'; }
+function circ(c,r,fill,extra){ return '<circle cx="'+c[0].toFixed(1)+'" cy="'+c[1].toFixed(1)+'" r="'+r+'" fill="'+fill+'" '+(extra||"")+'/>'; }
+function ell(c,rx,ry,fill,extra){ return '<ellipse cx="'+c[0].toFixed(1)+'" cy="'+c[1].toFixed(1)+'" rx="'+rx+'" ry="'+ry+'" fill="'+fill+'" '+(extra||"")+'/>'; }
+function rect(x,y,w,h,rx,fill,extra){ return '<rect x="'+x+'" y="'+y+'" width="'+w+'" height="'+h+'" rx="'+rx+'" fill="'+fill+'" '+(extra||"")+'/>'; }
+
+/* 等距盒子 */
+function box(u,v,du,dv,h,cTop,cL,cR,z0){
+  z0=z0||0;
+  var A=P(u,v,z0+h),B=P(u+du,v,z0+h),C=P(u+du,v+dv,z0+h),D=P(u,v+dv,z0+h);
+  var B0=P(u+du,v,z0),C0=P(u+du,v+dv,z0),D0=P(u,v+dv,z0);
+  return poly([D,C,C0,D0],cL)+poly([B,C,C0,B0],cR)+poly([A,B,C,D],cTop);
+}
+function desk(u,v,du,dv){
+  du=du||0.095; dv=dv||0.115;
+  return box(u+0.004,v+0.006,0.01,dv-0.012,25,"#e2d2b2","#d3bf99","#c2a87f")
+       + box(u+du-0.014,v+0.006,0.01,dv-0.012,25,"#e2d2b2","#d3bf99","#c2a87f")
+       + box(u-0.004,v-0.004,du+0.008,dv+0.008,4.5,"#f8eed6","#e4d1ac","#d6bf94",25);
+}
+function monitor(u,v,screen){
+  var c=P(u,v,29), x=c[0], y=c[1];
+  var s=ell([x-6,y+2],13,4,"rgba(120,100,60,.18)")
+      + line([x-6,y],[x-6,y-9],"#8d99a5",4)
+      + poly([[x-25,y-36],[x+10,y-27],[x+10,y-4],[x-25,y-13]],"#5b6672")
+      + poly([[x-22,y-33],[x+7,y-25.5],[x+7,y-7],[x-22,y-14.5]],screen?"#dff3fb":"#aebbc6");
+  if(screen){
+    s+=line([x-18,y-27],[x+2,y-22],"#7fc4de",2.4)+line([x-18,y-21],[x-4,y-17.5],"#a8d8ea",2.4)
+      +line([x-18,y-15],[x+2,y-10],"#f2b879",2.4);
+  }else{
+    s+=circ([x-7,y-19],3,"rgba(255,255,255,.55)");
+  }
+  return s;
+}
+function laptop(u,v){
+  var c=P(u,v,29), x=c[0], y=c[1];
+  return poly([[x-16,y-2],[x+12,y+5],[x+20,y-2],[x-8,y-9]],"#c9d2da")
+       + poly([[x-14,y-26],[x+10,y-20],[x+10,y-1],[x-14,y-7]],"#4c5866")
+       + poly([[x-11.5,y-23.5],[x+7.5,y-18.5],[x+7.5,y-3.5],[x-11.5,y-8.5]],"#cdeefb")
+       + line([x-8,y-18],[x+4,y-15],"#7fc4de",2)+line([x-8,y-13],[x,y-11],"#f2b879",2);
+}
+function chair(u,v,color){
+  var c=P(u,v), x=c[0], y=c[1]; color=color||"#aebfca";
+  return ell([x,y+16],17,5,"rgba(120,100,60,.16)")
+    + line([x,y+2],[x,y+14],"#8d99a5",3.5)
+    + line([x-13,y+17],[x+13,y+17],"#8d99a5",3)
+    + circ([x-13,y+19],3,"#6e7a86")+circ([x+13,y+19],3,"#6e7a86")+circ([x,y+20],3,"#6e7a86")
+    + rect(x-17,y-38,34,36,10,color)
+    + rect(x-12,y-33,24,26,8,"rgba(255,255,255,.35)")
+    + ell([x,y+1],19,7,color);
+}
+function plant(u,v,s){
+  s=s||1; var c=P(u,v), x=c[0], y=c[1];
+  return ell([x,y+2],14*s,4.5*s,"rgba(120,100,60,.16)")
+    + poly([[x-10*s,y-13*s],[x+10*s,y-13*s],[x+7.5*s,y+1],[x-7.5*s,y+1]],"#c96f45")
+    + rect(x-11*s,y-16*s,22*s,5*s,2.5*s,"#dd8355")
+    + line([x,y-14*s],[x,y-24*s],"#4e7d46",3*s)
+    + circ([x-11*s,y-26*s],10*s,"#4da364")+circ([x+11*s,y-27*s],10.5*s,"#57b06e")
+    + circ([x,y-38*s],13*s,"#3f9e5f")+circ([x-5*s,y-42*s],5*s,"#74c789")
+    + circ([x+7*s,y-33*s],4*s,"#8fd09c");
+}
+function pendant(u,v){
+  var top=P(u,v,168), c=P(u,v,112), x=c[0], y=c[1];
+  return line(top,[x,y-8],"rgba(150,135,105,.55)",1.4)
+    + poly([[x-13,y+4],[x+13,y+4],[x+5,y-9],[x-5,y-9]],"#f3e3c2")
+    + circ([x,y+6],4.5,"#ffd98a");
+}
+/* 墙面面板:后墙 / 左墙 */
+function wallB(u0,u1,z0,z1,fill,extra){ return poly([P(u0,0,z1),P(u1,0,z1),P(u1,0,z0),P(u0,0,z0)],fill,extra); }
+function wallL(v0,v1,z0,z1,fill,extra){ return poly([P(0,v0,z1),P(0,v1,z1),P(0,v1,z0),P(0,v0,z0)],fill,extra); }
+function windowB(u0,u1){
+  var s=wallB(u0,u1,34,98,"#d7eef7");
+  var sun=P(u0+(u1-u0)*0.72,0,82);
+  s+=circ(sun,8,"#ffd968")+circ(sun,12,"rgba(255,217,104,.3)");
+  s+=poly([P(u0,0,34),P(u0+(u1-u0)*0.3,0,58),P(u0+(u1-u0)*0.55,0,42),P(u0+(u1-u0)*0.8,0,60),P(u1,0,34)],"#a9d8a4");
+  s+=poly([P(u0,0,34),P(u0+(u1-u0)*0.45,0,50),P(u0+(u1-u0)*0.75,0,38),P(u1,0,34)],"#8fca92");
+  var um=(u0+u1)/2;
+  s+=line(P(um,0,34),P(um,0,98),"#e8dcc2",4)
+     +line(P(u0,0,98),P(u1,0,98),"#e8dcc2",5)+line(P(u0,0,34),P(u1,0,34),"#e8dcc2",5)
+     +line(P(u0,0,34),P(u0,0,98),"#e8dcc2",5)+line(P(u1,0,34),P(u1,0,98),"#e8dcc2",5);
+  return s;
+}
+function windowL(v0,v1){
+  var s=wallL(v0,v1,34,98,"#d7eef7");
+  var sun=P(0,v0+(v1-v0)*0.3,82);
+  s+=circ(sun,7,"#ffd968");
+  s+=poly([P(0,v0,34),P(0,v0+(v1-v0)*0.4,56),P(0,v0+(v1-v0)*0.7,40),P(0,v1,34)],"#a9d8a4");
+  var vm=(v0+v1)/2;
+  s+=line(P(0,vm,34),P(0,vm,98),"#e8dcc2",4)
+     +line(P(0,v0,98),P(0,v1,98),"#e8dcc2",5)+line(P(0,v0,34),P(0,v1,34),"#e8dcc2",5)
+     +line(P(0,v0,34),P(0,v0,98),"#e8dcc2",5)+line(P(0,v1,34),P(0,v1,98),"#e8dcc2",5);
+  return s;
+}
+/* 玻璃隔断 */
+function glassV(v,u0,u1,h){
+  h=h||80;
+  var s=poly([P(u0,v,0),P(u1,v,0),P(u1,v,h),P(u0,v,h)],"rgba(175,224,238,.26)",'stroke="rgba(140,175,185,.55)" stroke-width="1.2"');
+  var n=Math.max(2,Math.round((u1-u0)/0.07));
+  for(var i=0;i<=n;i++){ var u=u0+(u1-u0)*i/n; s+=line(P(u,v,0),P(u,v,h),"#c8a878",3); }
+  s+=line(P(u0,v,h),P(u1,v,h),"#d9bc8c",4.5);
+  return s;
+}
+function glassU(u,v0,v1,h){
+  h=h||80;
+  var s=poly([P(u,v0,0),P(u,v1,0),P(u,v1,h),P(u,v0,h)],"rgba(175,224,238,.26)",'stroke="rgba(140,175,185,.55)" stroke-width="1.2"');
+  var n=Math.max(2,Math.round((v1-v0)/0.12));
+  for(var i=0;i<=n;i++){ var v=v0+(v1-v0)*i/n; s+=line(P(u,v,0),P(u,v,h),"#c8a878",3); }
+  s+=line(P(u,v0,h),P(u,v1,h),"#d9bc8c",4.5);
+  return s;
+}
+
+/* ===== 成员 ===== */
+var STATUS={idle:"空闲",working:"工作中",pending:"待拍板"};
+var members=[
+ {id:"alex",name:"Alex",tag:"总经理 Alex · 审批",cls:"boss",area:"总经理室",u:0.105,v:0.19,tagDy:-94,hair:"#2b2b33",style:"short",shirt:"#3d4350",skin:"#ffd9b8",desc:"负责日常经营与重要事项审批，与 CEO Muse 一起把关方向。"},
+ {id:"muse",name:"Muse",tag:"CEO Muse",cls:"ceo",area:"CEO办公室",u:0.255,v:0.17,hair:"#8a4fb8",tagDy:-76,style:"long",shirt:"#f3e8fb",skin:"#ffe3c9",desc:"CEO，统筹全局、给全员分配任务并跟进进度，是团队的中枢，重要事项最后拍板。"},
+ {id:"qianwen",name:"千问",tag:"千问",cls:"teal",area:"CEO办公室外 · 开放区",u:0.355,v:0.35,hair:"#35a7d9",tagDy:-80,style:"spiky",shirt:"#e0f4f1",skin:"#ffd9b8",desc:"反应快、点子多，负责快速答疑和头脑风暴。"},
+ {id:"gemini",name:"Gemini",tag:"Gemini",area:"开放工位",u:0.30,v:0.585,hair:"#8a7be0",tagDy:-88,style:"long",shirt:"#e6e2fb",skin:"#ffe3c9",desc:"擅长多模态理解，图片、文档、代码都能一起看。"},
+ {id:"workbuddy",name:"WorkBuddy",tag:"WorkBuddy",area:"开放工位",u:0.465,v:0.52,hair:"#4a7a44",tagDy:-58,style:"cap",shirt:"#e7f4e2",skin:"#ffd9b8",desc:"埋头干活型，负责把任务一项项落地推进。"},
+ {id:"doubao",name:"豆包",tag:"豆包 · 润色",area:"靠窗工位",u:0.58,v:0.39,hair:"#e8873a",tagDy:-80,style:"bun",shirt:"#fdeeda",skin:"#ffe3c9",desc:"负责文字润色，让文案更通顺自然；亲和力满分，也负责沟通和日常陪聊。"},
+ {id:"deepseek",name:"DeepSeek",tag:"DeepSeek",area:"靠窗工位",u:0.72,v:0.39,hair:"#2c3e70",tagDy:-64,style:"spiky",shirt:"#dfe8fb",skin:"#ffd9b8",desc:"深度推理担当，难题先过他这一关。"},
+ {id:"gpt",name:"GPT",tag:"GPT · 见习顾问",area:"见习顾问（待充值上岗）· 开放工位",u:0.66,v:0.72,hair:"#7d8b99",tagDy:-66,style:"short",shirt:"#dff0ee",skin:"#ffd9b8",desc:"Key 已接通，但 OpenAI 账户还没充值，至今没有产出，先定为见习顾问观摩学习；等账户充值后重新考核，再定正式岗位。"},
+ {id:"github",name:"GitHub",tag:"GitHub · 开源代码",cls:"github",area:"开放工位 · 新朋友",u:0.425,v:0.67,hair:"#24292f",tagDy:-97,style:"spiky",shirt:"#24292f",skin:"#ffd9b8",desc:"欢迎新朋友 GitHub 加入办公室！负责开源代码：维护开源仓库、跟进开源项目，把好用的代码和文档整理出来分享给大家。"},
+ {id:"altare",name:"Altare",tag:"Altare",area:"服务器间",u:0.85,v:0.56,hair:"#ece7db",style:"spiky",shirt:"#f4f1ea",skin:"#ffe3c9",standing:true,desc:"守着服务器间，盯着机柜和副屏，保障系统稳定运行。"}
+];
+/* CEO Muse 分配的任务:每人一项,刷新时轮换下一项,绝不闲着 */
+var TASK_POOL={
+  gpt:["观摩学习，充值后考核转正","观摩各工位工作，整理学习笔记，等待充值上岗","待充值上岗：先熟悉办公室分工，充值后考核转正"],
+  alex:["审批重要事项，逐项确认后再放行","审阅待批文件，给出通过或退回意见","把关关键决策，确认风险可控"],
+  muse:["CEO：统筹全局，给全员分配任务并盯进度","汇总各线进展，协调卡点与优先级，拍板方向","复盘本轮成果，布置下一轮目标"],
+  qianwen:["快速答疑，整理资料要点成清单","头脑风暴新点子，筛出可落地的方案","检索并归纳参考资料，标注出处"],
+  gemini:["方案设计：梳理图片、文档等素材","设计版式方案，做多模态内容排版","对比几套视觉方案，给出推荐稿"],
+  workbuddy:["执行跟进：把待办逐项落地推进","核对任务清单，补齐遗漏的步骤","整理交付物，确认每项都已完成"],
+  doubao:["文字润色：打磨文案语气与表达","润色对外稿件，让说法更通顺自然","校对全文措辞，统一风格与用词"],
+  deepseek:["深度分析：攻坚复杂问题与推理","拆解难题的逻辑链，给出结论依据","复核关键数据与推理，排查漏洞"],
+  github:["开源代码：梳理开源仓库与项目，整理 README","跟进开源项目动态，评估可引入的代码","维护开源仓库，处理 Issue 与文档更新"],
+  altare:["服务器巡检：盯紧机柜与运行状态","检查副屏数据，处理异常告警","巡检机柜温度与负载，记录日志"]
+};
+members.forEach(function(m){
+  m.status="working"; /* 全员工作中,无人闲着 */
+  m.taskIdx=0;
+  m.task=TASK_POOL[m.id][0];
+});
+
+function hairSvg(m){
+  var c=m.hair, s="";
+  if(m.style==="long"){
+    s+='<path d="M-17,-44 Q-18,-65 0,-65 Q18,-65 17,-44 Q11,-55 5,-51 Q0,-57 -6,-51 Q-12,-55 -17,-44 Z" fill="'+c+'"/>';
+    s+=circ([-13,-56],3.2,"#f6b8d0");
+  }else if(m.style==="spiky"){
+    s+='<path d="M-17,-42 L-19,-58 L-11,-53 L-9,-67 L-2,-57 L3,-69 L7,-57 L14,-65 L14,-53 L19,-57 L17,-42 Q9,-52 0,-50 Q-10,-52 -17,-42 Z" fill="'+c+'"/>';
+  }else if(m.style==="bun"){
+    s+=circ([0,-66],8,c);
+    s+='<path d="M-17,-44 Q-18,-65 0,-65 Q18,-65 17,-44 Q11,-55 5,-51 Q0,-57 -6,-51 Q-12,-55 -17,-44 Z" fill="'+c+'"/>';
+    s+=circ([0,-66],3,"#f6b8d0");
+  }else if(m.style==="cap"){
+    s+='<path d="M-17,-46 Q-16,-66 0,-66 Q16,-66 17,-46 L17,-42 Q0,-50 -17,-42 Z" fill="#3f9e5f"/>';
+    s+=ell([9,-47],15,5,"#35854f")+circ([0,-66],3.4,"#35854f");
+    s+='<path d="M-17,-44 Q-10,-52 0,-51 Q10,-52 17,-44 L17,-40 Q8,-47 0,-46 Q-8,-47 -17,-40 Z" fill="'+c+'"/>';
+  }else{
+    s+='<path d="M-17,-44 Q-18,-65 0,-65 Q18,-65 17,-44 Q11,-55 5,-51 Q0,-57 -6,-51 Q-12,-55 -17,-44 Z" fill="'+c+'"/>';
+  }
+  return s;
+}
+function character(m,idx){
+  var c=P(m.u,m.v), x=c[0], y=c[1];
+  var s='<g data-member="'+m.id+'" style="cursor:pointer" transform="translate('+x.toFixed(1)+','+y.toFixed(1)+')">';
+  s+=ell([0,3],21,6,"rgba(120,100,60,.18)");
+  s+='<g class="bob" style="animation-delay:'+(-idx*0.37).toFixed(2)+'s">';
+  if(m.id==="github"){ /* 欢迎新朋友:入职彩带 */
+    s+=rect(-38,-78,7,3.4,1.6,"#f0a13c",'transform="rotate(-24 -34 -76)"')
+      +rect(30,-84,7,3.4,1.6,"#57b06e",'transform="rotate(20 33 -82)"')
+      +rect(-42,-52,6.4,3.2,1.6,"#5aa9e6",'transform="rotate(28 -39 -50)"')
+      +rect(36,-58,6.4,3.2,1.6,"#e66a5a",'transform="rotate(-18 39 -56)"')
+      +circ([-30,-92],2.6,"#8a7be0")+circ([26,-70],2.6,"#f6b8d0")+circ([40,-38],2.4,"#f0a13c");
+  }
+  if(!m.standing){
+    s+=rect(-21,-56,42,48,12,"#b4c4cf")+rect(-15,-50,30,36,9,"#c7d5de");
+  }
+  if(m.style==="long") s+=rect(-20,-64,40,60,18,m.hair);
+  if(m.standing){
+    s+=rect(-12,-20,10,19,4,"#5b6672")+rect(2,-20,10,19,4,"#525c68")
+      +ell([-8,1],8,3.6,"#3d4350")+ell([8,1],8,3.6,"#3d4350");
+  }
+  /* 身体 */
+  s+='<path d="M-14,-30 Q0,-36 14,-30 L17,-4 Q0,2 -17,-4 Z" fill="'+m.shirt+'"/>';
+  if(m.id==="alex") s+='<path d="M-4,-33 L4,-33 L2,-14 L0,-10 L-2,-14 Z" fill="#b98a52"/>';
+  if(m.id==="muse") s+='<path d="M-4,-33 L4,-33 L2,-14 L0,-10 L-2,-14 Z" fill="#8a5f2a"/>';
+  if(m.id==="muse") s+=circ([0,-24],3.4,"#c99ae0");
+  if(m.id==="github") s+=circ([0,-19],7,"#ffffff")
+    +'<polyline points="-2.6,-22.4 -5.4,-19 -2.6,-15.6" fill="none" stroke="#24292f" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round"/>'
+    +'<polyline points="2.6,-22.4 5.4,-19 2.6,-15.6" fill="none" stroke="#24292f" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round"/>'
+    +line([1,-22.6],[-1,-15.4],"#24292f",1.4);
+  /* 手臂 */
+  if(m.standing){
+    s+=line([-13,-27],[-19,-12],m.shirt,7.5)+line([13,-27],[17,-14],m.shirt,7.5)
+      +circ([-19,-11],4,m.skin)+circ([17,-13],4,m.skin)
+      +rect(8,-26,17,22,2.5,"#4c5866",'transform="rotate(8 16 -15)"')
+      +rect(10.5,-23.5,12,17,1.5,"#cdeefb",'transform="rotate(8 16 -15)"');
+  }else{
+    s+=line([-13,-27],[-9,-11],m.shirt,7.5)+line([13,-27],[9,-11],m.shirt,7.5)
+      +circ([-9,-10],4,m.skin)+circ([9,-10],4,m.skin);
+  }
+  /* 头 */
+  s+=circ([-16.5,-45],4,m.skin)+circ([16.5,-45],4,m.skin);
+  s+=circ([0,-46],17,m.skin);
+  s+=hairSvg(m);
+  if(m.id==="github"){ /* 章鱼猫耳朵 */
+    s+=poly([[-15,-57],[-19,-73],[-5,-64]],m.hair)+poly([[15,-57],[19,-73],[5,-64]],m.hair);
+  }
+  if(m.id==="deepseek"){
+    s+='<circle cx="-6.5" cy="-45" r="5.4" fill="none" stroke="#4c5866" stroke-width="1.6"/>'
+      +'<circle cx="6.5" cy="-45" r="5.4" fill="none" stroke="#4c5866" stroke-width="1.6"/>'
+      +line([-1.1,-45],[1.1,-45],"#4c5866",1.6);
+  }
+  s+=ell([-6,-45],1.9,2.8,"#33302b")+ell([6,-45],1.9,2.8,"#33302b")
+    +circ([-6.7,-46.2],0.7,"#fff")+circ([5.3,-46.2],0.7,"#fff")
+    +'<path d="M-3,-37.5 Q0,-34.5 3,-37.5" fill="none" stroke="#b56a4a" stroke-width="1.7" stroke-linecap="round"/>'
+    +ell([-10.5,-39.5],3.6,2.2,"rgba(246,150,150,.5)")+ell([10.5,-39.5],3.6,2.2,"rgba(246,150,150,.5)");
+  s+='</g>';
+  s+=circ([0,-34],36,"rgba(0,0,0,0)");
+  s+='</g>';
+  return s;
+}
+
+/* ===== 场景组装 ===== */
+var E=[]; /* {y, s} 按屏幕 y 做画家排序 */
+function add(u,v,s,dy){ E.push({y:P(u,v)[1]+(dy||0),s:s}); }
+
+function buildScene(){
+  var s="";
+  /* 地板基座(厚度) */
+  var L=P(0,1),F=P(1,1),R=P(1,0),Bk=P(0,0);
+  function down(p,h){ return [p[0],p[1]+h]; }
+  s+=ell([600,598],470,34,"rgba(140,120,80,.10)");
+  s+=poly([L,F,down(F,24),down(L,24)],"#e6d6b8");
+  s+=poly([F,R,down(R,24),down(F,24)],"#dcc7a2");
+  s+=poly([Bk,R,F,L],"#f6eeda");
+  /* 地板木纹线 */
+  var i,u,v;
+  for(i=1;i<10;i++){ v=i/10; s+=line(P(0,v),P(1,v),"rgba(190,165,120,.20)",1.2); }
+  for(i=1;i<16;i++){ u=i/16; s+=line(P(u,0),P(u,1),"rgba(190,165,120,.13)",1.1); }
+  /* 区域地毯/地坪 */
+  s+=poly([P(0.005,0.005),P(0.325,0.005),P(0.325,0.42),P(0.005,0.42)],"rgba(214,232,240,.5)");
+  s+=poly([P(0.33,0.36),P(0.815,0.36),P(0.815,0.9),P(0.33,0.9)],"rgba(243,234,214,.85)");
+  s+=poly([P(0.33,0.36),P(0.815,0.36),P(0.815,0.9),P(0.33,0.9)],"none",'stroke="rgba(190,165,120,.35)" stroke-width="1.5" stroke-dasharray="7 6"');
+  s+=ell(P(0.075,0.66),86,34,"rgba(214,232,240,.55)");
+  s+=poly([P(0.825,0.005),P(0.995,0.005),P(0.995,0.34),P(0.825,0.34)],"rgba(226,238,222,.55)");
+  s+=poly([P(0.78,0.36),P(0.995,0.36),P(0.995,0.74),P(0.78,0.74)],"rgba(222,228,238,.5)");
+
+  /* 墙体 */
+  var WH=112;
+  s+=poly([P(0,0,WH),P(1,0,WH),P(1,0,0),P(0,0,0)],"#f3ecdb");
+  s+=poly([P(0,1,WH),P(0,0,WH),P(0,0,0),P(0,1,0)],"#efe4cf");
+  /* 左墙窗 */
+  s+=windowL(0.04,0.30)+windowL(0.40,0.68);
+  s+=wallL(0.76,0.86,52,88,"#fdeeda")+line(P(0,0.78,64),P(0,0.84,78),"#f0a13c",3);
+  /* 后墙窗与海报 */
+  s+=windowB(0.365,0.475)+windowB(0.575,0.68)+windowB(0.79,0.862);
+  /* 图表海报 */
+  s+=wallB(0.50,0.552,52,90,"#ffffff");
+  s+='<polyline points="'+pts([P(0.507,0,60),P(0.52,0,72),P(0.533,0,66),P(0.546,0,82)])+'" fill="none" stroke="#f0a13c" stroke-width="2.6" stroke-linecap="round"/>';
+  s+=line(P(0.507,0,86),P(0.545,0,86),"#d8cbb2",2.4);
+  /* 太阳海报 */
+  s+=wallB(0.705,0.752,46,88,"#fdeeda");
+  s+=circ(P(0.728,0,70),9,"#f6a83c")+poly([P(0.71,0,48),P(0.728,0,62),P(0.747,0,48)],"#8fca92");
+  /* 挂钟 */
+  var clock=P(0.775,0,94);
+  s+=circ(clock,13.5,"#ffffff",'stroke="#c8a878" stroke-width="3"')
+    +line(clock,[clock[0],clock[1]-8],"#6b6050",2.2)
+    +line(clock,[clock[0]+6,clock[1]+3],"#6b6050",2.2)+circ(clock,2,"#6b6050");
+  /* 会议室白板柱状图 */
+  s+=wallB(0.878,0.988,36,96,"#ffffff");
+  var bars=[[0.89,20,"#5aa9e6"],[0.908,32,"#f0a13c"],[0.926,26,"#57b06e"],[0.944,40,"#e66a5a"],[0.962,34,"#8a7be0"]];
+  bars.forEach(function(b){ s+=wallB(b[0],b[0]+0.013,44,44+b[1],b[2]); });
+  s+=line(P(0.886,0,44),P(0.982,0,44),"#d8cbb2",2.2)+line(P(0.89,0,90),P(0.935,0,90),"#cbb894",3);
+  /* 墙顶木边 */
+  s+=line(P(0,1,WH),P(0,0,WH),"#d9bc8c",6)+line(P(0,0,WH),P(1,0,WH),"#e2c896",6)
+    +line(P(0,0,WH),P(0,0,0),"#d9bc8c",5);
+
+  /* ---- 家具与人物(排序绘制) ---- */
+  E.length=0;
+  /* 总经理室 */
+  add(0.07,0.24,desk(0.065,0.235,0.10,0.115));
+  add(0.125,0.27,monitor(0.135,0.27,true),-4);
+  add(0.02,0.10,plant(0.022,0.10,0.9));
+  add(0.15,0.06,box(0.145,0.02,0.028,0.09,52,"#e8dcc4","#d9c9a8","#c9b18a"));
+  /* CEO办公室 */
+  add(0.22,0.215,desk(0.215,0.215,0.095,0.115));
+  add(0.285,0.26,monitor(0.292,0.26,true),-4);
+  add(0.19,0.06,plant(0.19,0.055,0.8));
+  /* 玻璃隔断(总经理/CEO办公室) */
+  add(0.09,0.42,glassV(0.42,0.0,0.175),6);
+  add(0.25,0.42,glassV(0.42,0.185,0.325),6);
+  add(0.175,0.20,glassU(0.175,0.0,0.26),2);
+  add(0.325,0.20,glassU(0.325,0.0,0.42),2);
+  /* 休息区 */
+  add(0.035,0.60,box(0.012,0.46,0.062,0.24,17,"#c3d9e8","#a9c6da","#93b4cb")
+      +box(0.0,0.455,0.026,0.25,36,"#b7d0e2","#9dbfd6","#87a9c2")
+      +box(0.012,0.445,0.062,0.03,27,"#b7d0e2","#9dbfd6","#87a9c2")
+      +box(0.012,0.675,0.062,0.03,27,"#b7d0e2","#9dbfd6","#87a9c2"));
+  var sofaP=P(0.045,0.55);
+  s+="";
+  add(0.045,0.55,rect(sofaP[0]-8,sofaP[1]-34,17,17,5,"#f6c177",'transform="rotate(-14 '+sofaP[0]+' '+(sofaP[1]-26)+')"')
+      +rect(sofaP[0]+16,sofaP[1]-24,16,16,5,"#f2a7bb",'transform="rotate(12 '+(sofaP[0]+24)+' '+(sofaP[1]-16)+')"'),-2);
+  var ct=P(0.105,0.63);
+  add(0.105,0.63,ell([ct[0],ct[1]+9],36,15,"#e0cda6")+ell(ct,36,15,"#f8eed6")
+      +rect(ct[0]-12,ct[1]-8,17,11,2,"#b48ce0",'transform="rotate(-10 '+ct[0]+' '+ct[1]+')"')
+      +circ([ct[0]+16,ct[1]+1],5,"#f6c177"));
+  add(0.13,0.55,ell(P(0.135,0.545),30,17,"#f2d492")+ell([P(0.135,0.545)[0],P(0.135,0.545)[1]-7],29,16,"#f7e0aa"));
+  add(0.115,0.72,ell(P(0.115,0.725),30,17,"#eebd9a")+ell([P(0.115,0.725)[0],P(0.115,0.725)[1]-7],29,16,"#f6cfab"));
+  add(0.03,0.82,box(0.005,0.78,0.075,0.13,24,"#f8eed6","#e4d1ac","#d6bf94"));
+  var tv=P(0.035,0.845);
+  add(0.035,0.845,rect(tv[0]-17,tv[1]-52,34,26,3,"#333a45")+rect(tv[0]-14,tv[1]-49,28,20,2,"#7fc4de")
+      +circ([tv[0]+6,tv[1]-42],4,"#ffd968")+line([tv[0],tv[1]-26],[tv[0],tv[1]-18],"#333a45",4),-2);
+  var lamp=P(0.015,0.74);
+  add(0.015,0.74,line([lamp[0],lamp[1]],[lamp[0],lamp[1]-58],"#c8a878",3)
+      +poly([[lamp[0]-13,lamp[1]-56],[lamp[0]+13,lamp[1]-56],[lamp[0]+8,lamp[1]-76],[lamp[0]-8,lamp[1]-76]],"#f8eed6")
+      +circ([lamp[0],lamp[1]-54],4,"#ffd98a"));
+  /* 开放区工位 */
+  add(0.32,0.40,desk(0.315,0.40,0.095,0.115));
+  add(0.385,0.45,monitor(0.39,0.45,true),-4);
+  add(0.27,0.635,desk(0.265,0.635,0.095,0.115));
+  add(0.335,0.685,monitor(0.34,0.685,false),-4);
+  add(0.43,0.57,desk(0.425,0.57,0.095,0.115));
+  add(0.495,0.62,monitor(0.50,0.62,true),-4);
+  /* 靠窗长桌(豆包/DeepSeek) */
+  add(0.52,0.445,desk(0.515,0.445,0.285,0.115));
+  add(0.625,0.49,monitor(0.63,0.49,true),-4);
+  add(0.765,0.49,monitor(0.77,0.49,false),-4);
+  add(0.665,0.50,plant(0.665,0.50,0.45),-6);
+  /* GPT 工位 + GitHub 工位(新朋友入座原空工位) */
+  add(0.625,0.77,desk(0.62,0.77,0.095,0.115));
+  add(0.695,0.82,monitor(0.70,0.82,true),-4);
+  add(0.395,0.72,desk(0.39,0.72,0.085,0.105));
+  add(0.455,0.765,monitor(0.46,0.765,true),-4);
+  var ghSign=P(0.408,0.795,29);
+  add(0.408,0.795,rect(ghSign[0]-19,ghSign[1]-21,38,21,4,"#24292f")
+      +'<text x="'+ghSign[0].toFixed(1)+'" y="'+(ghSign[1]-7).toFixed(1)+'" text-anchor="middle" font-family="ui-monospace,Menlo,monospace" font-size="11" font-weight="700" fill="#ffffff">&lt;/&gt;</text>',-4);
+  /* 圆桌 */
+  var rt=P(0.475,0.845);
+  add(0.475,0.845,line([rt[0],rt[1]+4],[rt[0],rt[1]+26],"#c9b18a",7)
+      +ell([rt[0],rt[1]+28],24,8,"#d9c9a8")
+      +ell([rt[0],rt[1]+7],56,25,"#e0cda6")+ell(rt,56,25,"#fbf3df"));
+  add(0.475,0.845,plant(0.475,0.845,0.5),-30);
+  add(0.415,0.80,chair(0.415,0.79,"#aebfca"),-6);
+  add(0.545,0.82,chair(0.545,0.81,"#aebfca"),-6);
+  add(0.44,0.93,chair(0.44,0.925,"#b9c6cf"),4);
+  add(0.52,0.94,chair(0.52,0.935,"#b9c6cf"),4);
+  /* 会议室 */
+  var mt=P(0.915,0.20);
+  add(0.915,0.20,ell([mt[0],mt[1]+6],52,23,"#e0cda6")+ell(mt,52,23,"#fbf3df")
+      +line([mt[0],mt[1]+6],[mt[0],mt[1]+24],"#c9b18a",6));
+  add(0.865,0.16,chair(0.865,0.15,"#b9c6cf"),-6);
+  add(0.965,0.18,chair(0.965,0.17,"#b9c6cf"),-6);
+  add(0.915,0.34,glassV(0.34,0.825,1.0),6);
+  add(0.825,0.17,glassU(0.825,0.0,0.34),2);
+  /* MacBook 小桌 */
+  add(0.815,0.40,desk(0.81,0.40,0.07,0.10));
+  add(0.845,0.445,laptop(0.848,0.445),-4);
+  /* 服务器机柜 */
+  [0.885,0.928,0.971].forEach(function(ru){
+    var rack=box(ru,0.40,0.038,0.17,94,"#3d4557","#262d3b","#1a2029");
+    for(var r=0;r<6;r++){
+      var z=16+r*13;
+      var a=P(ru+0.004,0.57,z), b=P(ru+0.034,0.57,z);
+      rack+=line(a,b,"rgba(255,255,255,.14)",2);
+      rack+=circ(P(ru+0.009,0.57,z+5),2.2,r%2?"#57e6a9":"#5ac8fa",'class="blink" style="animation-delay:'+(-r*0.5)+'s"');
+      rack+=circ(P(ru+0.02,0.57,z+5),1.8,"rgba(255,255,255,.5)");
+    }
+    add(ru,0.57,rack,2);
+  });
+  /* 手机副屏立屏 */
+  add(0.79,0.68,box(0.782,0.63,0.016,0.10,58,"#4c5866","#333a45","#262d3b")
+      +poly([P(0.782,0.63,54),P(0.782,0.73,54),P(0.782,0.73,8),P(0.782,0.63,8)],"#a8dcf2")
+      +line(P(0.782,0.655,44),P(0.782,0.71,44),"#ffffff",3)
+      +line(P(0.782,0.655,34),P(0.782,0.695,34),"#f2b879",3)
+      +line(P(0.782,0.655,24),P(0.782,0.71,24),"#ffffff",3));
+  /* 服务器区矮栏 */
+  add(0.89,0.74,glassV(0.74,0.78,0.995,34),6);
+  add(0.78,0.65,glassU(0.78,0.56,0.74,34),2);
+  /* 绿植点缀 */
+  [[0.345,0.30,0.95],[0.20,0.52,1.0],[0.185,0.78,1.05],[0.075,0.40,0.9],[0.03,0.94,0.85],
+   [0.555,0.82,0.8],[0.70,0.86,0.95],[0.755,0.62,0.7],[0.40,0.47,0.6],[0.975,0.30,0.95],
+   [0.635,0.90,0.75],[0.255,0.88,0.8]].forEach(function(pl){ add(pl[0],pl[1],plant(pl[0],pl[1],pl[2])); });
+  /* 吊灯 */
+  add(0.45,0.50,pendant(0.45,0.50),-140);
+  add(0.66,0.50,pendant(0.66,0.50),-140);
+  add(0.07,0.58,pendant(0.07,0.58),-140);
+  /* 人物 */
+  members.forEach(function(m,idx){ add(m.u,m.v,character(m,idx),1); });
+
+  E.sort(function(a,b){ return a.y-b.y; });
+  s+=E.map(function(e){ return e.s; }).join("");
+  return '<svg viewBox="40 85 1120 575" role="img" aria-label="AI办公室等距插画">'+s+'</svg>';
+}
+
+/* ===== 名牌与区域标签 ===== */
+var stage=document.getElementById("stage");
+stage.innerHTML=buildScene();
+
+var zones=[
+ {id:"z-boss",tag:"总经理室",u:0.01,v:0.02,dy:-105,area:"办公区 · 左上",desc:"总经理 Alex 的办公室，玻璃隔断，采光很好。",statusText:"区域"},
+ {id:"z-lead",tag:"CEO办公室",u:0.22,v:0.02,dy:-138,area:"办公区 · 左上",desc:"CEO Muse 的办公室，紧挨着总经理室。",statusText:"区域"},
+ {id:"z-rest",tag:"休息区",u:0.02,v:0.44,dy:-70,area:"办公区 · 左侧",desc:"浅蓝沙发、坐垫和茶几，累了就来这里躺一会儿。",statusText:"区域"},
+ {id:"z-open",tag:"开放工位",u:0.40,v:0.97,dy:-6,area:"办公区 · 中部",desc:"圆桌加开放工位，方便随时凑一起讨论。",statusText:"区域"},
+ {id:"z-meet",tag:"会议室",u:0.95,v:0.05,dy:-128,area:"办公区 · 右侧",desc:"玻璃会议室，白板上是本季度的柱状图。",statusText:"区域"},
+ {id:"z-mac",tag:"MacBook",u:0.89,v:0.32,dy:-128,area:"服务器区旁",desc:"常开的 MacBook，跑着日常的自动化任务。",status:"working"},
+ {id:"z-server",tag:"服务器间",u:0.90,v:0.66,dy:-6,area:"办公区 · 右下",desc:"三台黑色机柜，Altare 在这里值守。",status:"working"},
+ {id:"z-phone",tag:"手机副屏",u:0.75,v:0.74,dy:-30,area:"服务器区",desc:"手机投屏的副屏，实时显示运行状态。",status:"working"}
+];
+var tagEls={};
+function makeTag(item,x,y,isZone){
+  var b=document.createElement("button");
+  b.type="button";
+  b.className="tag"+(item.cls?" "+item.cls:"")+(isZone&&!item.status?" zone":"");
+  b.style.left=((x-40)/1120*100)+"%";
+  b.style.top=((y-85)/575*100)+"%";
+  b.dataset.id=item.id;
+  if(item.status||!isZone){
+    b.dataset.status=item.status||"working";
+    b.innerHTML='<span class="dot"></span>'+item.tag;
+  }else{
+    b.textContent=item.tag;
+  }
+  b.setAttribute("aria-label",item.tag);
+  b.addEventListener("pointerdown",function(ev){ ev.stopPropagation(); });
+  b.addEventListener("click",function(ev){ ev.stopPropagation(); openCard(item); });
+  stage.appendChild(b);
+  tagEls[item.id]=b;
+}
+members.forEach(function(m){
+  var c=P(m.u,m.v);
+  makeTag(m,c[0],c[1]+(m.tagDy||-72),false);
+});
+zones.forEach(function(z){
+  var c=P(z.u,z.v);
+  makeTag(z,c[0],c[1]+z.dy,true);
+});
+
+/* ===== CEO 任务看板 ===== */
+var taskBoard=document.getElementById("taskBoard");
+var taskListEl=document.getElementById("taskList");
+var taskBoardSub=document.getElementById("taskBoardSub");
+var boardNote="";
+function escHtml(s){
+  return String(s).replace(/&/g,"&amp;").replace(/</g,"&lt;").replace(/>/g,"&gt;")
+    .replace(/"/g,"&quot;").replace(/'/g,"&#39;");
+}
+function renderTaskBoard(){
+  var order=["muse","alex","gpt","qianwen","gemini","workbuddy","doubao","deepseek","github","altare"];
+  var working=0,pending=0,html="";
+  order.forEach(function(id){
+    var m=members.filter(function(x){return x.id===id;})[0];
+    if(!m) return;
+    if(m.status==="pending") pending++; else working++;
+    html+='<div class="row'+(id==="muse"?" bossrow":"")+'"><span class="d'+(m.status==="pending"?" pending":"")+'"></span>'
+        +'<span class="who">'+escHtml(m.name)+'</span><span>'+escHtml(m.task)+'</span></div>';
+  });
+  taskListEl.innerHTML=html;
+  taskBoardSub.textContent=boardNote||(pending
+    ? working+" 人工作中 · "+pending+" 人待拍板 · 无人闲着"
+    : "全员工作中 · 无人闲着 · 点开看分工");
+}
+renderTaskBoard();
+document.getElementById("taskBoardHead").addEventListener("click",function(){
+  var open=taskBoard.classList.toggle("open");
+  this.setAttribute("aria-expanded",open?"true":"false");
+});
+
+/* ===== 详情卡 ===== */
+var card=document.getElementById("card"), current=null;
+function openCard(item){
+  current=item;
+  document.getElementById("cardName").textContent=item.name||item.tag;
+  document.getElementById("cardArea").textContent=item.area||"";
+  document.getElementById("cardDesc").textContent=item.desc||"";
+  var ct=document.getElementById("cardTask");
+  if(item.task){
+    ct.innerHTML="<b>"+(item.id==="muse"?"CEO当前工作：":"CEO分配：")+"</b>"+escHtml(item.task);
+    ct.classList.add("show");
+  }else{
+    ct.textContent="";
+    ct.classList.remove("show");
+  }
+  var av=document.getElementById("cardAvatar");
+  av.textContent=(item.name||item.tag).charAt(0);
+  av.style.background=item.hair
+    ? "linear-gradient(180deg,"+item.hair+" 0 46%,"+(item.skin||"#ffd9b8")+" 46% 72%,"+(item.shirt||"#e8dcc4")+" 72%)"
+    : "linear-gradient(180deg,#a9d8a4,#57b06e)";
+  var st=document.getElementById("cardStatus");
+  var key=item.status||"working";
+  st.className="status"+(key!=="idle"?" "+key:"");
+  document.getElementById("cardStatusText").textContent=item.statusText||STATUS[key];
+  var cd=document.getElementById("cardDispatch");
+  if(typeof COMMAND_IDS!=="undefined"&&COMMAND_IDS.indexOf(item.id)>=0){
+    cd.dataset.member=item.id;
+    cd.textContent="在指令框里调动 "+(item.name||item.tag);
+    cd.classList.add("show");
+  }else{
+    cd.classList.remove("show");
+  }
+  Object.keys(tagEls).forEach(function(id){ tagEls[id].classList.toggle("selected",id===item.id); });
+  card.classList.add("open");
+}
+function closeCard(){
+  current=null;
+  card.classList.remove("open");
+  Object.keys(tagEls).forEach(function(id){ tagEls[id].classList.remove("selected"); });
+}
+document.getElementById("cardClose").addEventListener("click",closeCard);
+
+/* ===== 拖动旋转 / 缩放 ===== */
+var baseScale=1;
+var rotX=0,rotY=0,scale=baseScale,panX=0,panY=0;
+function applyTransform(animate){
+  stage.style.transition=animate?"transform .45s cubic-bezier(.2,1.4,.4,1)":"none";
+  stage.style.transform="translate("+panX+"px,"+panY+"px) scale("+scale+") rotateX("+rotX+"deg) rotateY("+rotY+"deg)";
+}
+var pointers=new Map(), lastX=0,lastY=0,moved=0,pinchDist=0;
+stage.addEventListener("pointerdown",function(ev){
+  pointers.set(ev.pointerId,{x:ev.clientX,y:ev.clientY});
+  lastX=ev.clientX; lastY=ev.clientY; moved=0;
+  if(pointers.size===2){
+    var ps=[...pointers.values()];
+    pinchDist=Math.hypot(ps[0].x-ps[1].x,ps[0].y-ps[1].y);
+  }
+  stage.setPointerCapture(ev.pointerId);
+  stage.classList.add("dragging");
+});
+stage.addEventListener("pointermove",function(ev){
+  if(!pointers.has(ev.pointerId)) return;
+  pointers.set(ev.pointerId,{x:ev.clientX,y:ev.clientY});
+  if(pointers.size===2){
+    var ps=[...pointers.values()];
+    var d=Math.hypot(ps[0].x-ps[1].x,ps[0].y-ps[1].y);
+    if(pinchDist>0) scale=Math.min(2.6,Math.max(0.95,scale*d/pinchDist));
+    pinchDist=d; moved+=10; applyTransform(false);
+    return;
+  }
+  var dx=ev.clientX-lastX, dy=ev.clientY-lastY;
+  lastX=ev.clientX; lastY=ev.clientY;
+  moved+=Math.abs(dx)+Math.abs(dy);
+  var maxPan=Math.max(0,(stage.offsetWidth*scale-window.innerWidth)/2);
+  panX=Math.min(maxPan,Math.max(-maxPan,panX+dx));
+  panY=Math.min(70,Math.max(-70,panY+dy*0.5));
+  rotY=Math.min(8,Math.max(-8,rotY+dx*0.012));
+  rotX=Math.min(6,Math.max(-6,rotX-dy*0.02));
+  applyTransform(false);
+});
+function endPointer(ev){
+  var wasDrag=moved>7;
+  pointers.delete(ev.pointerId);
+  if(pointers.size===0){
+    stage.classList.remove("dragging");
+    rotX*=0.55; rotY*=0.55; /* 松手轻微回弹 */
+    applyTransform(true);
+    if(!wasDrag){
+      var g=ev.target.closest?ev.target.closest("[data-member]"):null;
+      if(g){
+        var m=members.filter(function(x){return x.id===g.dataset.member;})[0];
+        if(m) openCard(m);
+      }else if(ev.target===stage||ev.target.closest("svg")){
+        closeCard();
+      }
+    }
+  }
+}
+stage.addEventListener("pointerup",endPointer);
+stage.addEventListener("pointercancel",endPointer);
+stage.addEventListener("wheel",function(ev){
+  ev.preventDefault();
+  scale=Math.min(2.6,Math.max(0.95,scale*(ev.deltaY<0?1.07:0.935)));
+  applyTransform(false);
+},{passive:false});
+
+/* ===== 右下按钮 ===== */
+document.getElementById("btnReset").addEventListener("click",function(){
+  rotX=0; rotY=0; scale=baseScale; panX=0; panY=0; applyTransform(true);
+});
+var btnRefresh=document.getElementById("btnRefresh");
+btnRefresh.addEventListener("click",function(){
+  btnRefresh.classList.remove("spin"); void btnRefresh.offsetWidth; btnRefresh.classList.add("spin");
+  /* CEO重新派活:每人轮换到下一项任务,状态只在工作中/待拍板之间,绝不空闲 */
+  members.forEach(function(m){
+    var pool=TASK_POOL[m.id];
+    m.taskIdx=(m.taskIdx+1)%pool.length;
+    m.task=pool[m.taskIdx];
+    m.status="working";
+  });
+  var candidates=members.filter(function(m){ return m.id!=="muse"; });
+  var pendingOne=candidates[Math.floor(Math.random()*candidates.length)];
+  if(pendingOne) pendingOne.status="pending";
+  members.forEach(function(m){ if(tagEls[m.id]) tagEls[m.id].dataset.status=m.status; });
+  boardNote="";
+  if(typeof clearDispatchState==="function") clearDispatchState();
+  renderTaskBoard();
+  if(current&&members.indexOf(current)>=0) openCard(current);
+});
+var app=document.getElementById("app");
+document.getElementById("btnFull").addEventListener("click",function(){
+  if(document.fullscreenElement){ document.exitFullscreen(); return; }
+  if(app.classList.contains("fs")){ app.classList.remove("fs"); return; }
+  var p=app.requestFullscreen?app.requestFullscreen():null;
+  if(p&&p.catch) p.catch(function(){ app.classList.add("fs"); });
+  else if(!app.requestFullscreen) app.classList.add("fs");
+});
+document.addEventListener("fullscreenchange",function(){
+  if(document.fullscreenElement) app.classList.remove("fs");
+});
+
+/* ===== 指令框:调动成员派活 / 回答问题(页面内仅调度确认,不调用真实模型) ===== */
+var COMMAND_TARGETS=[
+ {id:"all",label:"全员流水线",color:"#8a5f2a",
+  phWork:"例如：做一份 AI 办公室下周运营方案，全员流水线协作",
+  phQa:"例如：新项目该怎么起步？让全员流水线一起分析回答"},
+ {id:"doubao",label:"豆包",role:"润色",color:"#e8873a",
+  bubbleWork:"收到，开始润色！",bubbleQa:"收到，我来答！",
+  work:"收到！我负责润色打磨：先理顺结构，再逐句优化语气和表达，成稿交 CEO 过目后汇报。",
+  qa:"收到！这个问题我来回答，会说得通俗顺口，整理好说法就汇报。",
+  phWork:"例如：把这段文案润色得更通顺自然……",phQa:"例如：怎么把拒绝的话说得委婉又清楚？"},
+ {id:"deepseek",label:"DeepSeek",role:"深度分析",color:"#2c3e70",
+  bubbleWork:"收到，深度分析中！",bubbleQa:"收到，推理中！",
+  work:"收到！我负责深度分析：拆解逻辑链、挑风险查漏洞，并给出结论和依据。",
+  qa:"收到！我来深度推理这个问题，先拆关键变量，再给有依据的结论。",
+  phWork:"例如：分析这个方案的风险和漏洞",phQa:"例如：为什么这个方案推进不下去？"},
+ {id:"qianwen",label:"千问",role:"答疑整理",color:"#0e9b8a",
+  bubbleWork:"收到，整理中！",bubbleQa:"收到，马上答疑！",
+  work:"收到！我负责答疑整理：检索归纳资料要点，整理成清晰的执行清单。",
+  qa:"收到！我来快速答疑，查清要点后整理成清单汇报。",
+  phWork:"例如：把这些资料整理成要点清单",phQa:"例如：这个概念到底是什么意思？"},
+ {id:"gemini",label:"Gemini",role:"方案设计",color:"#8a7be0",
+  bubbleWork:"收到，设计方案中！",bubbleQa:"收到，我来构思！",
+  work:"收到！我负责方案设计：给出整体框架、实施步骤和备选方案，图片文档也能一起看。",
+  qa:"收到！我从方案设计的角度来回答，给出几种可选思路供挑选。",
+  phWork:"例如：设计一份活动方案，要有步骤和备选",phQa:"例如：这件事有哪几种做法，各有什么利弊？"},
+ {id:"github",label:"GitHub",role:"开源代码",color:"#24292f",
+  bubbleWork:"收到，写代码去！",bubbleQa:"收到，我来查仓库！",
+  work:"收到！我负责开源代码：找合适的开源仓库、写代码、整理 README 和 Issue。真正操作仓库时，请复制指令给 CEO 执行。",
+  qa:"收到！开源代码相关的问题我来答，会推荐合适的仓库和用法。",
+  phWork:"例如：找一个开源的图表库，或给仓库写 README",phQa:"例如：有没有现成的开源工具能做这件事？"},
+ {id:"gpt",label:"GPT",role:"见习顾问",color:"#7d8b99",
+  bubbleWork:"观摩学习中…",bubbleQa:"观摩学习中…",
+  work:"收到！不过我是见习顾问，OpenAI 账户还没充值，暂时只能观摩学习、记笔记，还不能真正产出。充值后我考核转正再正式接活；急活建议先改派其他成员。",
+  qa:"收到！但我账户还没充值，暂时答不了，只能观摩。充值转正后我再正式答疑，急问题建议先问千问或 DeepSeek。",
+  phWork:"例如：先观摩这项工作，整理学习笔记",phQa:"例如：这个问题你怎么看？（待充值上岗）"},
+ {id:"alex",label:"Alex",role:"审批",color:"#b98a52",
+  bubbleWork:"收到，审批中！",bubbleQa:"收到，我来把关！",
+  work:"收到！我负责审批把关：审阅成果、确认风险可控，给出通过或退回意见。",
+  qa:"收到！我从审批和经营角度来回答，帮你把关方向和风险。",
+  phWork:"例如：审批这份方案，看看能不能放行",phQa:"例如：这件事该不该做，风险大不大？"},
+ {id:"muse",label:"CEO Muse",role:"统筹分配",color:"#8a4fb8",
+  bubbleWork:"收到，我来统筹！",bubbleQa:"收到，我来安排！",
+  work:"收到，老板！我来统筹：拆解任务、分配给最合适的成员、盯进度，最后汇总向你汇报。",
+  qa:"收到，老板！我来统筹回答：必要时调动成员一起查证，再汇总成结论汇报。",
+  phWork:"例如：统筹安排下周的全部工作",phQa:"例如：这件事整体该怎么安排？"}
+];
+var COMMAND_IDS=COMMAND_TARGETS.map(function(t){return t.id;});
+var PIPELINE=[
+ {id:"gemini",step:"方案设计",task:"方案设计：围绕「{t}」出框架与步骤",
+  say:"第 1 棒我先上：出方案框架、实施步骤和备选方案。"},
+ {id:"deepseek",step:"深度分析",task:"深度分析：给方案挑风险、查漏洞（「{t}」）",
+  say:"第 2 棒交给我：挑刺找风险，补上依据和对策。"},
+ {id:"qianwen",step:"答疑整理",task:"答疑整理：把方案与分析整理成执行清单（「{t}」）",
+  say:"第 3 棒我来整理：汇总成执行清单，标注负责人和验收标准。"},
+ {id:"doubao",step:"润色",task:"文字润色：打磨流水线最终汇报稿（「{t}」）",
+  say:"第 4 棒我润色：把最终稿打磨得通顺自然再交付。"},
+ {id:"alex",step:"审批",task:"审批把关：审阅流水线成果，确认后放行（「{t}」）",
+  say:"最后一棒我审批：把关风险，确认无误后放行汇报。"}
+];
+var dock=document.getElementById("commandDock");
+var dockToggle=document.getElementById("dockToggle");
+var chipsEl=document.getElementById("memberChips");
+var cmdInput=document.getElementById("commandInput");
+var dockHint=document.getElementById("dockHint");
+var btnSend=document.getElementById("btnSendCmd");
+var btnCopy=document.getElementById("btnCopyCmd");
+var logWrap=document.getElementById("dispatchLogWrap");
+var logEl=document.getElementById("dispatchLog");
+var selectedTarget="all", selectedMode="work", dispatching=false;
+var bubbleTimers={};
+
+function targetById(id){ return COMMAND_TARGETS.filter(function(t){return t.id===id;})[0]; }
+function memberById(id){ return members.filter(function(m){return m.id===id;})[0]; }
+function trunc(s,n){ return s.length>n?s.slice(0,n)+"…":s; }
+
+COMMAND_TARGETS.forEach(function(t){
+  var b=document.createElement("button");
+  b.type="button"; b.className="chip"; b.dataset.target=t.id;
+  b.setAttribute("aria-pressed","false");
+  b.innerHTML='<span class="cdot" style="background:'+t.color+'"></span>'+escHtml(t.label);
+  b.addEventListener("click",function(){ selectTarget(t.id); });
+  chipsEl.appendChild(b);
+});
+function selectTarget(id){
+  selectedTarget=id;
+  Array.prototype.forEach.call(chipsEl.children,function(c){
+    var on=c.dataset.target===id;
+    c.classList.toggle("active",on);
+    c.setAttribute("aria-pressed",on?"true":"false");
+  });
+  var t=targetById(id);
+  cmdInput.placeholder=selectedMode==="qa"?t.phQa:t.phWork;
+}
+selectTarget("all");
+
+Array.prototype.forEach.call(document.querySelectorAll(".modeSeg button"),function(b){
+  b.addEventListener("click",function(){
+    selectedMode=b.dataset.mode;
+    Array.prototype.forEach.call(document.querySelectorAll(".modeSeg button"),function(x){
+      var on=x===b;
+      x.classList.toggle("active",on);
+      x.setAttribute("aria-pressed",on?"true":"false");
+    });
+    selectTarget(selectedTarget);
+  });
+});
+
+function setDockCollapsed(collapsed){
+  dock.classList.toggle("collapsed",collapsed);
+  dockToggle.textContent=collapsed?"展开 ▴":"收起 ▾";
+  dockToggle.setAttribute("aria-expanded",collapsed?"false":"true");
+}
+dockToggle.addEventListener("click",function(){
+  setDockCollapsed(!dock.classList.contains("collapsed"));
+});
+
+document.getElementById("cardDispatch").addEventListener("click",function(){
+  var id=this.dataset.member;
+  if(id&&COMMAND_IDS.indexOf(id)>=0&&id!=="all") selectTarget(id);
+  setDockCollapsed(false);
+  closeCard();
+  cmdInput.focus();
+});
+
+function setHint(msg,kind){
+  dockHint.textContent=msg;
+  dockHint.className=kind||"";
+  dockHint.id="dockHint";
+}
+function requireInput(){
+  var text=cmdInput.value.trim();
+  if(text) return text;
+  cmdInput.classList.remove("shake"); void cmdInput.offsetWidth; cmdInput.classList.add("shake");
+  setHint("先在指令框里写下任务或问题，再发送。","warn");
+  cmdInput.focus();
+  return "";
+}
+
+/* 人物气泡 + 加速工作动画 */
+function showBubble(member,text,holdMs){
+  var old=stage.querySelector('.bubble[data-for="'+member.id+'"]');
+  if(old) old.remove();
+  if(bubbleTimers[member.id]) clearTimeout(bubbleTimers[member.id]);
+  var c=P(member.u,member.v);
+  var b=document.createElement("div");
+  b.className="bubble"; b.dataset.for=member.id; b.textContent=text;
+  b.style.left=((c[0]-40)/1120*100)+"%";
+  b.style.top=((c[1]+(member.tagDy||-72)-30-85)/575*100)+"%";
+  stage.appendChild(b);
+  bubbleTimers[member.id]=setTimeout(function(){
+    b.classList.add("fade");
+    setTimeout(function(){ b.remove(); },550);
+  },holdMs||6000);
+}
+function activateMember(member,bubbleText,holdMs){
+  member.status="working";
+  if(tagEls[member.id]){
+    tagEls[member.id].dataset.status="working";
+    tagEls[member.id].classList.add("dispatching");
+  }
+  var g=stage.querySelector('[data-member="'+member.id+'"] .bob');
+  if(g) g.classList.add("fast");
+  if(bubbleText) showBubble(member,bubbleText,holdMs);
+}
+function clearDispatchState(){
+  Array.prototype.forEach.call(stage.querySelectorAll(".bubble"),function(b){ b.remove(); });
+  Array.prototype.forEach.call(stage.querySelectorAll(".bob.fast"),function(g){ g.classList.remove("fast"); });
+  Object.keys(tagEls).forEach(function(id){ tagEls[id].classList.remove("dispatching"); });
+}
+
+/* 调度记录 */
+function addLogGroupHead(text){
+  var d=document.createElement("div");
+  d.className="logGroupHead"; d.textContent=text;
+  logEl.appendChild(d);
+  logEl.scrollTop=logEl.scrollHeight;
+}
+function addLogRow(name,role,color,text,stepNum){
+  var row=document.createElement("div"); row.className="logRow";
+  var av=document.createElement("span"); av.className="logAvatar";
+  av.style.background=color; av.textContent=name.charAt(0);
+  var tx=document.createElement("div"); tx.className="logText";
+  if(stepNum){
+    var st=document.createElement("span"); st.className="logStep"; st.textContent=stepNum;
+    tx.appendChild(st);
+  }
+  var b=document.createElement("b");
+  b.textContent=name+(role?"（"+role+"）":"")+"：";
+  tx.appendChild(b);
+  tx.appendChild(document.createTextNode(text));
+  row.appendChild(av); row.appendChild(tx);
+  logEl.appendChild(row);
+  logEl.scrollTop=logEl.scrollHeight;
+}
+function flashBoard(){
+  taskBoard.classList.remove("flash"); void taskBoard.offsetWidth;
+  taskBoard.classList.add("flash");
+}
+function nowTime(){
+  var d=new Date();
+  function p(n){ return (n<10?"0":"")+n; }
+  return p(d.getHours())+":"+p(d.getMinutes());
+}
+
+function dispatch(){
+  if(dispatching) return;
+  var text=requireInput();
+  if(!text) return;
+  setDockCollapsed(false);
+  logWrap.hidden=false;
+  var t=targetById(selectedTarget);
+  var modeLabel=selectedMode==="qa"?"回答问题":"派活工作";
+  addLogGroupHead(nowTime()+" · 老板指令 → "+t.label+"（"+modeLabel+"）："+text);
+  flashBoard();
+
+  if(selectedTarget==="all"){
+    var ceo=memberById("muse");
+    ceo.task="CEO统筹：调度全员流水线推进「"+trunc(text,36)+"」";
+    activateMember(ceo,"全员流水线，开跑！",3600);
+    boardNote="新指令已下达 · 全员流水线开跑 · 点开看分工";
+    renderTaskBoard();
+    addLogRow("CEO Muse","统筹分配","#8a4fb8",
+      "收到，老板！全员流水线开跑：Gemini 方案 → DeepSeek 分析 → 千问整理 → 豆包润色 → Alex 审批。以下为调度确认，复制指令给我后我会真正调用各位模型执行。");
+    dispatching=true; btnSend.disabled=true;
+    PIPELINE.forEach(function(step,i){
+      setTimeout(function(){
+        var m=memberById(step.id), tg=targetById(step.id);
+        m.task=step.task.replace("{t}",trunc(text,36));
+        activateMember(m,tg.bubbleWork,3800);
+        renderTaskBoard();
+        addLogRow(m.name,step.step,tg.color,step.say,i+1);
+        if(i===PIPELINE.length-1){
+          dispatching=false; btnSend.disabled=false;
+          setHint("调度确认完成。点「复制指令给CEO」粘贴到聊天里，CEO Muse 会按流水线真正调用模型执行并汇报。","ok");
+        }
+      },650*(i+1));
+    });
+    return;
+  }
+
+  var m=memberById(selectedTarget);
+  m.task=(selectedMode==="qa"?"老板提问：":"老板指令：")+trunc(text,52);
+  activateMember(m,selectedMode==="qa"?t.bubbleQa:t.bubbleWork);
+  boardNote="新指令已下达给 "+m.name+" · 点开看分工";
+  renderTaskBoard();
+  addLogRow(m.name,t.role,t.color,selectedMode==="qa"?t.qa:t.work);
+  if(current&&current.id===m.id) openCard(current);
+  setHint("已下达给 "+m.name+"（调度确认）。点「复制指令给CEO」粘贴到聊天里，CEO Muse 会真正调用模型执行。","ok");
+}
+btnSend.addEventListener("click",dispatch);
+cmdInput.addEventListener("keydown",function(ev){
+  if(ev.key==="Enter"&&!ev.shiftKey&&!ev.isComposing){
+    ev.preventDefault();
+    dispatch();
+  }
+});
+
+/* 复制一句可粘贴给 CEO 的真实执行指令 */
+function buildCopyText(text){
+  var t=targetById(selectedTarget);
+  if(selectedTarget==="all"){
+    return "CEO Muse，请按全员流水线调动成员真正执行这个"+(selectedMode==="qa"?"问题":"任务")
+      +"：Gemini 出方案 → DeepSeek 深度分析挑风险 → 千问整理成清单 → 豆包润色成稿 → Alex 审批，"
+      +"最后由你汇总向我汇报。内容是：「"+text+"」";
+  }
+  if(selectedTarget==="muse"){
+    return "CEO Muse，请你统筹处理这个"+(selectedMode==="qa"?"问题":"任务")
+      +"，需要时调动其他成员（豆包润色、DeepSeek 分析、千问答疑整理、Gemini 方案设计、GitHub 开源代码），"
+      +"最后汇总向我汇报。内容是：「"+text+"」";
+  }
+  return "CEO Muse，请调动【"+t.label+"（"+t.role+"）】来"
+    +(selectedMode==="qa"?"回答这个问题":"完成这个任务")
+    +"，请真正调用对应模型执行，并把结果汇报给我。内容是：「"+text+"」";
+}
+btnCopy.addEventListener("click",function(){
+  var text=requireInput();
+  if(!text) return;
+  var payload=buildCopyText(text);
+  function done(){
+    var old=btnCopy.textContent;
+    btnCopy.textContent="已复制 ✓";
+    setTimeout(function(){ btnCopy.textContent=old; },1800);
+    setHint("已复制！去聊天里粘贴发送，CEO Muse 就会真正调用模型执行。","ok");
+  }
+  function fallback(){
+    var ta=document.createElement("textarea");
+    ta.value=payload; ta.style.position="fixed"; ta.style.opacity="0";
+    document.body.appendChild(ta); ta.select();
+    try{ document.execCommand("copy"); done(); }
+    catch(e){ setHint("复制失败，请长按选中这句话手动复制："+payload,"warn"); }
+    ta.remove();
+  }
+  if(navigator.clipboard&&navigator.clipboard.writeText){
+    navigator.clipboard.writeText(payload).then(done,fallback);
+  }else fallback();
+});
+
+applyTransform(false);
+})();
+</script>
+</body>
+</html>
