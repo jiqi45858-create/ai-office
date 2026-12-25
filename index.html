@@ -17,7 +17,6 @@
     padding-bottom:max(env(safe-area-inset-bottom,0px),var(--bottom-padding,0px));
   }
   #app{position:relative;height:100%;overflow:hidden;display:flex;flex-direction:column}
-  #app.fs{position:fixed;inset:0;z-index:50;background:linear-gradient(180deg,#dff1f7,#f3ecd9)}
   #sceneWrap{
     position:relative;flex:1 1 auto;min-height:0;
     display:flex;align-items:center;justify-content:center;
@@ -174,8 +173,6 @@
       bottom:calc(60px + max(env(safe-area-inset-bottom,0px),var(--bottom-padding,0px)));
     }
   }
-  #btnRefresh.spin svg{animation:spin .6s ease}
-  @keyframes spin{from{transform:rotate(0)}to{transform:rotate(360deg)}}
 
   /* 详情卡 */
   #card{
@@ -388,14 +385,6 @@
       <button id="btnReset" class="pill" type="button" aria-label="复位视角" title="复位视角">
         <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="12" r="3"/><path d="M12 2v3M12 19v3M2 12h3M19 12h3"/></svg>
         <span>复位视角</span>
-      </button>
-    </div>
-    <div class="ctlRow">
-      <button id="btnRefresh" type="button" aria-label="刷新状态" title="刷新状态">
-        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M21 12a9 9 0 1 1-2.64-6.36"/><path d="M21 3v6h-6"/></svg>
-      </button>
-      <button id="btnFull" type="button" aria-label="全屏" title="全屏">
-        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M8 3H5a2 2 0 0 0-2 2v3"/><path d="M16 3h3a2 2 0 0 1 2 2v3"/><path d="M8 21H5a2 2 0 0 1-2-2v-3"/><path d="M16 21h3a2 2 0 0 0 2-2v-3"/></svg>
       </button>
     </div>
   </div>
@@ -626,7 +615,7 @@ var members=[
  {id:"github",name:"GitHub",tag:"GitHub · 开源代码",cls:"github",area:"开放工位 · 新朋友",u:0.425,v:0.67,hair:"#24292f",tagDy:-97,style:"spiky",shirt:"#24292f",skin:"#ffd9b8",desc:"欢迎新朋友 GitHub 加入办公室！负责开源代码：维护开源仓库、跟进开源项目，把好用的代码和文档整理出来分享给大家。"},
  {id:"altare",name:"Altare",tag:"Altare",area:"服务器间",u:0.85,v:0.56,hair:"#ece7db",style:"spiky",shirt:"#f4f1ea",skin:"#ffe3c9",standing:true,desc:"守着服务器间，盯着机柜和副屏，保障系统稳定运行。"}
 ];
-/* CEO Muse 分配的任务:每人一项,刷新时轮换下一项,绝不闲着 */
+/* CEO Muse 分配的任务:每人一项,绝不闲着 */
 var TASK_POOL={
   gpt:["观摩学习，充值后考核转正","观摩各工位工作，整理学习笔记，等待充值上岗","待充值上岗：先熟悉办公室分工，充值后考核转正"],
   alex:["审批重要事项，逐项确认后再放行","审阅待批文件，给出通过或退回意见","把关关键决策，确认风险可控"],
@@ -1385,7 +1374,7 @@ stage.addEventListener("keydown",function(ev){
   if(handled){ ev.preventDefault(); hideHint(); ensureLoop(); }
 });
 
-/* 尺寸变化(转屏/全屏/指令框收起)后重新量测并摆正名牌 */
+/* 尺寸变化(转屏/指令框收起)后重新量测并摆正名牌 */
 function onResize(){
   measure();
   clampPan(tgt);
@@ -1402,38 +1391,6 @@ if(window.ResizeObserver){
 measure();
 render(true);
 
-
-/* ===== 右下按钮 ===== */
-var btnRefresh=document.getElementById("btnRefresh");
-btnRefresh.addEventListener("click",function(){
-  btnRefresh.classList.remove("spin"); void btnRefresh.offsetWidth; btnRefresh.classList.add("spin");
-  /* CEO重新派活:每人轮换到下一项任务,状态只在工作中/待拍板之间,绝不空闲 */
-  members.forEach(function(m){
-    var pool=TASK_POOL[m.id];
-    m.taskIdx=(m.taskIdx+1)%pool.length;
-    m.task=pool[m.taskIdx];
-    m.status="working";
-  });
-  var candidates=members.filter(function(m){ return m.id!=="muse"; });
-  var pendingOne=candidates[Math.floor(Math.random()*candidates.length)];
-  if(pendingOne) pendingOne.status="pending";
-  members.forEach(function(m){ if(tagEls[m.id]) tagEls[m.id].dataset.status=m.status; });
-  boardNote="";
-  if(typeof clearDispatchState==="function") clearDispatchState();
-  renderTaskBoard();
-  if(current&&members.indexOf(current)>=0) openCard(current);
-});
-var app=document.getElementById("app");
-document.getElementById("btnFull").addEventListener("click",function(){
-  if(document.fullscreenElement){ document.exitFullscreen(); return; }
-  if(app.classList.contains("fs")){ app.classList.remove("fs"); return; }
-  var p=app.requestFullscreen?app.requestFullscreen():null;
-  if(p&&p.catch) p.catch(function(){ app.classList.add("fs"); });
-  else if(!app.requestFullscreen) app.classList.add("fs");
-});
-document.addEventListener("fullscreenchange",function(){
-  if(document.fullscreenElement) app.classList.remove("fs");
-});
 
 /* ===== 指令框:调动成员派活 / 回答问题(页面内仅调度确认,不调用真实模型) ===== */
 var COMMAND_TARGETS=[
