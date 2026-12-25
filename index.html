@@ -115,8 +115,9 @@
     position:absolute;left:14px;z-index:20;
     bottom:calc(14px + max(env(safe-area-inset-bottom,0px),var(--bottom-padding,0px)));
     display:flex;align-items:center;gap:10px;flex-wrap:wrap;max-width:calc(100vw - 170px);
-    background:rgba(255,255,255,.92);border-radius:999px;padding:8px 14px;
-    font-size:12px;color:#6b6050;box-shadow:0 3px 12px rgba(120,100,60,.18);
+    /* 纯图例说明:扁平半透明、无投影,不做成按钮的样子(且 pointer-events:none) */
+    background:rgba(255,255,255,.72);border-radius:10px;padding:6px 10px;
+    font-size:12px;color:#6b6050;
   }
   #legend .item{display:inline-flex;align-items:center;gap:5px;white-space:nowrap}
   #legend .d{width:8px;height:8px;border-radius:50%}
@@ -297,13 +298,6 @@
   .dockInner{max-width:1020px;margin:0 auto}
   .dockHead{display:flex;align-items:center;gap:10px}
   .dockTitle{display:flex;align-items:center;gap:10px;min-width:0}
-  .dockIcon{
-    width:34px;height:34px;border-radius:11px;flex:none;
-    background:linear-gradient(135deg,#b98a52,#8a5f2a);color:#fff;
-    display:flex;align-items:center;justify-content:center;
-    font:700 16px/1 ui-monospace,Menlo,monospace;letter-spacing:-1px;
-    box-shadow:0 4px 10px rgba(138,95,42,.4);
-  }
   .dockTitle strong{font-size:15.5px;color:#3f3729;letter-spacing:.02em}
   .dockTitle .dockSub{display:block;font-size:11.5px;color:#9a8b70;margin-top:1px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
   #dockToggle{
@@ -479,7 +473,10 @@
   @media (prefers-reduced-motion:reduce){.spinDot{animation:none}}
   @media (max-width:640px){
     .dockHead{flex-wrap:nowrap;gap:6px}
-    .dockTitle strong{display:none}
+    /* 手机端标题文字本就隐藏,整块撤掉免得左侧留空;
+       模式切换撑满剩余宽度,与 API 设置、展开/收起在一行内对齐铺满 */
+    .dockTitle{display:none}
+    .apiSeg{margin-left:0;flex:1 1 auto;min-width:0}
     .apiSeg button{min-height:38px;padding:6px 8px;font-size:11.5px}
     #btnApiSettings{min-height:38px;padding:6px 8px;font-size:11.5px}
     #dockToggle{min-height:38px;padding:6px 8px;font-size:11.5px}
@@ -516,7 +513,6 @@
     .dockTitle .dockSub{display:none}
     .bubble{font-size:10px;padding:4px 7px;max-width:118px}
     .dockTitle strong{font-size:14.5px}
-    .dockIcon{width:30px;height:30px}
     #memberChips{gap:5px;margin-top:8px}
     .chip{padding:5px 10px;font-size:12px}
     .dockMain{margin-top:8px;gap:8px}
@@ -589,7 +585,6 @@
   <div class="dockInner">
     <div class="dockHead">
       <div class="dockTitle">
-        <span class="dockIcon" aria-hidden="true">&gt;_</span>
         <div>
           <strong>指令框</strong>
           <span class="dockSub">选成员、写任务或问题，一键调动他们</span>
