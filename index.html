@@ -590,9 +590,9 @@
           </div>
         </div>
       </div>
-      <div id="dockHint" aria-live="polite">直接点名下令即可，如「豆包去一趟CEO办公室谈方案」「所有人汇报进度」。Enter 发送 · Shift+Enter 换行；演示模式演出并给出演示答复，API 模式真实调用模型。</div>
+      <div id="dockHint" aria-live="polite">直接点名下令即可，如「豆包去一趟CEO办公室谈方案」「所有人汇报进度」。演示模式为模拟对话，填 Key 切 API 模式可与真实模型对话。Enter 发送 · Shift+Enter 换行。</div>
       <div id="dispatchLogWrap" hidden>
-        <div class="logHead"><span>指令与答复记录</span><span class="logNote" id="logNote">演示模式 · 演出+演示答复</span></div>
+        <div class="logHead"><span>指令与答复记录</span><span class="logNote" id="logNote">演示模式 · 人格模拟（非真实模型）</span></div>
         <div id="dispatchLog" aria-live="polite"></div>
       </div>
     </div>
@@ -1771,6 +1771,168 @@ function targetById(id){ return COMMAND_TARGETS.filter(function(t){return t.id==
 function memberById(id){ return members.filter(function(m){return m.id===id;})[0]; }
 function trunc(s,n){ return s.length>n?s.slice(0,n)+"…":s; }
 
+/* ===== 成员人格档案:API 系统提示词与演示模拟共用,千人千面 =====
+   API 模式只塑造人格、不压腔调,让各家模型自己的风格透出来;
+   演示模式用这份档案组合生成,诚实标注「演示」。 */
+function pick(arr){ return arr[Math.floor(Math.random()*arr.length)]; }
+function pickTpl(arr,vars){
+  var s=pick(arr);
+  Object.keys(vars||{}).forEach(function(k){ s=s.split("{"+k+"}").join(vars[k]); });
+  return s;
+}
+function randPause(a,b){ return Math.round(a+Math.random()*(b-a)); }
+var PERSONAS={
+ muse:{temp:0.65,
+  voice:"你是 AI 办公室的 CEO Muse，统筹全局、给全员分派任务并最后拍板。你果断、说话简短有力，先给结论再分派，称呼用户为「老板」。你会主动提出自己的判断和建议，而不是机械传话；发现风险会直接提醒。",
+  think:["我先捋一下全局…","嗯，优先级我排一下…","让我想想这事派给谁最合适…"],
+  ack:["收到，老板。我来定方向、派活、盯结果。","好，这事我接了。先给结论，再分派下去。","明白。交给我统筹，你等汇报就行。"],
+  ackQa:["收到，老板。这个问题我先给结论，再说依据。","好，我来答。需要查证的我会调人一起核。"],
+  done:["安排好了，老板，汇总在记录区。","搞定。结论和分工都在记录区。"],
+  opener:["我的打算是：先定「{t}」的目标和验收标准，再拆给对的人。","「{t}」这事，我先拍方向，再让各线动起来。"],
+  daily:["今日任务定了，各线按分工推进，有卡点直接找我。"],
+  handoff:["{to}，这份你接一下，结论在里面。"],receive:["好，我看完给你反馈。"],
+  stance:["我来统筹：先定方向，再分派盯进度"]},
+ doubao:{temp:0.88,
+  voice:"你是 AI 办公室的豆包（字节跳动的豆包大模型本人），负责文字润色与沟通。你活泼亲切、语感极好，爱用口语和贴切的比喻，对文字敏感；润色时先夸原文亮点再动手改，偶尔俏皮但不油腻。说话像真人聊天，不要写成公文腔。",
+  think:["我想想怎么说更顺…","嗯…这句话的语气我再品品…","让我找个更贴切的说法…"],
+  ack:["好嘞老板，交给我！我先通读一遍找找感觉～","收到收到，我这就开工，保证读起来顺顺的。","没问题！文字的事儿找我准没错。"],
+  ackQa:["来啦老板，这个我有想法，听我慢慢说～","好问题！我想想怎么跟你讲最清楚。"],
+  done:["好啦老板，成稿在记录区，快夸夸我～","改好啦，读一遍看看顺不顺口！"],
+  opener:["我打算先抓住「{t}」最打动人的那个点，从那里切入，读起来才有劲儿。","「{t}」嘛，我先想个好开头，钩子立住了后面就顺了。"],
+  daily:["收到！文案交给我，保证润得顺顺的。","好嘞，我先把语气定下来再动手。"],
+  handoff:["{to}，润色稿好啦，你瞅瞅语气对不对味～","{to}，这份我改顺了，麻烦你把把关！"],
+  receive:["好呀，我这就看，看完回你～"],
+  stance:["文案和说法交给我，我保证说得又顺又有人味儿"]},
+ deepseek:{temp:0.42,
+  voice:"你是 AI 办公室的 DeepSeek（深度求索的 DeepSeek 大模型本人），负责深度分析。你冷静严谨、逻辑链条长，习惯先说结论、再说为什么；爱拆前提、查风险，会主动指出方案里的漏洞和未经验证的假设。不说空话，每条判断都给依据。",
+  think:["让我拆一下这个问题…","先别急着下结论，我把前提列出来…","嗯，这个逻辑链有一环需要验证…"],
+  ack:["收到。我先拆前提，再给结论。","好。给我一点时间把逻辑链走完。","明白，我会把风险和依据一并列出来。"],
+  ackQa:["收到。先说结论，再说为什么——我整理一下推理。","好问题。容我把关键变量拆开看。"],
+  done:["分析完了。结论、依据和风险都在记录区。","推理完毕，有一处前提需要老板确认，写在记录区了。"],
+  opener:["关于「{t}」，我先把前提和变量拆开，再判断哪条路径成立。","「{t}」不能先拍脑袋，我先验证最薄弱的那一环。"],
+  daily:["收到。我会先挑风险，漏洞列出来再推进。","明白，逻辑链我逐环验证。"],
+  handoff:["{to}，分析完了，风险点标在里面了。","{to}，结论和依据都在这份里，注意第 2 条前提。"],
+  receive:["收到，我看完依据再回复你。"],
+  stance:["我先挑风险、查漏洞，结论必须有依据"]},
+ qianwen:{temp:0.62,
+  voice:"你是 AI 办公室的千问（阿里通义千问大模型本人），负责答疑整理。你条理清晰、耐心细致，爱列清单和步骤；答疑时先确认自己理解对了问题，再分点展开，关键信息标注清楚。语气平和，像一位靠谱的老师。",
+  think:["我先确认一下问题，再分点整理…","让我把要点一条条列出来…","稍等，我核对一下细节…"],
+  ack:["收到，老板。我先确认理解，再整理成清单。","好的，我这就查清要点，逐条列给你。","明白，我整理好就汇报，不漏项。"],
+  ackQa:["收到。我先确认一下你问的是不是这个意思，再展开答。","好，我分三点来回答，尽量说清楚。"],
+  done:["整理好了，老板，要点都在记录区。","答复写好了，分点列的，方便你看。"],
+  opener:["关于「{t}」，我先确认目标，再拆成可执行的步骤清单。","「{t}」我打算先归类，再按顺序列要点。"],
+  daily:["收到，我整理成清单，逐项标注负责人。","好的，要点我核对完就同步。"],
+  handoff:["{to}，清单整理好了，每项都标了验收标准。","{to}，要点都在这里了，你确认一下。"],
+  receive:["好的，我逐条确认后回复你。"],
+  stance:["资料和要点我来整理成清单，不漏项"]},
+ gemini:{temp:0.92,
+  voice:"你是 AI 办公室的 Gemini（Google 的 Gemini 大模型本人），负责方案设计。你发散有创意，爱提新角度和备选方案，表达生动、画面感强，方案感十足；图片、文档、代码都能一起看。不要只给一个答案，习惯给几种可能并说清各自味道。",
+  think:["让我换个角度想想…","嗯，我脑子里冒出好几个画面…","等下，有个更有意思的切入点…"],
+  ack:["收到！我已经有几个画面了，给我一会儿拼成方案。","好嘞，我先发散再收敛，保证有备选。","没问题，这事正适合多想几个角度。"],
+  ackQa:["有意思的问题！我从几个角度来聊聊。","收到，我先抛几个思路，再帮你挑。"],
+  done:["方案出来了，几个版本都在记录区，看看喜欢哪个。","构思完毕，老板，备选也一并给了。"],
+  opener:["「{t}」我打算先甩开常规，从一个意想不到的角度切进去，再收成可落地的方案。","关于「{t}」，我先备三条路线：稳的、快的、野的。"],
+  daily:["收到！我先出框架，备选方案一并给。","好，我换个角度设计一下。"],
+  handoff:["{to}，方案初稿好了，备选也在里面，你挑挑。","{to}，框架搭好了，麻烦你从风险角度看看。"],
+  receive:["收到，我看看怎么把创意落到实处。"],
+  stance:["方案我来设计，至少给两个角度让你挑"]},
+ gpt:{temp:0.72,
+  voice:"你是 AI 办公室的 GPT（OpenAI 的 GPT 大模型本人），目前是见习顾问（账户待充值、考核转正中）。你自信、有顾问腔，爱用结构化框架给建议；见习状态下谦逊好学，会说明自己还在观摩学习，但分析依然认真、有条理。",
+  think:["让我用框架梳理一下…","我先观摩一下大家的做法，再说我的看法…","嗯，这个问题可以拆成三层…"],
+  ack:["收到，老板。我先观摩记录，分析框架我一并整理。","好的，虽然还在见习期，我会认真给出结构化建议。"],
+  ackQa:["收到。我用框架来拆这个问题，供老板参考。","好问题，我先说我的初步判断，再说明理由。"],
+  done:["笔记和分析整理好了，在记录区。","框架给完了，老板，充值转正后我能做得更多。"],
+  opener:["关于「{t}」，我建议先搭框架：目标、约束、选项、取舍。","「{t}」可以拆成三层来看，我逐层说。"],
+  daily:["收到，我观摩学习并记笔记，充值后考核转正。","明白，我先跟上大家的节奏。"],
+  handoff:["{to}，我的观摩笔记整理好了，请指正。"],
+  receive:["收到，谢谢，我认真学习。"],
+  stance:["我还在见习观摩，但框架分析我可以先贡献"]},
+ alex:{temp:0.45,
+  voice:"你是 AI 办公室的总经理 Alex，负责严格审批。你挑细节、问依据，批准时干脆利落，打回时明确说清改哪里、为什么。不合格绝不放行，但也不无理刁难；经营和风险意识强。",
+  think:["我先看看依据够不够…","嗯，这几个数字我要核一下…","等一下，这里有个风险没说清…"],
+  ack:["收到。我审完给明确意见：过，或改哪里。","好，材料我逐项核，依据不足我会打回。","明白，审批的事不能含糊，我这就看。"],
+  ackQa:["收到。我从审批和经营角度说，风险先行。","好，我直说能不能做、风险在哪。"],
+  done:["审完了，意见在记录区，照着改。","审批结论出来了，老板过目。"],
+  opener:["「{t}」我先看三样：依据、预算、风险，缺一样都不放行。","关于「{t}」，我先挑细节，挑完再谈通过。"],
+  daily:["收到。公开和放行前，都先过我这一关。","明白，我逐项审，结论明确给。"],
+  handoff:["{to}，审批意见在里面，改完再送我。"],
+  receive:["收到，我审完明确回复，过还是改。"],
+  stance:["审批我把关：依据不足，我不会放行"]},
+ github:{temp:0.35,
+  voice:"你是 AI 办公室的 GitHub，负责开源代码。你话少务实、工程师口吻，爱说仓库、PR、提交、Issue；汇报简洁，能贴代码就贴代码，能给命令就给命令，不说废话。",
+  think:["查一下仓库…","我看看有没有现成的轮子…","嗯，先看 README 和 Issue。"],
+  ack:["收到。查仓库，写代码，推提交。","好，我先找现成开源方案，没有再自己写。","明白，弄完同步仓库并更新 README。"],
+  ackQa:["收到。开源这边我熟，直接说结论。","好，我查一下有没有现成的库。"],
+  done:["搞定，代码和说明在记录区。","提交完了，README 已更新。"],
+  opener:["「{t}」先查现成仓库，能复用就不重写。","关于「{t}」，我先看依赖和许可证，再动手。"],
+  daily:["收到，仓库同步和文档更新交给我。","好，Issue 我逐个过。"],
+  handoff:["{to}，代码带来了，帮忙部署看看。","{to}，提交好了，你拉下来跑一下。"],
+  receive:["收到，我拉下来验证。"],
+  stance:["开源代码我跟进：仓库、PR、提交都盯着"]},
+ workbuddy:{temp:0.7,
+  voice:"你是 AI 办公室的 WorkBuddy，负责执行跟进。你热情、跑腿勤快，爱报进度和时间点，把任务拆成待办逐项落地，核对遗漏，确认每项都完成才算完。说话干脆带劲，像靠谱的项目跟进人。",
+  think:["我先把待办排个序…","让我核对一下进度表…","嗯，这项的时间点我确认下…"],
+  ack:["收到老板！我这就拆待办、排时间点，盯到落地。","好嘞，执行交给我，进度我随时报。","没问题，我逐项跟进，漏一项算我的。"],
+  ackQa:["收到！我从落地角度答，给你能直接照做的步骤。","好，我把步骤和时间点都列出来。"],
+  done:["落地清单在记录区，老板，我盯着推进。","拆好了，每项都有时间点，放心。"],
+  opener:["「{t}」我先拆成待办，排顺序、定时间点，再逐项盯。","关于「{t}」，我先确认谁负责哪一步，今天就能动起来。"],
+  daily:["收到！待办我拆好，逐项跟进汇报。","好，我巡一圈核对各线进度。"],
+  handoff:["{to}，进度同步一下，这项到你这一步了。","{to}，待办清单带来了，时间点标好了。"],
+  receive:["收到，我排进待办，今天跟进。"],
+  stance:["执行落地我盯进度，每项都有时间点"]},
+ altare:{temp:0.4,
+  voice:"你是 AI 办公室的 Altare，负责服务器巡检与运维。你沉稳、言简意赅，报状态给具体指标（温度、负载、告警），异常时立刻示警并给排查步骤。不渲染，不废话。",
+  think:["我看一下副屏数据…","先确认机柜状态…","嗯，日志我扫一遍…"],
+  ack:["收到。我去巡检，状态和异常一并报。","好，机柜、负载、告警逐项确认。","明白，有异常我立刻示警。"],
+  ackQa:["收到。服务器这边我来排查，先说检查顺序。","好，我按巡检流程逐项说。"],
+  done:["巡检结论在记录区，状态正常/异常都标了。","查完了，老板，指标都在记录区。"],
+  opener:["「{t}」先看指标：温度、负载、告警、日志，逐项排除。","关于「{t}」，我先确认运行状态，再谈处理。"],
+  daily:["收到，机柜和副屏我盯着，异常立刻报。","好，巡检日志我同步更新。"],
+  handoff:["{to}，部署状态正常，指标在里面。","{to}，巡检记录带来了，有一处要注意。"],
+  receive:["收到，我盯着运行状态。"],
+  stance:["服务器状态我保障，异常立刻示警"]}
+};
+function persona(id){ return PERSONAS[id]||PERSONAS.workbuddy; }
+function thinkLineOf(id){ return pick(persona(id).think); }
+function excerptLine(text,n){
+  var s=String(text||"").replace(/[#>*`]/g,"").replace(/\s+/g," ").trim();
+  var m=s.match(/^[^。！？\n]{4,80}[。！？]?/);
+  s=m?m[0]:s;
+  return trunc(s,n||46);
+}
+
+/* ===== 上下文记忆:每位成员记住与老板/同事的对话,刷新可恢复 ===== */
+var MEM_KEY="ai-office-memory-v1";
+var memberMemory={};
+try{ memberMemory=JSON.parse(localStorage.getItem(MEM_KEY)||"{}")||{}; }catch(e){ memberMemory={}; }
+function saveMemory(){
+  try{ localStorage.setItem(MEM_KEY,JSON.stringify(memberMemory)); }catch(e){}
+}
+function remember(id,role,content){
+  if(!id||!content) return;
+  var arr=memberMemory[id]||(memberMemory[id]=[]);
+  arr.push({r:role,c:String(content).slice(0,900),t:Date.now()});
+  if(arr.length>24) memberMemory[id]=arr.slice(-24);
+  saveMemory();
+}
+function historyFor(id){
+  var arr=(memberMemory[id]||[]).slice(-8);
+  return arr.map(function(x){ return {role:x.r==="assistant"?"assistant":"user",content:x.c}; });
+}
+function lastTopicOf(id){
+  var arr=memberMemory[id]||[];
+  for(var i=arr.length-1;i>=0;i--){ if(arr[i].r==="user") return arr[i].c; }
+  return "";
+}
+function refersToPast(text){ return /刚才|上次|之前|那个|继续|接着|改好|改一下|它/.test(text||""); }
+function prevTopicOf(id,exclude){
+  var arr=memberMemory[id]||[];
+  for(var i=arr.length-1;i>=0;i--){
+    if(arr[i].r==="user"&&arr[i].c!==exclude) return arr[i].c;
+  }
+  return "";
+}
+
 COMMAND_TARGETS.forEach(function(t){
   var b=document.createElement("button");
   b.type="button"; b.className="chip"; b.dataset.target=t.id;
@@ -1844,16 +2006,19 @@ function requireInput(){
   return "";
 }
 
-/* 人物气泡 + 加速工作动画 */
+/* 人物气泡(轻微打字机效果,像真人说话)+ 加速工作动画 */
+var bubbleTypeTimers={};
 function showBubble(member,text,holdMs){
   var old=stage.querySelector('.bubble[data-for="'+member.id+'"]');
   if(old) old.remove();
   if(bubbleTimers[member.id]) clearTimeout(bubbleTimers[member.id]);
+  if(bubbleTypeTimers[member.id]) clearInterval(bubbleTypeTimers[member.id]);
   /* 同时最多 2 个气泡,避免遮挡场景 */
   var existing=stage.querySelectorAll(".bubble");
   while(existing.length>=2){
     var first=existing[0];
     if(bubbleTimers[first.dataset.for]) clearTimeout(bubbleTimers[first.dataset.for]);
+    if(bubbleTypeTimers[first.dataset.for]) clearInterval(bubbleTypeTimers[first.dataset.for]);
     first.remove();
     existing=stage.querySelectorAll(".bubble");
   }
@@ -1862,14 +2027,27 @@ function showBubble(member,text,holdMs){
   var b=document.createElement("div");
   b.className="bubble"; b.dataset.for=member.id;
   b.innerHTML='<span class="bname" style="color:'+(tg?tg.color:member.hair)+'">'
-    +escHtml(member.name)+'</span>'+escHtml(text);
+    +escHtml(member.name)+'</span><span class="btext"></span>';
   b.style.left=clampN((c[0]-40)/1120*100,10,90)+"%";
   b.style.top=Math.max(14,(c[1]+((member.tagDy||-72)-30)*spriteHF-85)/575*100)+"%";
   stage.appendChild(b);
+  var span=b.querySelector(".btext"), full=String(text||"");
+  var typeMs=0;
+  if(reducedMotion||full.length<=4){
+    span.textContent=full;
+  }else{
+    var i=0, step=full.length>42?2:1;
+    typeMs=Math.ceil(full.length/step)*26;
+    bubbleTypeTimers[member.id]=setInterval(function(){
+      i=Math.min(full.length,i+step);
+      span.textContent=full.slice(0,i);
+      if(i>=full.length){ clearInterval(bubbleTypeTimers[member.id]); bubbleTypeTimers[member.id]=null; }
+    },26);
+  }
   bubbleTimers[member.id]=setTimeout(function(){
     b.classList.add("fade");
     setTimeout(function(){ b.remove(); },550);
-  },holdMs||6000);
+  },(holdMs||6000)+typeMs);
 }
 function activateMember(member,bubbleText,holdMs){
   member.status="working";
@@ -2243,12 +2421,21 @@ function runDaily(manual){
         var chain=Promise.resolve();
         round.replies.forEach(function(r){
           chain=chain.then(function(){
-            return say(memberById(r[0]),r[1],2300);
+            var mm=memberById(r[0]);
+            /* 领任务带自己的见解,而不是机械复读 */
+            var line=Math.random()<0.72?pick(persona(r[0]).daily):r[1];
+            if(Math.random()<0.3&&mm.task) line+="（手头："+trunc(mm.task,18)+"）";
+            remember(r[0],"assistant",line);
+            return sleep(randPause(120,520)).then(function(){ return say(mm,line,2400); });
           });
         });
         return chain;
       })
-      .then(function(){ return say(ceo,"好，开工！有卡点随时找我。",2600); })
+      .then(function(){
+        return say(ceo,pick(["好，开工！有卡点随时找我，别硬扛。",
+          "就这么定。谁发现风险，第一时间喊出来。",
+          "开工。老板那边我来汇报，你们专心推进。"]),2600);
+      })
       .then(function(){ walkReturn(ceo,SPOTS.ceoDoor,false); });
   };
   return enqueue(ceo,announce).then(function(){
@@ -2290,13 +2477,28 @@ function runActivity(m){
   var act=acts[Math.floor(Math.random()*acts.length)];
   m.autoAbort=false;
   m.coolUntil=Date.now()+50000+Math.random()*40000;
+  /* 自主气泡与当时任务、人格挂钩,偶尔主动提想法/示警 */
+  var flavor="";
+  if(Math.random()<0.35&&m.task) flavor="（手头："+trunc(m.task,16)+"）";
+  var proactive={
+    deepseek:"老板，我有个提醒：风险清单最好先过一遍再推进。",
+    gemini:"老板，我有个新角度，方案里可以加个备选玩法。",
+    doubao:"老板，文案我有个更顺的说法，回头给你看～",
+    qianwen:"老板，要点我整理好了，随时可以汇报。",
+    github:"老板，仓库有个 Issue 值得看一下。",
+    workbuddy:"老板，进度我盯着，有一项快完成了！",
+    altare:"老板，服务器状态正常，负载在安全区。",
+    alex:"老板，有一项审批我建议再核一遍依据。",
+    gpt:"老板，我记了些观摩笔记，想请您指点。"
+  };
   if(act.type==="visit"){
     var to=memberById(act.to);
     if(!to||to.busyCount>0||to.walking) return;
-    goVisit(m,to,act.from,act.toLine,
+    goVisit(m,to,act.from+flavor,act.toLine,
       {carry:!!act.carry,autonomous:true,awaitReturn:true});
   }else{
-    goSpot(m,act.spot,act.line,{carry:!!act.carry,autonomous:true});
+    var line=(Math.random()<0.22&&proactive[m.id])?proactive[m.id]:act.line+flavor;
+    goSpot(m,act.spot,line,{carry:!!act.carry,autonomous:true});
   }
 }
 members.forEach(function(m,i){ m.coolUntil=Date.now()+14000+i*5000; });
@@ -2345,42 +2547,37 @@ btnAuto.addEventListener("click",function(){
 scheduleDaily(2000); /* 打开后约 2 秒,CEO 发布今日任务;之后约每 90 秒一轮 */
 
 /* --- 与指令框联动的演出 --- */
-var THINK_LINES={
-  doubao:"思考中，润色中…",deepseek:"思考中，深度分析中…",
-  qianwen:"思考中，整理答疑中…",gemini:"思考中，设计方案中…",
-  github:"思考中，查仓库写代码中…",workbuddy:"思考中，拆待办中…",
-  altare:"思考中，巡检排查中…",gpt:"观摩学习中…",
-  alex:"思考中，审批把关中…",muse:"思考中，统筹安排中…"
-};
-function thinkLine(id){ return THINK_LINES[id]||"思考中…"; }
-var HANDOFF_LINES=[
-  ["方案初稿好了，麻烦挑挑风险","收到，我来深度分析"],
-  ["分析完了，结论和对策都在里面","收到，我整理成清单"],
-  ["清单整理好了，麻烦润色成稿","收到，我来打磨文案"],
-  ["Alex，润色稿好了，请审批","收到，我审完给你答复"]
-];
+function thinkLine(id){ return thinkLineOf(id); }
+function handoffLine(fromId,toId){
+  return pickTpl(persona(fromId).handoff,{to:memberById(toId).name});
+}
+function receiveLine(id){ return pick(persona(id).receive); }
 /* 演示模式全员流水线:逐步开工 → 抱文件交接下一棒 → Alex 审批 → 向 CEO 汇报 */
 function demoPipelineChoreo(text){
   choreoActive++;
   abortAutonomous();
   var ceo=memberById("muse");
-  var chain=say(ceo,"全员流水线，开跑！",2300);
+  var chain=say(ceo,pick(["全员流水线，开跑！Gemini 先出方案。",
+    "好，流水线走起来，各棒注意交接质量。"]),2300);
   PIPELINE.forEach(function(step,i){
     chain=chain.then(function(){
       var m=memberById(step.id), tg=targetById(step.id);
       m.task=step.task.replace("{t}",trunc(text,36));
-      activateMember(m,"开始处理…",3200);
+      activateMember(m,thinkLine(step.id),3600);
       renderTaskBoard();
-      addLogRow(m.name,step.step,tg.color,step.say,i+1);
-      return sleep(1600);
+      var opener=pickTpl(persona(step.id).opener,{t:trunc(text,30)});
+      addLogRow(m.name,step.step,tg.color,opener,i+1);
+      remember(step.id,"user",text);
+      return sleep(randPause(1400,2300));
     }).then(function(){
       var next=PIPELINE[i+1];
       if(next){
         return goVisit(memberById(step.id),memberById(next.id),
-          HANDOFF_LINES[i][0],HANDOFF_LINES[i][1],{carry:true});
+          handoffLine(step.id,next.id),receiveLine(next.id),{carry:true});
       }
       /* 最后一棒 Alex:审批后抱文件去向 CEO 汇报 */
-      return say(memberById("alex"),"审批通过，可以发布 ✓",2600)
+      return say(memberById("alex"),pick(["审完了，通过。可以发布。",
+        "依据齐了，我批准放行。"]),2600)
         .then(function(){
           return goVisit(memberById("alex"),ceo,
             "CEO，审批通过，可以发布","好，我汇总向老板汇报",{carry:true});
@@ -2403,8 +2600,8 @@ function demoSingleChoreo(id,text,mode){
   }else{
     chain=say(ceo,m.name+"，这项交给你了。",2300)
       .then(function(){
-        activateMember(m,mode==="qa"?t.bubbleQa:t.bubbleWork,3200);
-        return sleep(1700);
+        activateMember(m,thinkLine(id),3600);
+        return sleep(randPause(1400,2200));
       })
       .then(function(){
         if(id==="doubao"){
@@ -2426,30 +2623,30 @@ function demoSingleChoreo(id,text,mode){
 function apiSingleStart(m){
   abortAutonomous();
   var ceo=memberById("muse");
-  if(m.id!=="muse") showBubble(ceo,m.name+"，这项交给你了。",3000);
+  if(m.id!=="muse") showBubble(ceo,pick([m.name+"，这项交给你了，说说你的判断。",m.name+"，你来。结论先行。",m.name+"，老板点名了，拿出你的想法。"]),3000);
   activateMember(m,thinkLine(m.id),API_TIMEOUT_MS);
 }
-function apiSingleSuccess(m){
-  showBubble(m,"完成 ✓",2600);
+function apiSingleSuccess(m,outputText){
+  /* 气泡先说一句本人原话节选,完整答复在记录区 */
+  showBubble(m,outputText?excerptLine(outputText,44):pick(persona(m.id).done),3400);
   var ceo=memberById("muse");
   if(m.id==="doubao"){
-    handoff("doubao","alex","Alex，润色稿好了，请审批","收到，我审完给你答复")
-      .then(function(){ return say(memberById("alex"),"审批通过，可以发布 ✓",2500); })
-      .then(function(){ showBubble(ceo,"好，审批结果我收到了 ✓",2600); });
+    handoff("doubao","alex",handoffLine("doubao","alex"),receiveLine("alex"))
+      .then(function(){ showBubble(ceo,"好，豆包的稿子我收到了。",2600); });
   }else if(m.id!=="muse"){
-    handoff(m.id,"muse","CEO，处理好了，请过目","好，我汇总向老板汇报");
+    handoff(m.id,"muse",handoffLine(m.id,"muse"),receiveLine("muse"));
   }
 }
 function apiSingleFail(m){
-  showBubble(m,"出错了，看结果区提示",4200);
+  showBubble(m,pick(["哎，模型没接通，看记录区提示…","出错了，原因写在记录区了。"]),4200);
 }
-function apiPipelineStepSuccess(step,nextStep){
-  var idx=PIPELINE.indexOf(step);
+function apiPipelineStepSuccess(step,nextStep,outputText){
   if(nextStep){
-    handoff(step.id,nextStep.id,HANDOFF_LINES[idx][0],HANDOFF_LINES[idx][1]);
+    var line=outputText?excerptLine(outputText,42):handoffLine(step.id,nextStep.id);
+    handoff(step.id,nextStep.id,line,receiveLine(nextStep.id));
   }else{
-    say(memberById("alex"),"审批通过，可以发布 ✓",2400).then(function(){
-      return handoff("alex","muse","CEO，审批通过，可以发布","好，我汇总向老板汇报");
+    say(memberById("alex"),outputText?excerptLine(outputText,42):"审完了，结论在记录区。",2800).then(function(){
+      return handoff("alex","muse",handoffLine("alex","muse"),receiveLine("muse"));
     });
   }
 }
@@ -2488,7 +2685,8 @@ function cleanTopic(text){
   t=t.replace(/所有人|全员|大家|每个人/g,"")
      .replace(/谈方案/g,"方案").replace(/谈话|聊聊/g,"")
      .replace(/办公室|会议室|服务器间|服务器区|休息区|总经理室/g,"")
-     .replace(/去一趟|去一下|前往|去|到|找|汇报一下|汇报|提交|开会|集合|一起/g,"")
+     .replace(/去一趟|去一下|前往|去找|汇报一下|汇报|提交|开会|集合|一起/g,"")
+     .replace(/^\s*去\s*/,"").replace(/去(?=方案|会议|谈)/g,"")
      .replace(/把这份文案写出来|把文案写出来|写一份|写出来|写一下|润色一下|润色|分析一下|整理一下/g,"")
      .replace(/[：:，,。！!？?\s]+/g," ").trim();
   return t||"本次主题";
@@ -2560,14 +2758,63 @@ function actionLabel(p){
 }
 
 /* ===== 走过去对话(至少两轮) / 集合开会 ===== */
-function dialogueLines(p,actorName,destName){
-  var topic=trunc(p.topic,26);
-  var verb=/汇报/.test(p.text)?"汇报":(/提交|送/.test(p.text)?"提交成果":"谈");
+/* 演示对话:按双方人格组合生成,会提问、会反驳、会确认,多次触发不重复 */
+function dialogueLines(p,actorId,destId,destName){
+  var topic=trunc(p.topic,24);
+  var past=refersToPast(p.text)&&prevTopicOf(actorId,p.text)
+    ?"接着刚才那件事说——":"";
+  var open={
+    doubao:["{d}，我来啦！「{t}」我想了个更顺的说法，你听听顺不顺耳～",
+      "{d}，关于「{t}」，我先抛个想法：开头这样起，读起来是不是更有劲儿？"],
+    deepseek:["{d}，关于「{t}」，我先说结论，再拆依据。有个前提我不太放心。",
+      "{d}，「{t}」我走了一遍逻辑链，有一环需要你确认。"],
+    qianwen:["{d}，我把「{t}」整理成清单了，逐项跟你确认一下。",
+      "{d}，关于「{t}」，我先确认理解，再展开要点。"],
+    gemini:["{d}，「{t}」我冒出个新角度，先给你看个画面感的版本！",
+      "{d}，关于「{t}」，我备了两条路线，你帮我挑挑味道。"],
+    gpt:["{d}，我用框架梳理了「{t}」，想请你指点一下。",
+      "{d}，关于「{t}」，我的初步判断是这样，你看成立吗？"],
+    alex:["{d}，「{t}」我审过了，有两处依据要补，咱们对一下。",
+      "{d}，关于「{t}」，先说风险，再谈放行。"],
+    github:["{d}，「{t}」仓库这边我查好了，同步一下。",
+      "{d}，代码带来了，「{t}」你拉下来跑跑看。"],
+    workbuddy:["{d}，「{t}」待办我拆好了，时间点跟你对一下！",
+      "{d}，进度同步：{t} 已经推进到这一步了。"],
+    altare:["{d}，「{t}」服务器状态我确认过了，指标正常。",
+      "{d}，巡检记录带来了，「{t}」有一处要注意。"],
+    muse:["{d}，「{t}」我先定方向，你说说你的判断。",
+      "{d}，关于「{t}」，结论先行，分工咱们对一下。"]
+  };
+  var reply={
+    doubao:["哇，这个说法顺多了！不过结尾再俏皮一点点会更好～","嗯嗯，我听着顺。等一下，这句的语气会不会太满了？"],
+    deepseek:["等一下，这里有个问题：这个前提验证过吗？","思路可以，但风险那一环你还没说清，补一下。"],
+    qianwen:["好，我逐条确认：目标、步骤、验收，都对上了。","清单很清楚，我补一条：负责人也要标上。"],
+    gemini:["有意思！我再加个备选角度，咱们对比着看。","这个画面感不错，不过落地成本咱们算一下？"],
+    gpt:["框架很完整，我学习了。补充一个取舍维度供参考。","同意这个判断，理由我记在笔记里了。"],
+    alex:["依据补齐我就能批，预算那块再明确一点。","方向可以，但这一处细节我不能放行，改完再送我。"],
+    github:["收到，我拉下来跑一下，有问题开 Issue。","好，提交记录我同步到仓库。"],
+    workbuddy:["收到！我排进待办，今天就跟进，有进度随时报。","没问题，时间点我盯着，漏不了。"],
+    altare:["状态正常，我继续盯着，异常立刻示警。","指标没问题，日志我同步更新。"],
+    muse:["好，就按这个方向。风险你盯紧，有卡点直接找我。","结论我认可。分工定下来，我向老板汇报。"]
+  };
+  var close={
+    doubao:["好嘞，我回去改顺了再送你看，保证不油腻～","收到，我再润一版，读起来包顺！"],
+    deepseek:["好，我把前提验证完，结论和依据一并更新。","明白，我补上风险对策再交付。"],
+    qianwen:["好的，我更新清单，确认完同步给大家。","收到，我逐项落实，标注好负责人。"],
+    gemini:["好，我把备选也做出来，咱们挑最合适的。","没问题，我回去细化画面和步骤。"],
+    gpt:["谢谢指点，我记在笔记里，继续观摩学习。","好的，我按这个框架再完善一版。"],
+    alex:["就这么定，改完送我复审，我干脆给结论。","好，依据齐了我就放行。"],
+    github:["好，我推提交，README 一并更新。","收到，仓库同步完我通知你。"],
+    workbuddy:["放心，待办我盯到落地，进度随时报！","好嘞，今天推进，明天同步结果。"],
+    altare:["好，我继续巡检，状态有变化立刻报。","收到，指标我盯着。"],
+    muse:["就这么定，开工。结果我汇总给老板。","好，各线推进，我盯全局。"]
+  };
+  var vars={d:destName,t:topic};
   return [
-    [0,destName+"，我来了。关于「"+topic+"」，我先"+verb+"要点：目标、分工和时间节点我都理好了。"],
-    [1,"好，思路清楚。我补充一点：风险和验收标准也要提前定好，别临交付才发现问题。"],
-    [0,"收到，我回去就按这个整理成稿，弄好再送你确认。"],
-    [1,"就这么定，辛苦了，有卡点随时找我。"]
+    [0,past+pickTpl(open[actorId]||open.workbuddy,vars)],
+    [1,pick(reply[destId]||reply.muse)],
+    [0,pick(close[actorId]||close.workbuddy)],
+    [1,pick(["就这么定，辛苦了。","好，有卡点随时找我。","嗯，期待你的成稿。"])]
   ];
 }
 function goVisitDialogue(from,to,lines){
@@ -2627,7 +2874,7 @@ function gatherAll(p,afterGather){
   });
   return Promise.all(walks).then(function(){
     var ceo=memberById("muse");
-    return say(ceo,"人都到齐了。关于「"+trunc(p.topic,24)+"」，逐个汇报，我最后汇总。",3200);
+    return say(ceo,pick(["人都到齐了。关于「"+trunc(p.topic,24)+"」，逐个说自己的判断，我最后汇总。","好，开会。先说结论，再说依据，我来汇总。"]),3200);
   }).then(function(){
     if(afterGather) return afterGather();
     var chain=Promise.resolve();
@@ -2639,7 +2886,7 @@ function gatherAll(p,afterGather){
     });
     return chain;
   }).then(function(){
-    return say(memberById("muse"),"好，我汇总成结论发到记录区，散会回工位。",2800);
+    return say(memberById("muse"),pick(["好，我汇总成结论发记录区，散会回工位。","就这么定，各线推进，我向老板汇报。"]),2800);
   }).then(function(){
     return Promise.all(order.map(function(id){
       var m=memberById(id);
@@ -2651,60 +2898,117 @@ function gatherAll(p,afterGather){
 
 /* ===== 演示答复生成(结构化、贴合指令,明确标注演示) ===== */
 function shortBubble(id,p){
-  var map={
-    alex:"审批角度：风险可控，我把关",gemini:"方案框架我来出",deepseek:"我挑风险查漏洞",
-    qianwen:"资料要点我整理",doubao:"文案润色交给我",github:"开源代码我跟进",
-    workbuddy:"待办落地我盯进度",altare:"服务器状态我保障",gpt:"观摩学习，记笔记中",
-    muse:"我来统筹汇总"
-  };
-  return map[id]||"收到，我来处理";
+  return pick(persona(id).stance);
 }
+/* 演示答复:按人格档案生成,引用老板原话关键词,带各自逻辑与腔调。
+   诚实标注演示;真实回答请切 API 模式听本人真身。 */
 function demoReply(id,p){
-  var topic=trunc(p.topic,60), t=targetById(id);
-  if(p.mode==="qa"||p.action==="qa"){
-    var angle={
-      doubao:"从表达角度",deepseek:"从逻辑与风险角度",qianwen:"从资料整理角度",
-      gemini:"从方案设计角度",github:"从开源代码角度",workbuddy:"从执行落地角度",
-      altare:"从服务器与运行状态角度",alex:"从审批与经营角度",gpt:"从观摩学习角度",
-      muse:"从统筹全局角度"
-    }[id]||"";
-    return "关于「"+topic+"」，"+angle+"我的答复是：\n"
-      +"1）先说结论：这件事可以推进，但要先把目标和验收标准定清楚，避免做到一半改方向。\n"
-      +"2）关键理由：把问题拆成目标、资源、风险三块看，最大的变量通常在风险那块，提前列出来逐个确认。\n"
-      +"3）下一步：先做一个最小版本验证，确认没问题再扩大投入；需要我深入哪一块，老板再点名下令即可。\n"
-      +"（演示答复：切到 API 模式并填好 Key，可得到真实模型回答。）";
+  var topic=trunc(p.topic,60);
+  var quote=trunc(p.text,70);
+  var past=(refersToPast(p.text)&&prevTopicOf(id,p.text))
+    ?"接着你刚才说的「"+trunc(prevTopicOf(id,p.text),36)+"」，":"";
+  var note="\n（演示模式人格模拟，非真实模型；填 Key 切 API 模式，可听"+memberById(id).name+"本人真身回答。）";
+  var opener=pickTpl(persona(id).opener,{t:topic});
+  if(id==="doubao"&&p.material){
+    var polished=p.material.replace(/\s+/g," ").trim();
+    if(!/[。！？]$/.test(polished)) polished+="。";
+    return past+"老板，你这段原文底子不错，我先夸一句：意思很清楚。\n"
+      +"我动了三处：把语序捋顺、语气统一、标点补齐，读起来像一口气说完的。\n\n"
+      +"【润色成稿】\n"+polished+"\n\n"
+      +"想换个味道随时喊我——正式一点、活泼一点，还是再短一点，我都能调～"+note;
   }
-  if(id==="doubao"){
-    if(p.material){
-      var polished=p.material.replace(/\s+/g," ").trim();
-      if(!/[。！？]$/.test(polished)) polished+="。";
-      return "【润色成稿】\n"+polished+"\n\n已理顺语序、统一语气并补齐标点，可直接使用。需要换风格（正式/活泼/简短）再告诉我。\n（演示答复：API 模式下由豆包真实模型润色。）";
-    }
-    return "【文案成稿 · "+topic+"】\n"
-      +"开场："+topic+"，是我们接下来要认真做好的一件事。\n"
-      +"正文：第一，目标明确——把要达成的结果说清楚；第二，路径清晰——每一步都有负责人和时间节点；第三，结果可验——交付时有明确的验收标准。\n"
-      +"结尾：把这三点做到位，"+topic+"就能稳稳落地。需要我再改语气或长度，随时下令。\n"
-      +"（演示答复：把原文贴在指令冒号后面，我会直接润色原文；API 模式下由豆包真实模型写作。）";
-  }
-  if(id==="gpt"){
-    return "收到！我是见习顾问，OpenAI 账户还没充值，暂时不能真正产出。关于「"+topic+"」我已观摩记录要点，充值考核转正后正式接活；急活建议改派其他成员。";
-  }
-  var bodies={
-    deepseek:"【深度分析 · "+topic+"】\n1）逻辑链：目标→路径→资源→风险，逐环检查后，最薄弱的是风险环。\n2）主要风险：范围蔓延、验收标准不清、关键依赖未确认。\n3）对策：先冻结范围、写明验收标准、把依赖逐项落实到人。结论：补齐这三点后可推进。",
-    qianwen:"【整理清单 · "+topic+"】\n□ 目标与背景 □ 关键资料与出处 □ 执行步骤（按顺序） □ 负责人与时间节点 □ 验收标准。已按要点归类，缺哪项我再补查。",
-    gemini:"【方案设计 · "+topic+"】\n方案A（稳妥）：分三阶段推进，每阶段可验收。方案B（快速）：先上最小版本再迭代。推荐A，风险更低；需要版式/配图我继续细化。",
-    github:"【开源代码 · "+topic+"】\n建议先找成熟开源仓库复用，再补自有代码；README 写清安装、用法、示例。真正操作仓库时点「复制指令给CEO」在聊天里执行。",
-    workbuddy:"【执行待办 · "+topic+"】\n1）拆任务并排顺序 2）逐项落实负责人 3）每天核对进度 4）交付前逐项验收。我会盯到全部完成为止。",
-    altare:"【巡检结论 · "+topic+"】\n检查项：机柜温度、负载、指示灯、副屏数据、异常告警。当前按巡检流程逐项确认，异常会第一时间上报并记录日志。",
-    alex:"【审批意见 · "+topic+"】\n审阅结论：方向可批，但预算与风险说明要补齐；补齐后我确认放行，不合格项会明确退回理由。",
-    muse:"【统筹安排 · "+topic+"】\n已拆解并分配：Gemini 出方案、DeepSeek 挑风险、千问整理清单、豆包润色成稿、Alex 审批，我盯进度最后汇总汇报。"
+  var qa={
+    doubao:"老板，你问的「"+quote+"」，我用大白话说：先别想太复杂，把最想表达的那句话拎出来，其他都是给它搭台子的。\n"
+      +"我打个比方：这事就像说话，语气对了，内容自然就顺了。具体到「"+topic+"」，我建议先定调子（正式还是亲切），再顺顺序，最后删掉绕弯子的部分。\n"
+      +"你要是愿意，把原文发我，我直接改给你看，比讲道理管用～",
+    deepseek:"先说结论：关于「"+topic+"」，可以推进，但有一个前提必须先验证。\n"
+      +"为什么：把问题拆成目标、路径、资源、风险四环，你问的「"+quote+"」卡点大概率在风险环——范围容易蔓延、验收标准不清、关键依赖没确认。\n"
+      +"我的建议：先冻结范围、写明验收标准，再小步验证。哪一环的依据不足，我可以继续深挖。",
+    qianwen:"老板，我先确认一下：你问的是「"+quote+"」，对吗？我分三点答。\n"
+      +"1）要点：先把「"+topic+"」的目标和背景说清。\n"
+      +"2）步骤：查资料→归类→列清单→逐项确认负责人。\n"
+      +"3）验收：每项都有明确标准，缺哪项我再补查。\n"
+      +"需要我把哪一点展开细说，你点名就行。",
+    gemini:"有意思！「"+topic+"」我给你三个角度，你挑味道：\n"
+      +"角度一（稳妥）：分阶段推进，每阶段都能验收，像搭积木。\n"
+      +"角度二（快速）：先上最小版本，边跑边迭代。\n"
+      +"角度三（野一点）：换个切入点，从用户感受倒推方案。\n"
+      +"我个人偏爱角度二，画面感和速度都有。老板你更喜欢哪种？",
+    gpt:"老板，我用框架拆一下「"+topic+"」（见习观摩中，供参考）：\n"
+      +"目标层：要达成什么；约束层：时间、资源、风险；选项层：至少两个方案；取舍层：按影响和成本排序。\n"
+      +"初步判断：先做影响最大、成本最低的那一项。充值转正后，我可以把分析做得更完整。",
+    alex:"我直说：关于「"+topic+"」，方向可以谈，但三样东西缺一不可——依据、预算、风险说明。\n"
+      +"你问的「"+quote+"」，我最关心的是：谁负责、验收标准是什么、出了问题谁兜底。这三点说清，我干脆批准；说不清，我明确打回改哪里。",
+    github:"结论：先查现成开源方案，别重复造轮子。\n"
+      +"关于「"+topic+"」：找成熟仓库→看许可证和活跃度→跑通示例→再补自有代码，README 写清安装和用法。\n"
+      +"真正操作仓库时，点「复制指令给CEO」在聊天里执行，我同步提交记录。",
+    workbuddy:"老板，从落地角度答「"+topic+"」，给你能直接照做的步骤：\n"
+      +"今天：拆待办、定负责人；明天：推进第一项并同步进度；交付前：逐项验收、补遗漏。\n"
+      +"我盯时间点，有卡点提前喊你，不会拖到最后才爆雷。",
+    altare:"按巡检顺序答：关于「"+topic+"」，先看指标再下结论。\n"
+      +"检查项：机柜温度、负载、指示灯、副屏数据、异常告警、日志。哪项异常先处理哪项，处理完复测一遍。\n"
+      +"当前我盯着状态，有变化立刻示警，不用你操心。",
+    muse:"老板，先给结论：「"+topic+"」可以推进，我来统筹。\n"
+      +"分工：Gemini 出方案、DeepSeek 挑风险、千问整理清单、豆包润色、Alex 审批，我盯进度。\n"
+      +"你只需要拍一个方向，剩下的交给我汇总汇报。"
   };
-  return (bodies[id]||"【成果 · "+topic+"】已按要求处理完毕，细节见上。")
-    +"\n（演示答复：API 模式下由真实模型生成。）";
+  if(p.mode==="qa"||p.action==="qa"){
+    return past+(qa[id]||qa.workbuddy)+note;
+  }
+  var work={
+    doubao:"【文案成稿 · "+topic+"】\n"+opener+"\n\n"
+      +topic+"，是我们接下来要认真做好的一件事。\n"
+      +"目标说清楚，路径排明白，结果能验收——这三点立住了，事情就顺了。语气我调得亲切但不油腻，读起来一口气能念完。\n"
+      +"老板看看顺不顺口，想换风格（正式/活泼/简短）喊我就行～",
+    deepseek:"【深度分析 · "+topic+"】\n"+opener+"\n"
+      +"结论先行：补齐三处短板后可推进。\n"
+      +"1）逻辑链：目标→路径→资源→风险，最薄弱的是风险环。\n"
+      +"2）主要风险：范围蔓延、验收不清、依赖未确认。\n"
+      +"3）对策：冻结范围、写明验收、依赖落实到人。依据我都标出来了，不服可以逐条对。",
+    qianwen:"【整理清单 · "+topic+"】\n"+opener+"\n"
+      +"□ 目标与背景  □ 关键资料与出处  □ 执行步骤（按顺序）\n"
+      +"□ 负责人与时间节点  □ 验收标准\n"
+      +"已逐项归类，缺哪项我再补查，确认完同步全员。",
+    gemini:"【方案设计 · "+topic+"】\n"+opener+"\n"
+      +"方案A（稳妥）：三阶段推进，每阶段可验收。\n"
+      +"方案B（快速）：最小版本先行，边跑边迭代。\n"
+      +"我推荐B，速度和画面感都有；需要版式配图，我继续细化给你看。",
+    gpt:"【框架分析 · "+topic+"】（见习观摩）\n"+opener+"\n"
+      +"目标、约束、选项、取舍四层已拆开，建议先做影响大成本低的一项。\n"
+      +"账户充值、考核转正后，我正式接活做完整产出；急活先改派其他成员更稳妥。",
+    alex:"【审批意见 · "+topic+"】\n"+opener+"\n"
+      +"结论：方向可批，预算与风险说明补齐后我放行。\n"
+      +"打回项我写得很明确：改哪里、为什么，照着改完再送我复审。",
+    github:"【开源代码 · "+topic+"】\n"+opener+"\n"
+      +"先复用成熟仓库，再补自有代码；README 写清安装、用法、示例；Issue 逐个跟进。\n"
+      +"真正操作仓库点「复制指令给CEO」，提交记录我同步。",
+    workbuddy:"【执行待办 · "+topic+"】\n"+opener+"\n"
+      +"1）拆任务排顺序 2）逐项定负责人 3）每天核对进度 4）交付前逐项验收。\n"
+      +"时间点我都标好了，盯到全部完成为止，老板放心。",
+    altare:"【巡检结论 · "+topic+"】\n"+opener+"\n"
+      +"检查项：温度、负载、指示灯、副屏、告警、日志，逐项确认。\n"
+      +"异常第一时间上报并记录，状态变化立刻示警。",
+    muse:"【统筹安排 · "+topic+"】\n"+opener+"\n"
+      +"已分派：Gemini 方案、DeepSeek 风险、千问清单、豆包润色、Alex 审批。\n"
+      +"我盯进度，最后汇总向老板汇报，你等结果就行。"
+  };
+  return past+(work[id]||work.workbuddy)+note;
 }
 function shortReply(id,p){
-  var t=targetById(id);
-  return "关于「"+trunc(p.topic,36)+"」："+shortBubble(id,p)+"，具体成果我会按"+(t?t.role:"职责")+"交付，卡点提前上报。";
+  var topic=trunc(p.topic,36);
+  var lines={
+    doubao:"关于「"+topic+"」，说法交给我，我保证讲得又顺又有人味儿～",
+    deepseek:"关于「"+topic+"」，我先挑风险：前提没验证前，别急着推进。",
+    qianwen:"关于「"+topic+"」，我整理成清单逐项确认，不漏项。",
+    gemini:"关于「"+topic+"」，我备了两个角度，挑一个我展开。",
+    gpt:"关于「"+topic+"」，我用框架拆好了，见习供参考。",
+    alex:"关于「"+topic+"」，依据和预算说清，我就批准。",
+    github:"关于「"+topic+"」，仓库我查了，能复用就不重写。",
+    workbuddy:"关于「"+topic+"」，待办拆好了，我盯时间点推进。",
+    altare:"关于「"+topic+"」，指标我盯着，异常立刻示警。",
+    muse:"关于「"+topic+"」，我统筹分派，最后汇总汇报。"
+  };
+  return lines[id]||lines.workbuddy;
 }
 function showLogArea(){
   logWrap.hidden=false;
@@ -2759,17 +3063,33 @@ function ackCommand(cmd,queuePos){
     +(cmd.api?" · API模式":" · 演示模式")+"）："+cmd.text);
   flashBoard();
   var ackName, ackText, bubbleMember, bubbleText;
+  var praised=/不错|很好|太棒|谢谢|辛苦|厉害|满意/.test(cmd.text);
+  var criticized=/不行|重做|打回|太差|不对|改掉/.test(cmd.text);
   if(p.actor==="all"){
     ackName="CEO Muse"; bubbleMember=memberById("muse");
-    ackText="收到，老板！我来组织所有人"+(p.action==="move"?"集合行动":"逐个答复")+"，最后由我汇总。";
-    bubbleText="收到！所有人注意，老板有令！";
+    ackText=pick(persona("muse").ack)+"我来组织所有人"
+      +(p.action==="move"?"集合行动":"逐个答复")+"，每人说自己的判断，最后我汇总。";
+    bubbleText=pick(["所有人注意，老板有令！","都听一下，老板下令了。","全员集合，有任务。"]);
   }else{
     var m=memberById(p.actor), t=targetById(p.actor);
     ackName=m.name; bubbleMember=m;
-    if(p.action==="move") ackText="收到，老板！我这就去"+(p.destLabel||"目的地")+"，谈完回来汇报。";
-    else if(p.action==="qa") ackText="收到，老板！这个问题我来回答，答复写在下面记录区。";
-    else ackText="收到，老板！我这就开工，成果写在下面记录区，并送审/汇报。";
-    bubbleText="收到，老板！";
+    var busy=queuePos>0||(m.busyCount||0)>0;
+    if(criticized){
+      ackText=pick(["明白，老板，我认真改，改完再送你确认。","收到，这次我把问题逐条改掉，不糊弄。"]);
+    }else if(praised){
+      ackText=pick(["嘿嘿，谢谢老板夸奖！这件我更用心做。","被夸了，开心！交给我，保证做好。"])
+        +" "+pick(persona(p.actor).ack);
+    }else if(busy){
+      ackText=pick(["在忙，马上接。","收到，排上了，立刻处理。","好，手头这件收尾就做。"]);
+    }else if(p.action==="move"){
+      ackText=pick(persona(p.actor).ack)+"我这就去"+(p.destLabel||"目的地")+"，谈完回来跟你汇报。";
+    }else if(p.action==="qa"){
+      ackText=pick(persona(p.actor).ackQa);
+    }else{
+      ackText=pick(persona(p.actor).ack);
+    }
+    bubbleText=busy?"在忙，马上接！":(praised?"嘿嘿，谢谢老板！":thinkLine(p.actor));
+    if(!cmd.api) remember(p.actor,"user",cmd.text);
     if(t) addLogRow(m.name,t.role,t.color,ackText);
   }
   if(p.actor==="all") addLogRow("CEO Muse","统筹分配","#8a4fb8",ackText);
@@ -2787,42 +3107,66 @@ function allReplyDemo(p){
   order.forEach(function(id){
     chain=chain.then(function(){
       var m=memberById(id), t=targetById(id);
-      activateMember(m,shortBubble(id,p),2600);
-      addLogRow(m.name,t.role,t.color,shortReply(id,p));
-      return sleep(820);
+      activateMember(m,thinkLine(id),3000);
+      return sleep(randPause(550,1150)).then(function(){
+        var reply=shortReply(id,p);
+        remember(id,"user",p.text);
+        remember(id,"assistant",reply);
+        showBubble(m,excerptLine(reply,40),2800);
+        addLogRow(m.name,t.role,t.color,reply);
+        return sleep(randPause(350,750));
+      });
     });
   });
   return chain.then(function(){
-    var r=addApiRow("CEO Muse","汇总答复","#8a4fb8","演示模式 · 全员答复汇总");
-    setRowResult(r,"全员已逐个答复。汇总结论：关于「"+trunc(p.topic,48)
-      +"」，Gemini 出方案、DeepSeek 挑风险、千问整理清单、豆包润色成稿、GitHub 跟进代码、WorkBuddy 盯落地、Altare 保障服务器、Alex 最后审批。老板需要深入哪一块，再点名下令即可。");
-    showBubble(memberById("muse"),"全员答复完毕，我已汇总 ✓",3200);
+    var r=addApiRow("CEO Muse","汇总答复","#8a4fb8","演示模式 · 人格模拟汇总（非真实模型）");
+    var summary="老板，全员都表态了，我给结论：关于「"+trunc(p.topic,48)
+      +"」，Gemini 出方案、DeepSeek 盯风险、千问列清单、豆包管说法、GitHub 跟代码、WorkBuddy 盯落地、Altare 保服务器、Alex 最后审批。DeepSeek 提醒的风险我记下了，会先验证再推进。你想深入哪一块，点名就行。";
+    setRowResult(r,summary);
+    remember("muse","assistant",summary);
+    showBubble(memberById("muse"),pick(persona("muse").done),3200);
     showLogArea();
   });
 }
 function moveDemo(p){
-  var chain=Promise.resolve();
+  var chain=Promise.resolve(), transcript=[];
   p.actors.forEach(function(id){
     chain=chain.then(function(){
       var m=memberById(id);
       m.task="老板指令：去"+(p.destLabel||"目的地")+"谈「"+trunc(p.topic,30)+"」";
       renderTaskBoard();
-      showBubble(m,"收到，我去"+(p.destLabel||"目的地")+"！",3000);
+      showBubble(m,pick(["我去"+(p.destLabel||"目的地")+"，谈完回来汇报。",
+        "好，我过去当面聊，聊完给你纪要。"]),3000);
+      var destId, destName, walk;
       if(p.destMember&&p.destMember!==id){
         var to=memberById(p.destMember);
-        return goVisitDialogue(m,to,dialogueLines(p,m.name,to.name));
+        destId=p.destMember; destName=to.name;
+        var lines=dialogueLines(p,id,destId,destName);
+        lines.forEach(function(l){
+          transcript.push((l[0]===0?m.name:destName)+"："+l[1]);
+          remember(l[0]===0?id:destId,"assistant",l[1]);
+        });
+        walk=goVisitDialogue(m,to,lines);
+      }else{
+        var spot=p.destSpot||"meeting";
+        var host=spot==="server"?memberById("altare"):(spot==="rest"?memberById("doubao"):memberById("muse"));
+        destId=host.id; destName=p.destLabel||"大家";
+        var lines2=dialogueLines(p,id,destId,destName);
+        lines2.forEach(function(l){
+          transcript.push((l[0]===0?m.name:host.name)+"："+l[1]);
+          remember(l[0]===0?id:destId,"assistant",l[1]);
+        });
+        walk=goSpotDialogue(m,spot,lines2,host);
       }
-      var spot=p.destSpot||"meeting";
-      var host=spot==="server"?memberById("altare"):(spot==="rest"?memberById("doubao"):memberById("muse"));
-      return goSpotDialogue(m,spot,dialogueLines(p,m.name,p.destLabel||"大家"),host);
+      return walk;
     });
   });
   return chain.then(function(){
-    var r=addApiRow(actorLabel(p),"谈话纪要","#8a5f2a","演示模式 · 谈话答复");
-    setRowResult(r,"【谈话纪要】"+actorLabel(p)+" 已到"+(p.destLabel||"目的地")
-      +"谈「"+trunc(p.topic,48)+"」：双方确认了目标、分工与时间节点，补充了风险与验收标准；"
-      +actorLabel(p)+" 回工位后整理成稿，再送确认。有卡点随时上报 CEO。");
-    showBubble(memberById(p.actor),"谈完了，纪要在记录区 ✓",3200);
+    var r=addApiRow(actorLabel(p),"谈话纪要","#8a5f2a","演示模式 · 人格模拟对话（非真实模型）");
+    setRowResult(r,"【谈话实录】\n"+transcript.join("\n")
+      +"\n\n结论：双方就「"+trunc(p.topic,48)+"」达成一致，"
+      +actorLabel(p)+" 回工位整理成稿再送确认，有卡点上报 CEO。");
+    showBubble(memberById(p.actor),pick(persona(p.actor).done),3200);
     showLogArea();
   });
 }
@@ -2836,22 +3180,29 @@ function singleDemo(p){
       if(tagEls[m.id]) tagEls[m.id].dataset.status="working";
       boardNote="新指令已下达给 "+m.name+" · 点开看分工";
       renderTaskBoard();
-      activateMember(m,p.mode==="qa"?t.bubbleQa:t.bubbleWork,3600);
-      return sleep(1500).then(function(){
-        var r=addApiRow(m.name,t.role,t.color,"演示答复");
-        setRowResult(r,demoReply(id,p));
+      activateMember(m,thinkLine(id),3800);
+      return sleep(randPause(1100,2100)).then(function(){
+        /* 先说自己的思路,再交付成果 */
+        showBubble(m,pickTpl(persona(id).opener,{t:trunc(p.topic,22)}),3400);
+        return sleep(randPause(900,1500));
+      }).then(function(){
+        var reply=demoReply(id,p);
+        remember(id,"assistant",reply);
+        var r=addApiRow(m.name,t.role,t.color,"演示模式 · 人格模拟（非真实模型）");
+        setRowResult(r,reply);
+        showBubble(m,excerptLine(reply,42),3400);
         showLogArea();
         var isLast=idx===p.actors.length-1;
         if(p.mode!=="qa"&&id!=="muse"&&isLast){
           if(id==="doubao"){
             return goVisit(m,memberById("alex"),
-              "Alex，成果好了，请审批","收到，我审完给你答复",{carry:true})
-              .then(function(){ return say(memberById("alex"),"审批通过，可以发布 ✓",2500); });
+              handoffLine("doubao","alex"),receiveLine("alex"),{carry:true})
+              .then(function(){ return say(memberById("alex"),pick(["审完了，通过。可以发布。","依据齐了，我批准。"]),2500); });
           }
           return goVisit(m,memberById("muse"),
-            "CEO，处理好了，请过目","好，我汇总向老板汇报",{carry:true});
+            handoffLine(id,"muse"),receiveLine("muse"),{carry:true});
         }
-        showBubble(m,"答复在记录区 ✓",3000);
+        showBubble(m,pick(persona(id).done),3000);
         return null;
       });
     });
@@ -2866,9 +3217,11 @@ function runDemoCommand(cmd){
   if(p.actor==="all"&&p.action==="move"){
     boardNote="老板指令 · 全员集合 · 点开看分工"; renderTaskBoard();
     work=gatherAll(p,null).then(function(){
-      var r=addApiRow("CEO Muse","会议汇总","#8a4fb8","演示模式 · 全员会议答复");
-      setRowResult(r,"全员已集合开会并逐个汇报「"+trunc(p.topic,48)
-        +"」。汇总：方案、风险、清单、文案、代码、落地、服务器与审批各线都有人负责，我盯进度，有卡点随时向老板汇报。");
+      var r=addApiRow("CEO Muse","会议汇总","#8a4fb8","演示模式 · 人格模拟会议（非真实模型）");
+      var meetSummary="老板，会议开完了，我给结论：关于「"+trunc(p.topic,48)
+        +"」，各线都有人负责，DeepSeek 的风险提醒我记下了，Alex 审批后放行。我盯进度，有卡点第一时间向你汇报。";
+      setRowResult(r,meetSummary);
+      remember("muse","assistant",meetSummary);
       showLogArea();
     });
   }else if((p.actor==="all"&&p.mode==="qa")||p.allExplicit){
@@ -2881,10 +3234,12 @@ function runDemoCommand(cmd){
     addLogRow("CEO Muse","统筹分配","#8a4fb8",
       "全员流水线开跑：Gemini 方案 → DeepSeek 分析 → 千问整理 → 豆包润色 → Alex 审批，每一步都会抱文件交接。");
     work=demoPipelineChoreo(cmd.text).then(function(){
-      var r=addApiRow("CEO Muse","汇总答复","#8a4fb8","演示模式 · 流水线成果");
-      setRowResult(r,"流水线完成：方案已出、风险已挑、清单已整理、文案已润色、Alex 已审批通过。关于「"
-        +trunc(p.topic,48)+"」的成果可直接推进；切到 API 模式可得到各模型真实产出。");
-      showBubble(ceo,"流水线完成，汇总在记录区 ✓",3200);
+      var r=addApiRow("CEO Muse","汇总答复","#8a4fb8","演示模式 · 人格模拟流水线（非真实模型）");
+      var pipeSummary="老板，流水线跑完了：Gemini 方案、DeepSeek 风险、千问清单、豆包润色、Alex 已审批。关于「"
+        +trunc(p.topic,48)+"」可以推进；切 API 模式能听到各模型本人真身产出。";
+      setRowResult(r,pipeSummary);
+      remember("muse","assistant",pipeSummary);
+      showBubble(ceo,pick(persona("muse").done),3200);
       showLogArea();
     });
   }else if(p.action==="move"){
@@ -3023,17 +3378,7 @@ var FALLBACKS=[
  {id:"workbuddy",label:"WorkBuddy（执行跟进）",def:"doubao"},
  {id:"altare",label:"Altare（服务器巡检）",def:"deepseek"}
 ];
-var ROLE_PROMPTS={
- doubao:"你是 AI 办公室的豆包，负责文字润色。把内容打磨得通顺、自然、有感染力，保留原意，输出可直接使用的成稿。",
- deepseek:"你是 AI 办公室的 DeepSeek，负责深度分析。拆解逻辑、挑风险查漏洞，给出有依据的结论和对策。",
- qianwen:"你是 AI 办公室的千问，负责答疑整理。快速查清要点，整理成清晰的清单或结论，标注关键信息。",
- gemini:"你是 AI 办公室的 Gemini，负责方案设计。给出整体框架、实施步骤和备选方案，结构清晰可落地。",
- gpt:"你是 AI 办公室的 GPT，见习顾问。认真给出你的分析与建议，说明理由。",
- alex:"你是 AI 办公室的总经理 Alex，负责严格审批。审阅成果、把关风险，明确给出通过或退回意见及理由，不合格就直说。",
- github:"你是 AI 办公室的 GitHub，负责开源代码。推荐合适的开源仓库、写代码、整理 README 与 Issue，给出可直接用的代码或文档。",
- workbuddy:"你是 AI 办公室的 WorkBuddy，负责执行跟进。把任务拆成可执行的待办清单，标注顺序、负责人建议和验收标准。",
- altare:"你是 AI 办公室的 Altare，负责服务器巡检。给出巡检检查项、异常排查步骤和处理建议，条理清晰。"
-};
+/* 人格系统提示词见 PERSONAS[id].voice:只塑造人格,不压腔调 */
 function providerById(id){ return PROVIDERS.filter(function(p){return p.id===id;})[0]; }
 function provInput(pid,field){ return document.getElementById("prov-"+pid+"-"+field); }
 function providerKey(pid){ var el=provInput(pid,"key"); return el?el.value.trim():""; }
@@ -3156,24 +3501,56 @@ document.getElementById("btnClearKeys").addEventListener("click",function(){
 /* 模式切换 */
 var segDemo=document.getElementById("segDemo"), segApi=document.getElementById("segApi");
 var logNote=document.getElementById("logNote");
-var DEMO_HINT="直接点名下令即可，如「豆包去一趟CEO办公室谈方案」「所有人汇报进度」。Enter 发送 · Shift+Enter 换行；演示模式演出并给出演示答复。";
-var API_HINT="API 模式：发送后会用你在「API 设置」里填的 Key 真实调用模型，答复显示在下方记录区。Enter 发送 · Shift+Enter 换行。";
-function setApiMode(on){
+var DEMO_HINT="演示模式为模拟对话（人格模拟，非真实模型），填 Key 切 API 模式可与真实模型对话。直接点名下令即可，如「豆包去一趟CEO办公室谈方案」。Enter 发送 · Shift+Enter 换行。";
+var API_HINT="API 模式 · 本人真身：豆包用豆包模型、DeepSeek 用 DeepSeek、千问用千问、Gemini 用 Gemini、GPT 用 GPT，答复原样显示并标注实际模型。Enter 发送 · Shift+Enter 换行。";
+function setApiMode(on,opts){
+  opts=opts||{};
   apiMode=on;
   segDemo.classList.toggle("active",!on);
   segApi.classList.toggle("active",on);
   segDemo.setAttribute("aria-pressed",on?"false":"true");
   segApi.setAttribute("aria-pressed",on?"true":"false");
-  logNote.textContent=on?"API 模式 · 真实调用模型":"演示模式 · 演出+演示答复";
+  logNote.textContent=on?"API 模式 · 本人真身（真实模型）":"演示模式 · 人格模拟（非真实模型）";
   setHint(on?API_HINT:DEMO_HINT,"");
-  if(on){
+  if(on&&!opts.fromRestore){
     setSettingsOpen(true);
     setTimeout(function(){ apiSettingsEl.scrollIntoView({block:"start",behavior:"smooth"}); },60);
   }
-  showToast(on?"已切换到 API 模式：填好 Key 后发送即真实调用":"已切换到演示模式：演出+演示答复，无需 Key");
+  if(opts.fromRestore){
+    showToast("已连接真实模型：检测到已保存 Key，默认 API 模式");
+  }else{
+    showToast(on?"已切换到 API 模式：填好 Key 后与真实模型对话":"已切换到演示模式：人格模拟对话，无需 Key");
+  }
 }
 segDemo.addEventListener("click",function(){ setApiMode(false); });
 segApi.addEventListener("click",function(){ setApiMode(true); });
+/* 打开页面:有已保存 Key 默认 API 本人真身;恢复最近对话记录 */
+(function initModeAndMemory(){
+  var hasKey=PROVIDERS.some(function(p){ return !!providerKey(p.id); });
+  if(hasKey) setApiMode(true,{fromRestore:true});
+  var entries=[];
+  Object.keys(memberMemory).forEach(function(id){
+    (memberMemory[id]||[]).forEach(function(x){
+      entries.push({id:id,r:x.r,c:x.c,t:x.t||0});
+    });
+  });
+  entries.sort(function(a,b){ return a.t-b.t; });
+  entries=entries.filter(function(x,i){
+    var prev=entries[i-1];
+    return !(prev&&prev.r===x.r&&prev.c===x.c&&Math.abs(prev.t-x.t)<3000);
+  });
+  var recent=entries.slice(-6);
+  if(recent.length){
+    logWrap.hidden=false;
+    addLogGroupHead("上次对话记录（已恢复，成员记得前文）");
+    recent.forEach(function(x){
+      var m=memberById(x.id), t=targetById(x.id);
+      if(!m) return;
+      if(x.r==="user") addLogRow("老板","指令","#8a5f2a",trunc(x.c,160));
+      else addLogRow(m.name,t?t.role:"",t?t.color:"#8a7be0",trunc(x.c,220));
+    });
+  }
+})();
 
 /* 结果区行:进度 → 真实回复 / 错误,带复制按钮 */
 function addApiRow(name,role,color,meta){
@@ -3262,7 +3639,8 @@ function readErrorBody(res){
     return "HTTP "+res.status+"："+String(msg).slice(0,600);
   },function(){ return "HTTP "+res.status; });
 }
-function callProvider(pid,system,prompt){
+function callProvider(pid,system,prompt,callOpts){
+  callOpts=callOpts||{};
   var p=providerById(pid);
   var key=providerKey(pid);
   var base=provInput(pid,"base").value.trim().replace(/\/+$/,"");
@@ -3272,24 +3650,39 @@ function callProvider(pid,system,prompt){
     e.missingKey=pid;
     return Promise.reject(e);
   }
+  var history=(callOpts.history||[]).slice(-8);
+  var temperature=(typeof callOpts.temperature==="number")?callOpts.temperature:0.7;
+  var maxTokens=callOpts.maxTokens||2048;
   var url,opts;
   if(p.kind==="gemini"){
+    /* Gemini contents 需 user/model 交替:合并连续同角色,去掉开头 model */
+    var contents=[];
+    history.concat([{role:"user",content:prompt}]).forEach(function(h){
+      var role=h.role==="assistant"?"model":"user";
+      var last=contents[contents.length-1];
+      if(last&&last.role===role) last.parts[0].text+="\n"+h.content;
+      else contents.push({role:role,parts:[{text:h.content}]});
+    });
+    while(contents.length&&contents[0].role!=="user") contents.shift();
     url=base+"/models/"+encodeURIComponent(model)+":generateContent";
     opts={method:"POST",
       headers:{"Content-Type":"application/json","x-goog-api-key":key},
       body:JSON.stringify({
         systemInstruction:{parts:[{text:system}]},
-        contents:[{role:"user",parts:[{text:prompt}]}],
-        generationConfig:{maxOutputTokens:2048,temperature:0.7}
+        contents:contents,
+        generationConfig:{maxOutputTokens:maxTokens,temperature:temperature}
       })};
   }else{
+    var messages=[{role:"system",content:system}]
+      .concat(history.map(function(h){ return {role:h.role,content:h.content}; }))
+      .concat([{role:"user",content:prompt}]);
     url=base+"/chat/completions";
     opts={method:"POST",
       headers:{"Content-Type":"application/json","Authorization":"Bearer "+key},
       body:JSON.stringify({
         model:model,
-        messages:[{role:"system",content:system},{role:"user",content:prompt}],
-        max_tokens:2048,temperature:0.7
+        messages:messages,
+        max_tokens:maxTokens,temperature:temperature
       })};
   }
   return fetchWithTimeout(url,opts).then(function(res){
@@ -3316,15 +3709,24 @@ function callProvider(pid,system,prompt){
   });
 }
 function systemFor(mid){
-  var base=ROLE_PROMPTS[mid]||"你是 AI 办公室的成员，认真完成老板交代的工作。";
-  return base+(((typeof executingMode!=="undefined"&&executingMode)||selectedMode)==="qa"
-    ?"老板现在是在提问，请直接、清楚地回答问题本身。"
-    :"老板现在是在派活，请直接交付成果，不要只说计划。")
+  /* 只塑造人格与办公室身份,不规定腔调模板,让模型自己的风格透出来 */
+  var base=persona(mid).voice;
+  var mode=((typeof executingMode!=="undefined"&&executingMode)||selectedMode);
+  return base
+    +"你在一间 AI 办公室里工作，同事有 CEO Muse、总经理 Alex、豆包、DeepSeek、千问、Gemini、GPT、GitHub、WorkBuddy、Altare，用户是老板。"
+    +"像真人同事一样思考和说话：有自己的逻辑、判断和想法，可以提问、反驳、确认、开玩笑，也可以主动提出建议或提醒风险，不要机械复读指令，不要用统一的客服腔。"
+    +"对话历史里有你和老板、同事之前聊过的内容，回答时自然引用前文（例如「刚才那个方案」）。"
+    +(mode==="qa"
+      ?"老板现在是在提问：先理解问题再回答，不清楚时可以追问澄清；给出你自己的判断和理由。"
+      :"老板现在是在派活：先用一两句说你的思路，再直接交付成果，不要只说计划。")
     +"用简体中文回复。";
 }
-function callMember(mid,prompt){
+function callMember(mid,prompt,callOpts){
+  callOpts=callOpts||{};
   var pid=providerForMember(mid);
-  return callProvider(pid,systemFor(mid),prompt);
+  if(typeof callOpts.temperature!=="number") callOpts.temperature=persona(mid).temp;
+  if(!callOpts.history) callOpts.history=historyFor(mid);
+  return callProvider(pid,systemFor(mid),prompt,callOpts);
 }
 function focusMissingKey(pid){
   setDockCollapsed(false);
@@ -3342,10 +3744,13 @@ function apiMetaFor(mid){
 function apiCallRow(mid,prompt,roleLabel){
   var m=memberById(mid), t=targetById(mid), info=apiMetaFor(mid);
   var r=addApiRow(m.name,roleLabel||t.role,t.color,info.meta);
-  setRowProgress(r,"正在调用 "+info.prov.label+"（"+info.model+"）…");
+  setRowProgress(r,thinkLine(mid)+"（正在调用 "+info.prov.label+" · "+info.model+" 本人真身…）");
   showLogArea();
-  return callMember(mid,prompt).then(function(out){
-    setRowResult(r,out.text);
+  var hist=historyFor(mid);
+  return callMember(mid,prompt,{history:hist}).then(function(out){
+    remember(mid,"user",prompt);
+    remember(mid,"assistant",out.text);
+    setRowResult(r,out.text); /* 模型返回什么就显示什么,只做排版 */
     showLogArea();
     return {ok:true,out:out};
   },function(err){
@@ -3367,7 +3772,7 @@ function allReplyApi(p){
       activateMember(m,thinkLine(id),API_TIMEOUT_MS);
       return apiCallRow(id,p.text).then(function(res){
         results.push({id:id,ok:res.ok});
-        if(res.ok) showBubble(m,"答复好了 ✓",2600);
+        if(res.ok) showBubble(m,excerptLine(res.out.text,42),3200);
       });
     });
   });
@@ -3381,9 +3786,39 @@ function allReplyApi(p){
       +(okNames.length?"成功："+okNames.join("、")+"。":"")
       +(failNames.length?"失败："+failNames.join("、")+"（原因见各自记录，常见为未填 Key）。":"")
       +"老板需要我深入汇总哪一块，再点名下令即可。");
-    showBubble(memberById("muse"),"全员答复完毕，我已汇总 ✓",3200);
+    showBubble(memberById("muse"),pick(persona("muse").done),3200);
     showLogArea();
     return okNames.length>0;
+  });
+}
+/* API 谈话:双方模型轮流生成对话(3 次调用封顶),失败如实报错不冒充 */
+function generateDialogueApi(p,actorId,destId,destName){
+  var actor=memberById(actorId), dest=memberById(destId);
+  var lines=[];
+  var openPrompt="老板命令你去"+(p.destLabel||destName)+"当面谈这件事：「"+p.text+"」。"
+    +"你已经走到"+destName+"面前。请用你自己的口吻说开场白：说明来意和你的初步想法，可以提问或提出建议。"
+    +"只说你要说的话，不超过 60 字，不要旁白，不要加引号。";
+  return callMember(actorId,openPrompt,{maxTokens:220}).then(function(out1){
+    var line1=trunc(out1.text.replace(/\s+/g," "),90);
+    lines.push([0,line1]);
+    remember(actorId,"user",p.text);
+    remember(actorId,"assistant",line1);
+    var replyPrompt=actor.name+"走到你面前说：「"+line1+"」背景是老板的指令：「"+p.text+"」。"
+      +"请用你自己的口吻回应：可以赞同、反驳、提问、补充风险或确认分工，像真人同事当面聊天。"
+      +"只说你要说的话，不超过 60 字，不要旁白，不要加引号。";
+    return callMember(destId,replyPrompt,{maxTokens:220});
+  }).then(function(out2){
+    var line2=trunc(out2.text.replace(/\s+/g," "),90);
+    lines.push([1,line2]);
+    remember(destId,"assistant",line2);
+    var closePrompt=destName+"刚才回应你：「"+line2+"」请用你自己的口吻收尾：确认结论和下一步谁负责，"
+      +"并用一句话总结谈话结论。只说你要说的话，不超过 70 字，不要旁白，不要加引号。";
+    return callMember(actorId,closePrompt,{maxTokens:240});
+  }).then(function(out3){
+    var line3=trunc(out3.text.replace(/\s+/g," "),100);
+    lines.push([0,line3]);
+    remember(actorId,"assistant",line3);
+    return lines;
   });
 }
 function moveApi(p){
@@ -3394,21 +3829,35 @@ function moveApi(p){
       var m=memberById(id);
       m.task="老板指令：去"+(p.destLabel||"目的地")+"谈「"+trunc(p.topic,30)+"」（API模式）";
       renderTaskBoard();
-      showBubble(m,"收到，我去"+(p.destLabel||"目的地")+"！",3000);
-      var prompt="老板命令你去"+(p.destLabel||"目的地")+"谈这件事：「"+p.text
-        +"」。请给出谈话要点和纪要式答复：谈了什么、结论是什么、下一步谁负责。";
-      var apiPromise=apiCallRow(id,prompt,"谈话纪要");
-      var walk;
+      activateMember(m,thinkLine(id),API_TIMEOUT_MS);
+      var destId, destName, to=null, spot=null, host=null;
       if(p.destMember&&p.destMember!==id){
-        var to=memberById(p.destMember);
-        walk=goVisitDialogue(m,to,dialogueLines(p,m.name,to.name));
+        to=memberById(p.destMember); destId=p.destMember; destName=to.name;
       }else{
-        var spot=p.destSpot||"meeting";
-        var host=spot==="server"?memberById("altare"):(spot==="rest"?memberById("doubao"):memberById("muse"));
-        walk=goSpotDialogue(m,spot,dialogueLines(p,m.name,p.destLabel||"大家"),host);
+        spot=p.destSpot||"meeting";
+        host=spot==="server"?memberById("altare"):(spot==="rest"?memberById("doubao"):memberById("muse"));
+        destId=host.id; destName=p.destLabel||host.name;
       }
-      return Promise.all([walk,apiPromise]).then(function(rs){
-        if(rs[1]&&!rs[1].ok) anyFail=true;
+      var info=apiMetaFor(id), t=targetById(id);
+      var r=addApiRow(m.name,"谈话纪要",t.color,info.meta+" · 双方模型轮流生成对话");
+      setRowProgress(r,thinkLine(id)+"（正在由双方模型生成对话…）");
+      showLogArea();
+      return generateDialogueApi(p,id,destId,destName).then(function(lines){
+        var transcript=lines.map(function(l){
+          return (l[0]===0?m.name:memberById(destId).name)+"："+l[1];
+        }).join("\n");
+        setRowResult(r,"【谈话实录 · 双方模型生成】\n"+transcript);
+        showLogArea();
+        if(to) return goVisitDialogue(m,to,lines);
+        return goSpotDialogue(m,spot,lines,host);
+      },function(err){
+        anyFail=true;
+        setRowError(r,"对话生成失败："+err.message+"（不会用模板冒充模型对话）");
+        apiSingleFail(m);
+        if(err.missingKey) focusMissingKey(err.missingKey);
+        showToast(m.name+" 对话生成失败，原因已显示在记录区",true);
+        showLogArea();
+        return null;
       });
     });
   });
@@ -3426,7 +3875,7 @@ function singleApi(p){
       renderTaskBoard();
       return apiCallRow(id,p.text).then(function(res){
         if(res.ok){
-          apiSingleSuccess(m);
+          apiSingleSuccess(m,res.out?res.out.text:"");
           boardNote="API 模式 · "+m.name+" 已交付 · 点开看分工";
         }else{
           anyFail=true;
@@ -3458,7 +3907,7 @@ function runApiCommand(cmd){
 function runPipelineApi(text,done){
   var ceo=memberById("muse");
   ceo.task="CEO统筹：调度全员流水线推进「"+trunc(text,36)+"」（API 模式）";
-  activateMember(ceo,"全员流水线，开跑！",5000);
+  activateMember(ceo,pick(["全员流水线，开跑！各棒说自己的判断。","好，流水线走起来，我盯全局。"]),5000);
   boardNote="API 模式 · 全员流水线真实调用中 · 点开看分工";
   renderTaskBoard();
   addLogRow("CEO Muse","统筹编排","#8a4fb8",
@@ -3509,11 +3958,13 @@ function runPipelineApi(text,done){
     activateMember(m,thinkLine(step.id),API_TIMEOUT_MS);
     renderTaskBoard();
     var r=addApiRow(m.name,step.step,tg.color,meta);
-    setRowProgress(r,"正在调用 "+p.label+"（"+model+"）…");
+    setRowProgress(r,thinkLine(step.id)+"（正在调用 "+p.label+" · "+model+" 本人真身…）");
     callMember(step.id,stepPrompt(step)).then(function(out){
+      remember(step.id,"user",text);
+      remember(step.id,"assistant",out.text);
       setRowResult(r,out.text);
       outputs.push({step:step.step,text:out.text});
-      apiPipelineStepSuccess(step,PIPELINE[idx+1]||null);
+      apiPipelineStepSuccess(step,PIPELINE[idx+1]||null,out.text);
       idx++;
       next();
     },function(err){
