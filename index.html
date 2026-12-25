@@ -243,6 +243,46 @@
   #taskBoard.flash{animation:boardFlash 1s ease}
   @keyframes boardFlash{0%{box-shadow:0 0 0 0 rgba(240,161,60,.8)}100%{box-shadow:0 0 0 16px rgba(240,161,60,0)}}
   @media (prefers-reduced-motion:reduce){.bubble,.bob.fast,#taskBoard.flash{animation:none}}
+  /* 对话气泡:可换行,带名字颜色区分 */
+  .bubble{white-space:normal;width:max-content;max-width:178px;text-align:left;z-index:14}
+  .bubble .bname{font-weight:800;margin-right:4px}
+  /* 走动步态:藏起椅背、迈腿摆臂、抱文件、影子呼吸 */
+  [data-member] .filePart{display:none}
+  [data-member].carrying .filePart{display:block}
+  [data-member].walking .seatPart{display:none}
+  [data-member]:not(.walking) .walkPart{display:none}
+  [data-member].walking .bob{animation-duration:.36s}
+  .legL,.legR,.armL,.armR{transform-box:fill-box;transform-origin:50% 0%}
+  [data-member].walking .legL{animation:legSwing .36s ease-in-out infinite alternate}
+  [data-member].walking .legR{animation:legSwing .36s ease-in-out infinite alternate-reverse}
+  [data-member].walking .armL{animation:armSwing .36s ease-in-out infinite alternate-reverse}
+  [data-member].walking .armR{animation:armSwing .36s ease-in-out infinite alternate}
+  [data-member].carrying .armR{animation:none}
+  @keyframes legSwing{from{transform:rotate(17deg)}to{transform:rotate(-17deg)}}
+  @keyframes armSwing{from{transform:rotate(13deg)}to{transform:rotate(-13deg)}}
+  .shadowEll{transform-box:fill-box;transform-origin:50% 50%}
+  [data-member].walking .shadowEll{animation:shadowPulse .36s ease-in-out infinite alternate}
+  @keyframes shadowPulse{from{transform:scaleX(.9)}to{transform:scaleX(1.07)}}
+  @media (prefers-reduced-motion:reduce){
+    [data-member].walking .legL,[data-member].walking .legR,
+    [data-member].walking .armL,[data-member].walking .armR,
+    [data-member].walking .shadowEll{animation:none}
+  }
+  /* 任务看板操作按钮 */
+  #boardActions{display:flex;gap:8px;margin-top:10px}
+  #boardActions button{
+    flex:0 1 auto;border-radius:999px;cursor:pointer;padding:7px 16px;
+    font:700 12.5px/1.25 inherit;white-space:nowrap;
+    transition:background .15s ease,color .15s ease,transform .1s ease;
+  }
+  #boardActions button:active{transform:scale(.97)}
+  #btnDaily{border:0;color:#fff;background:linear-gradient(135deg,#c99a5b,#8a5f2a);box-shadow:0 3px 9px rgba(138,95,42,.35)}
+  #btnAuto{border:1.5px solid rgba(14,155,138,.6);background:#e9f7f4;color:#0b7a6c}
+  #btnAuto[aria-pressed="false"]{border-color:rgba(160,140,100,.55);background:#f5efe1;color:#7a6f5c}
+  @media (max-width:640px){
+    #boardActions{margin-top:8px}
+    #boardActions button{padding:6px 12px;font-size:12px}
+  }
 
   /* ===== 底部指令框 ===== */
   #commandDock{
@@ -404,7 +444,7 @@
     .apiSeg button{padding:5px 8px;font-size:11.5px}
     #btnApiSettings{padding:6px 8px;font-size:11.5px}
     #dockToggle{padding:6px 8px;font-size:11.5px}
-    #dockBody{max-height:42dvh;overflow-y:auto;overscroll-behavior:contain;padding-right:2px}
+    #dockBody{max-height:calc(42dvh - 46px);overflow-y:auto;overscroll-behavior:contain;padding-right:2px}
     #memberChips{gap:5px}
     .chip{padding:4px 8px;font-size:11.5px}
     #commandInput{min-height:40px}
@@ -505,6 +545,10 @@
       <button id="dockToggle" type="button" aria-expanded="true" aria-controls="dockBody">收起 ▾</button>
     </div>
     <div id="dockBody">
+      <div id="boardActions">
+        <button id="btnDaily" type="button">发布今日任务</button>
+        <button id="btnAuto" type="button" aria-pressed="true">自主活动：开</button>
+      </div>
       <section id="apiSettings" hidden aria-label="API 设置">
         <div class="apiWarn">🔑 Key 只存在你自己的浏览器里（localStorage），不会上传、不会进开源代码。调用会消耗你各服务商账户的额度；不用时点下方「清除全部 Key」。</div>
         <div class="provGrid" id="provGrid"></div>
@@ -730,6 +774,9 @@ members.forEach(function(m){
   m.status="working"; /* 全员工作中,无人闲着 */
   m.taskIdx=0;
   m.task=TASK_POOL[m.id][0];
+  m.homeU=m.u; m.homeV=m.v; m.cu=m.u; m.cv=m.v;
+  m.face=1; m.busyCount=0; m.chain=null; m.returnPromise=null; m.walkPromise=null;
+  m.walking=false; m.autoWalking=false; m.autoAbort=false; m.coolUntil=0;
 });
 
 function hairSvg(m){
@@ -755,22 +802,27 @@ function hairSvg(m){
 function character(m,idx){
   var c=P(m.u,m.v), x=c[0], y=c[1];
   var s='<g data-member="'+m.id+'" style="cursor:pointer" transform="translate('+x.toFixed(1)+','+y.toFixed(1)+')">';
-  s+=ell([0,3],21,6,"rgba(120,100,60,.18)");
+  s+=ell([0,3],21,6,"rgba(120,100,60,.18)",'class="shadowEll"');
   s+='<g class="bob" style="animation-delay:'+(-idx*0.37).toFixed(2)+'s">';
-  if(m.id==="github"){ /* 欢迎新朋友:入职彩带 */
-    s+=rect(-38,-78,7,3.4,1.6,"#f0a13c",'transform="rotate(-24 -34 -76)"')
+  if(m.id==="github"){ /* 欢迎新朋友:入职彩带(坐下时才有) */
+    s+='<g class="seatPart">'+rect(-38,-78,7,3.4,1.6,"#f0a13c",'transform="rotate(-24 -34 -76)"')
       +rect(30,-84,7,3.4,1.6,"#57b06e",'transform="rotate(20 33 -82)"')
       +rect(-42,-52,6.4,3.2,1.6,"#5aa9e6",'transform="rotate(28 -39 -50)"')
       +rect(36,-58,6.4,3.2,1.6,"#e66a5a",'transform="rotate(-18 39 -56)"')
-      +circ([-30,-92],2.6,"#8a7be0")+circ([26,-70],2.6,"#f6b8d0")+circ([40,-38],2.4,"#f0a13c");
+      +circ([-30,-92],2.6,"#8a7be0")+circ([26,-70],2.6,"#f6b8d0")+circ([40,-38],2.4,"#f0a13c")+'</g>';
   }
   if(!m.standing){
-    s+=rect(-21,-56,42,48,12,"#b4c4cf")+rect(-15,-50,30,36,9,"#c7d5de");
+    s+='<g class="seatPart">'+rect(-21,-56,42,48,12,"#b4c4cf")+rect(-15,-50,30,36,9,"#c7d5de")+'</g>';
   }
   if(m.style==="long") s+=rect(-20,-64,40,60,18,m.hair);
   if(m.standing){
-    s+=rect(-12,-20,10,19,4,"#5b6672")+rect(2,-20,10,19,4,"#525c68")
-      +ell([-8,1],8,3.6,"#3d4350")+ell([8,1],8,3.6,"#3d4350");
+    s+='<g class="legL">'+rect(-12,-20,10,19,4,"#5b6672")+ell([-8,1],8,3.6,"#3d4350")+'</g>'
+      +'<g class="legR">'+rect(2,-20,10,19,4,"#525c68")+ell([8,1],8,3.6,"#3d4350")+'</g>';
+  }else{ /* 走动时露出的双腿(坐下时藏起) */
+    s+='<g class="walkPart">'
+      +'<g class="legL">'+rect(-11,-16,8.5,15,3.5,"#5b6672")+ell([-7.5,1],7.5,3.4,"#3d4350")+'</g>'
+      +'<g class="legR">'+rect(2.5,-16,8.5,15,3.5,"#525c68")+ell([7.5,1],7.5,3.4,"#3d4350")+'</g>'
+      +'</g>';
   }
   /* 身体 */
   s+='<path d="M-14,-30 Q0,-36 14,-30 L17,-4 Q0,2 -17,-4 Z" fill="'+m.shirt+'"/>';
@@ -783,13 +835,13 @@ function character(m,idx){
     +line([1,-22.6],[-1,-15.4],"#24292f",1.4);
   /* 手臂 */
   if(m.standing){
-    s+=line([-13,-27],[-19,-12],m.shirt,7.5)+line([13,-27],[17,-14],m.shirt,7.5)
-      +circ([-19,-11],4,m.skin)+circ([17,-13],4,m.skin)
+    s+='<g class="armL">'+line([-13,-27],[-19,-12],m.shirt,7.5)+circ([-19,-11],4,m.skin)+'</g>'
+      +'<g class="armR">'+line([13,-27],[17,-14],m.shirt,7.5)+circ([17,-13],4,m.skin)+'</g>' 
       +rect(8,-26,17,22,2.5,"#4c5866",'transform="rotate(8 16 -15)"')
       +rect(10.5,-23.5,12,17,1.5,"#cdeefb",'transform="rotate(8 16 -15)"');
   }else{
-    s+=line([-13,-27],[-9,-11],m.shirt,7.5)+line([13,-27],[9,-11],m.shirt,7.5)
-      +circ([-9,-10],4,m.skin)+circ([9,-10],4,m.skin);
+    s+='<g class="armL">'+line([-13,-27],[-9,-11],m.shirt,7.5)+circ([-9,-10],4,m.skin)+'</g>'
+      +'<g class="armR">'+line([13,-27],[9,-11],m.shirt,7.5)+circ([9,-10],4,m.skin)+'</g>';
   }
   /* 头 */
   s+=circ([-16.5,-45],4,m.skin)+circ([16.5,-45],4,m.skin);
@@ -807,6 +859,12 @@ function character(m,idx){
     +circ([-6.7,-46.2],0.7,"#fff")+circ([5.3,-46.2],0.7,"#fff")
     +'<path d="M-3,-37.5 Q0,-34.5 3,-37.5" fill="none" stroke="#b56a4a" stroke-width="1.7" stroke-linecap="round"/>'
     +ell([-10.5,-39.5],3.6,2.2,"rgba(246,150,150,.5)")+ell([10.5,-39.5],3.6,2.2,"rgba(246,150,150,.5)");
+  /* 抱着的文件夹(交接时显示) */
+  s+='<g class="filePart">'
+    +rect(13,-31,17,21,2,"#ffffff",'transform="rotate(8 21 -20)"')
+    +'<path d="M11,-22 L20,-22 L23,-18 L31,-18 L31,-6 L11,-6 Z" fill="#f6c177" stroke="#d99a4e" stroke-width="1.2"/>'
+    +line([15,-14],[27,-14],"#d99a4e",1.6)+line([15,-10],[24,-10],"#e8b877",1.6)
+    +'</g>';
   s+='</g>';
   s+=circ([0,-34],36,"rgba(0,0,0,0)");
   s+='</g>';
@@ -820,7 +878,9 @@ function character(m,idx){
      旋转时只做 transform 平移,保持直立可读、待机动画不断。 */
 var E=[]; /* {u,v,dy,z,struct,s,el} 按锚点屏幕 y(≈深度)做画家排序 */
 function add(u,v,s,dy,opts){
-  E.push({u:u,v:v,dy:dy||0,z:(opts&&opts.z)||0,struct:typeof s==="function",s:s,el:null});
+  var item={u:u,v:v,dy:dy||0,z:(opts&&opts.z)||0,struct:typeof s==="function",s:s,el:null};
+  E.push(item);
+  return item;
 }
 function clamp01(x){ return x<0?0:x>1?1:x; }
 
@@ -999,7 +1059,10 @@ function buildObjects(){
   add(0.66,0.50,pendant(0.66,0.50),-140,{z:112});
   add(0.07,0.58,pendant(0.07,0.58),-140,{z:112});
   /* 人物 */
-  members.forEach(function(m,idx){ add(m.u,m.v,character(m,idx),1); });
+  members.forEach(function(m,idx){
+    var it=add(m.u,m.v,character(m,idx),1);
+    it.member=m; it.bu=m.u; it.bv=m.v; m.item=it; /* bu/bv:精灵绘制锚点(工位),走动时只挪投影位置 */
+  });
 }
 
 /* ===== 名牌与区域标签 ===== */
@@ -1017,6 +1080,9 @@ E.forEach(function(item){
   g.innerHTML=item.struct?item.s():item.s;
   item.el=g;
   objG.appendChild(g);
+});
+members.forEach(function(m){
+  if(m.item&&m.item.el) m.el=m.item.el.querySelector('[data-member="'+m.id+'"]');
 });
 baseG.innerHTML=buildBase();
 
@@ -1054,7 +1120,7 @@ function makeTag(item,dy,isZone){
   });
   stage.appendChild(b);
   tagEls[item.id]=b;
-  tagItems.push({el:b,u:item.u,v:item.v,dy:dy,zone:isZone,lastZ:-1});
+  tagItems.push({el:b,u:item.u,v:item.v,dy:dy,zone:isZone,lastZ:-1,id:item.id,member:isZone?null:item});
 }
 members.forEach(function(m){ makeTag(m,m.tagDy||-72,false); });
 zones.forEach(function(z){ makeTag(z,z.dy,true); });
@@ -1170,10 +1236,15 @@ function clampPan(s){
    重新居中,保证从平视到俯视整个办公室始终完整在画面内(默认视角 fit=1)。
    spriteHF/spriteWF:精灵随俯角变矮变窄,俯视时像从上方看下去。 */
 var lastTh=NaN,lastK=NaN,lastSc=NaN,lastPx=NaN,lastPy=NaN,lastOrderKey="";
+var lastStructTh=0,lastStructK=K0; /* 视角没变时不重绘结构件,走动帧只挪精灵/名牌/气泡 */
 var fitCur=1,offXCur=0,offYCur=0,spriteHF=1,spriteWF=1;
 function renderScene(){
   updateBasis(cur.th,cur.k);
-  baseG.innerHTML=buildBase();
+  var viewChanged=Math.abs(cur.th-lastStructTh)>0.001||Math.abs(cur.k-lastStructK)>0.00001;
+  if(viewChanged){
+    baseG.innerHTML=buildBase();
+    lastStructTh=cur.th; lastStructK=cur.k;
+  }
   var corners=[[0,0,0],[1,0,0],[1,1,0],[0,1,0],[0,0,118],[1,0,118],[1,1,118],[0,1,118]];
   var minX=1e9,maxX=-1e9,minY=1e9,maxY=-1e9,ci,cp;
   for(ci=0;ci<corners.length;ci++){
@@ -1192,15 +1263,24 @@ function renderScene(){
   for(i=0;i<E.length;i++){
     item=E[i];
     if(item.struct){
-      item.el.innerHTML=item.s();
+      if(viewChanged) item.el.innerHTML=item.s();
+      item.depth=P(item.u,item.v)[1]+item.dy;
+    }else if(item.member){
+      var mm=item.member;
+      a=P(mm.cu,mm.cv,item.z); d=Pd(item.bu,item.bv,item.z);
+      item.el.setAttribute("transform",
+        "translate("+a[0].toFixed(1)+" "+a[1].toFixed(1)+")"
+        +" scale("+(spriteWF*mm.face).toFixed(3)+" "+spriteHF.toFixed(3)+")"
+        +" translate("+(-d[0]).toFixed(1)+" "+(-d[1]).toFixed(1)+")");
+      item.depth=a[1]+item.dy;
     }else{
       a=P(item.u,item.v,item.z); d=Pd(item.u,item.v,item.z);
       item.el.setAttribute("transform",
         "translate("+a[0].toFixed(1)+" "+a[1].toFixed(1)+")"
         +" scale("+spriteWF.toFixed(3)+" "+spriteHF.toFixed(3)+")"
         +" translate("+(-d[0]).toFixed(1)+" "+(-d[1]).toFixed(1)+")");
+      item.depth=P(item.u,item.v)[1]+item.dy;
     }
-    item.depth=P(item.u,item.v)[1]+item.dy;
   }
   var sorted=E.slice().sort(function(x,y){ return x.depth-y.depth; });
   var key=sorted.map(function(x){ return x.idx; }).join(",");
@@ -1212,7 +1292,7 @@ function renderScene(){
      俯视时人物/墙体变矮,名牌高度同步收拢,贴回头顶附近 */
   var zoneDyF=clampN(0.25+0.75*ZS,0.3,1.08);
   for(i=0;i<tagItems.length;i++){
-    var t=tagItems[i], an=P(t.u,t.v);
+    var t=tagItems[i], an=t.member?P(t.member.cu,t.member.cv):P(t.u,t.v);
     var dyEff=t.dy*(t.zone?zoneDyF:spriteHF);
     t.el.style.setProperty("--tx",((an[0]-40)/1120*stageW).toFixed(1)+"px");
     t.el.style.setProperty("--ty",((an[1]+dyEff-85)/575*stageH).toFixed(1)+"px");
@@ -1224,9 +1304,9 @@ function renderScene(){
   for(i=0;i<bubbles.length;i++){
     var m=members.filter(function(x){ return x.id===bubbles[i].dataset.for; })[0];
     if(!m) continue;
-    var c=P(m.u,m.v);
-    bubbles[i].style.left=((c[0]-40)/1120*100)+"%";
-    bubbles[i].style.top=((c[1]+((m.tagDy||-72)-30)*spriteHF-85)/575*100)+"%";
+    var c=P(m.cu,m.cv);
+    bubbles[i].style.left=clampN((c[0]-40)/1120*100,10,90)+"%";
+    bubbles[i].style.top=Math.max(14,(c[1]+((m.tagDy||-72)-30)*spriteHF-85)/575*100)+"%";
   }
 }
 /* 实际变换 = 用户缩放/平移 × 俯仰适配(fitCur/offCur,绕舞台中心) */
@@ -1699,11 +1779,22 @@ function showBubble(member,text,holdMs){
   var old=stage.querySelector('.bubble[data-for="'+member.id+'"]');
   if(old) old.remove();
   if(bubbleTimers[member.id]) clearTimeout(bubbleTimers[member.id]);
-  var c=P(member.u,member.v);
+  /* 同时最多 2 个气泡,避免遮挡场景 */
+  var existing=stage.querySelectorAll(".bubble");
+  while(existing.length>=2){
+    var first=existing[0];
+    if(bubbleTimers[first.dataset.for]) clearTimeout(bubbleTimers[first.dataset.for]);
+    first.remove();
+    existing=stage.querySelectorAll(".bubble");
+  }
+  var c=P(member.cu,member.cv);
+  var tg=targetById(member.id);
   var b=document.createElement("div");
-  b.className="bubble"; b.dataset.for=member.id; b.textContent=text;
-  b.style.left=((c[0]-40)/1120*100)+"%";
-  b.style.top=((c[1]+(member.tagDy||-72)-30-85)/575*100)+"%";
+  b.className="bubble"; b.dataset.for=member.id;
+  b.innerHTML='<span class="bname" style="color:'+(tg?tg.color:member.hair)+'">'
+    +escHtml(member.name)+'</span>'+escHtml(text);
+  b.style.left=clampN((c[0]-40)/1120*100,10,90)+"%";
+  b.style.top=Math.max(14,(c[1]+((member.tagDy||-72)-30)*spriteHF-85)/575*100)+"%";
   stage.appendChild(b);
   bubbleTimers[member.id]=setTimeout(function(){
     b.classList.add("fade");
@@ -1724,6 +1815,566 @@ function clearDispatchState(){
   Array.prototype.forEach.call(stage.querySelectorAll(".bubble"),function(b){ b.remove(); });
   Array.prototype.forEach.call(stage.querySelectorAll(".bob.fast"),function(g){ g.classList.remove("fast"); });
   Object.keys(tagEls).forEach(function(id){ tagEls[id].classList.remove("dispatching"); });
+}
+
+/* ===== 走动系统 / 文件交接 / CEO每日任务 / 自主活动 =====
+   成员在地面坐标 (u,v) 里沿过道节点网络走动:避开桌子与玻璃隔断,
+   从各自工位的出口点出发,经走廊节点到接收者工位旁交接,再走回坐下。
+   位置 cu/cv 由 renderScene 实时重投影,与旋转/俯仰/缩放完全兼容;
+   深度排序、名牌、气泡都跟随当前位置。 */
+var NODES={
+  IN2:[0.105,0.38],IN1:[0.18,0.38],IN3:[0.255,0.38],D1:[0.18,0.48],
+  W1:[0.225,0.48],WN:[0.225,0.615],W2:[0.225,0.72],W3:[0.225,0.92],
+  S1:[0.36,0.92],S2:[0.56,0.92],S3:[0.72,0.92],CS:[0.38,0.80],RT:[0.56,0.86],
+  M1:[0.56,0.72],M2:[0.56,0.605],M3:[0.72,0.605],CM:[0.50,0.54],C1:[0.395,0.60],
+  NA1:[0.44,0.35],NA2:[0.58,0.345],NA3:[0.72,0.345],NA4:[0.795,0.345],
+  NE:[0.795,0.36],E1:[0.80,0.605]
+};
+var EDGES=[
+  ["IN2","IN1"],["IN1","IN3"],["IN1","D1"],["D1","W1"],["W1","WN"],["WN","W2"],
+  ["W2","W3"],["W3","S1"],["S1","S2"],["S2","S3"],["S1","CS"],["CS","RT"],
+  ["RT","S2"],["RT","M1"],["M1","M2"],["M2","M3"],["M3","E1"],["M3","S3"],
+  ["M2","CM"],["CM","C1"],["C1","WN"],["CM","NA1"],["NA1","NA2"],["NA2","NA3"],
+  ["NA3","NA4"],["NA4","NE"],["NE","E1"]
+];
+var ADJ={};
+Object.keys(NODES).forEach(function(k){ ADJ[k]=[]; });
+EDGES.forEach(function(e){ ADJ[e[0]].push(e[1]); ADJ[e[1]].push(e[0]); });
+function nodeDist(a,b){
+  var pa=Pd(NODES[a][0],NODES[a][1]), pb=Pd(NODES[b][0],NODES[b][1]);
+  return Math.hypot(pa[0]-pb[0],pa[1]-pb[1]);
+}
+function graphPath(from,to){
+  if(from===to) return [from];
+  var dist={}, prev={}, done={}, q=[from];
+  dist[from]=0;
+  while(q.length){
+    var curNode=null, best=1e18, qi;
+    for(qi=0;qi<q.length;qi++){
+      if(!done[q[qi]]&&dist[q[qi]]<best){ best=dist[q[qi]]; curNode=q[qi]; }
+    }
+    if(curNode===null) break;
+    if(curNode===to) break;
+    done[curNode]=true;
+    ADJ[curNode].forEach(function(nb){
+      var nd=dist[curNode]+nodeDist(curNode,nb);
+      if(dist[nb]===undefined||nd<dist[nb]){ dist[nb]=nd; prev[nb]=curNode; q.push(nb); }
+    });
+  }
+  if(dist[to]===undefined) return [from,to];
+  var path=[to], n=to;
+  while(n!==from){ n=prev[n]; path.unshift(n); }
+  return path;
+}
+/* 每位成员的工位出口、接入走廊节点、访客站位(接收者工位旁) */
+var SEAT={
+  alex:{exit:[[0.04,0.19],[0.04,0.38]],node:"IN2",visit:[0.105,0.38],visitNode:"IN2"},
+  muse:{exit:[[0.19,0.17],[0.19,0.38]],node:"IN1",visit:[0.255,0.38],visitNode:"IN3"},
+  qianwen:{exit:[],node:"NA1",visit:[0.355,0.555],visitNode:"C1"},
+  gemini:{exit:[],node:"C1",visit:[0.30,0.80],visitNode:"CS"},
+  workbuddy:{exit:[],node:"CM",visit:[0.545,0.605],visitNode:"M2"},
+  doubao:{exit:[],node:"NA2",visit:[0.58,0.62],visitNode:"M2"},
+  deepseek:{exit:[],node:"NA3",visit:[0.72,0.62],visitNode:"M3"},
+  gpt:{exit:[[0.66,0.64]],node:"M3",visit:[0.66,0.675],visitNode:"M3"},
+  github:{exit:[],node:"M1",visit:[0.51,0.76],visitNode:"M1"},
+  altare:{exit:[],node:"E1",visit:[0.815,0.605],visitNode:"E1"}
+};
+var SPOTS={
+  rest:{node:"WN",pt:[0.135,0.58]},
+  meeting:{node:"NE",pt:[0.915,0.27],via:[[0.845,0.315]]},
+  server:{node:"E1",pt:[0.815,0.605]},
+  phone:{node:"E1",pt:[0.805,0.68]},
+  window:{node:"NA4",pt:[0.795,0.345]},
+  round:{node:"S1",pt:[0.475,0.915]},
+  ceoDoor:{node:"W1",pt:[0.225,0.48]}
+};
+function dedupePts(pts){
+  var out=[];
+  pts.forEach(function(pt){
+    if(!out.length){ out.push(pt); return; }
+    var a=Pd(out[out.length-1][0],out[out.length-1][1]), b=Pd(pt[0],pt[1]);
+    if(Math.hypot(a[0]-b[0],a[1]-b[1])>7) out.push(pt);
+  });
+  return out;
+}
+function pathFromSeat(m,dest){
+  var seat=SEAT[m.id];
+  var pts=[[m.homeU,m.homeV]].concat(seat.exit);
+  graphPath(seat.node,dest.node).forEach(function(n){ pts.push(NODES[n]); });
+  if(dest.via) pts=pts.concat(dest.via);
+  pts.push(dest.pt);
+  return dedupePts(pts);
+}
+function pathToSeat(m,from){
+  var seat=SEAT[m.id];
+  var pts=[from.pt];
+  if(from.via) pts=pts.concat(from.via.slice().reverse());
+  graphPath(from.node,seat.node).forEach(function(n){ pts.push(NODES[n]); });
+  pts=pts.concat(seat.exit.slice().reverse());
+  pts.push([m.homeU,m.homeV]);
+  return dedupePts(pts);
+}
+function visitDest(member){
+  var seat=SEAT[member.id];
+  return {node:seat.visitNode,pt:seat.visit};
+}
+function sleep(ms){ return new Promise(function(r){ setTimeout(r,ms); }); }
+function say(member,text,holdMs){
+  showBubble(member,text,holdMs||3000);
+  return sleep(Math.round((holdMs||3000)*0.82));
+}
+
+/* --- 走动引擎:rAF 推进所有在走的人,每帧只更新精灵/名牌/气泡 --- */
+var walkers=[], walkRaf=null, walkLastT=0;
+var WALK_SPEED=155; /* SVG 坐标 px/秒 */
+function segLenPx(a,b){
+  var pa=Pd(a[0],a[1]), pb=Pd(b[0],b[1]);
+  return Math.max(1,Math.hypot(pa[0]-pb[0],pa[1]-pb[1]));
+}
+function ensureWalkLoop(){
+  if(walkRaf===null){ walkLastT=0; walkRaf=requestAnimationFrame(walkFrame); }
+}
+function walkFrame(now){
+  var dt=walkLastT?Math.min(50,now-walkLastT):16;
+  walkLastT=now;
+  var finished=[];
+  walkers.forEach(function(w){
+    var remain=WALK_SPEED*dt/1000;
+    while(remain>0&&w.seg<w.pts.length-1){
+      var a=w.pts[w.seg], b=w.pts[w.seg+1];
+      var len=segLenPx(a,b), left=len-w.segDist;
+      if(remain<left){
+        w.segDist+=remain; remain=0;
+      }else{
+        remain-=left; w.seg++; w.segDist=0;
+      }
+      var a2=w.pts[w.seg], b2=w.pts[Math.min(w.seg+1,w.pts.length-1)];
+      var len2=segLenPx(a2,b2), t=w.seg>=w.pts.length-1?1:clampN(w.segDist/len2,0,1);
+      w.m.cu=a2[0]+(b2[0]-a2[0])*t;
+      w.m.cv=a2[1]+(b2[1]-a2[1])*t;
+      var dx=Pd(b2[0],b2[1])[0]-Pd(a2[0],a2[1])[0];
+      if(Math.abs(dx)>4) w.m.face=dx<0?-1:1;
+    }
+    if(w.seg>=w.pts.length-1) finished.push(w);
+  });
+  renderScene();
+  finished.forEach(function(w){
+    walkers.splice(walkers.indexOf(w),1);
+    var m=w.m, last=w.pts[w.pts.length-1];
+    m.cu=last[0]; m.cv=last[1];
+    m.walking=false;
+    if(m.el){
+      m.el.classList.remove("walking");
+      if(!w.keepCarry) m.el.classList.remove("carrying");
+    }
+    if(Math.abs(last[0]-m.homeU)<0.002&&Math.abs(last[1]-m.homeV)<0.002) m.face=1;
+    renderScene();
+    w.resolve(!!w.aborted);
+  });
+  if(walkers.length){
+    walkRaf=requestAnimationFrame(walkFrame);
+  }else{
+    walkRaf=null;
+  }
+}
+function walkPath(m,pts,opts){
+  opts=opts||{};
+  function start(){
+    if(reducedMotion||pts.length<2){
+      return Promise.resolve(false); /* 减少动态效果时不走动,只用气泡交接 */
+    }
+    return new Promise(function(resolve){
+      m.walking=true;
+      m.autoWalking=!!opts.autonomous;
+      if(m.el){
+        m.el.classList.add("walking");
+        m.el.classList.toggle("carrying",!!opts.carry);
+        var bob=m.el.querySelector(".bob");
+        if(bob) bob.classList.remove("fast");
+      }
+      walkers.push({m:m,pts:pts,seg:0,segDist:0,resolve:resolve,
+        keepCarry:!!opts.keepCarry,autonomous:!!opts.autonomous,
+        outbound:!!opts.outbound,aborted:false});
+      ensureWalkLoop();
+    }).then(function(aborted){
+      m.autoWalking=false;
+      return aborted;
+    });
+  }
+  if(m.walking&&m.walkPromise){
+    m.walkPromise=m.walkPromise.then(start,start);
+  }else{
+    m.walkPromise=start();
+  }
+  return m.walkPromise;
+}
+/* 每位成员的任务队列:走动/交接串行,不打架;回工位途中也不接新活 */
+function enqueue(m,fn){
+  m.busyCount=(m.busyCount||0)+1;
+  function run(){ return Promise.resolve(m.returnPromise).then(fn); }
+  m.chain=(m.chain||Promise.resolve()).then(run,run).then(
+    function(v){ m.busyCount--; return v; },
+    function(e){ m.busyCount--; throw e; });
+  return m.chain;
+}
+function walkReturn(m,from,autonomous){
+  m.returnPromise=walkPath(m,pathToSeat(m,from),{autonomous:!!autonomous})
+    .then(function(){ m.returnPromise=null; });
+  return m.returnPromise;
+}
+function faceTowards(m,other){
+  m.face=Pd(other.cu,other.cv)[0]>=Pd(m.cu,m.cv)[0]?1:-1;
+  renderScene();
+}
+var choreoActive=0;
+function abortAutonomous(){
+  walkers.slice().forEach(function(w){
+    if(w.autonomous&&w.outbound&&!w.aborted){
+      w.aborted=true; w.outbound=false;
+      var curPt=[w.m.cu,w.m.cv];
+      w.pts=[curPt].concat(w.pts.slice(0,w.seg+1).reverse());
+      w.seg=0; w.segDist=0;
+    }
+  });
+  members.forEach(function(m){ if(m.autoWalking) m.autoAbort=true; });
+}
+/* 走过去交接:抱文件走到对方工位旁 → 对话 → 文件转移 → 走回工位 */
+function goVisit(from,to,fromLine,toLine,opts){
+  opts=opts||{};
+  var dest=visitDest(to);
+  var task=function(){
+    return walkPath(from,pathFromSeat(from,dest),
+      {carry:opts.carry!==false,keepCarry:true,
+       autonomous:!!opts.autonomous,outbound:true})
+    .then(function(aborted){
+      if(aborted) return null; /* 自主活动被打断:已原路返回工位 */
+      faceTowards(from,to);
+      return say(from,fromLine,2700).then(function(){
+        if(from.el) from.el.classList.remove("carrying");
+        if(to.el&&!to.walking){
+          to.el.classList.add("carrying");
+          setTimeout(function(){ if(to.el) to.el.classList.remove("carrying"); },950);
+        }
+        return say(to,toLine,2700);
+      }).then(function(){
+        if(opts.awaitReturn){
+          return walkReturn(from,dest,opts.autonomous);
+        }
+        walkReturn(from,dest,opts.autonomous); /* 后台走回,不阻塞下一棒 */
+        return null;
+      });
+    });
+  };
+  return enqueue(from,task);
+}
+function handoff(fromId,toId,fromLine,toLine){
+  choreoActive++;
+  return goVisit(memberById(fromId),memberById(toId),fromLine,toLine,{carry:true})
+    .then(function(v){ choreoActive--; return v; },
+          function(e){ choreoActive--; throw e; });
+}
+function goSpot(m,spotName,line,opts){
+  opts=opts||{};
+  var spot=SPOTS[spotName];
+  var task=function(){
+    return walkPath(m,pathFromSeat(m,spot),
+      {carry:!!opts.carry,autonomous:!!opts.autonomous,outbound:true})
+    .then(function(aborted){
+      if(aborted) return null;
+      return say(m,line,2800).then(function(){ return sleep(900); });
+    }).then(function(){
+      if(m.autoAbort&&opts.autonomous){ /* 暂停自主活动:尽快回工位 */ }
+      if(Math.abs(m.cu-m.homeU)>0.002||Math.abs(m.cv-m.homeV)>0.002){
+        return walkReturn(m,spot,opts.autonomous);
+      }
+      return null;
+    });
+  };
+  return enqueue(m,task);
+}
+
+/* --- CEO 每日任务发布 --- */
+var DAILY_ROUNDS=[
+ {title:"推进 AI 办公室新版上线",
+  ceo:"今日任务：推进办公室新版上线，各就各位！",
+  tasks:{muse:"CEO：统筹新版上线，盯紧各线进度",alex:"审批新版上线事项，确认后再放行",
+    gpt:"观摩学习新版分工，充值后考核转正",qianwen:"整理新版功能清单，答疑汇总",
+    gemini:"设计新版页面方案与版式",workbuddy:"跟进上线待办，逐项核对落地",
+    doubao:"润色新版发布文案与公告",deepseek:"深度分析新版风险与漏洞",
+    github:"同步新版代码到开源仓库，更新 README",altare:"巡检服务器，保障上线稳定"},
+  replies:[["gemini","收到，我先出方案"],["deepseek","收到，我负责挑风险"],
+    ["qianwen","收到，我整理清单"],["doubao","收到，我负责润色"],
+    ["github","收到，我同步开源仓库"],["alex","收到，最后我审批"]]},
+ {title:"整理开源仓库与文档",
+  ceo:"今日任务：整理开源仓库和文档，GitHub 带队！",
+  tasks:{muse:"CEO：统筹开源整理，汇总各线成果",alex:"审批对外文档，确认可公开范围",
+    gpt:"观摩开源整理流程，记学习笔记",qianwen:"整理文档要点与常见问题清单",
+    gemini:"设计 README 版式与配图方案",workbuddy:"核对文档待办，补齐遗漏章节",
+    doubao:"润色 README 与发布说明",deepseek:"分析仓库结构问题与改进点",
+    github:"梳理开源仓库，处理 Issue 与文档",altare:"检查部署状态与运行日志"},
+  replies:[["github","收到，仓库交给我"],["doubao","收到，我润色文档"],
+    ["qianwen","收到，我整理问答"],["deepseek","收到，我查结构问题"],
+    ["workbuddy","收到，我跟进待办"],["alex","收到，公开前我审批"]]},
+ {title:"服务器巡检与系统复盘",
+  ceo:"今日任务：服务器巡检加系统复盘，Altare 主盯！",
+  tasks:{muse:"CEO：统筹巡检复盘，拍板改进项",alex:"审批巡检结论与改进预算",
+    gpt:"观摩巡检流程，整理学习笔记",qianwen:"整理巡检记录与告警清单",
+    gemini:"设计巡检报告版式与图表",workbuddy:"跟进改进项落地，核对完成情况",
+    doubao:"润色巡检报告与复盘纪要",deepseek:"深度分析异常根因与对策",
+    github:"检查开源依赖版本与安全更新",altare:"巡检机柜与副屏，处理异常告警"},
+  replies:[["altare","收到，我去巡检机柜"],["deepseek","收到，我查异常根因"],
+    ["github","收到，我查依赖更新"],["qianwen","收到，我整理告警清单"],
+    ["doubao","收到，我润色报告"],["alex","收到，结论我来审批"]]},
+ {title:"准备下周运营方案",
+  ceo:"今日任务：准备下周运营方案，全员流水线！",
+  tasks:{muse:"CEO：统筹运营方案，汇总汇报",alex:"审批运营方案与预算",
+    gpt:"观摩方案讨论，充值后考核转正",qianwen:"检索资料，整理运营要点清单",
+    gemini:"设计运营方案框架与备选",workbuddy:"拆解执行待办，跟进进度",
+    doubao:"润色运营文案与对外稿件",deepseek:"分析方案风险与数据依据",
+    github:"准备开源渠道的发布材料",altare:"保障运营期间系统稳定"},
+  replies:[["gemini","收到，我出方案框架"],["deepseek","收到，我分析风险"],
+    ["qianwen","收到，我查资料整理"],["doubao","收到，我打磨文案"],
+    ["workbuddy","收到，我拆待办跟进"],["alex","收到，预算我审批"]]}
+];
+var dailyIdx=0, dailyRunning=false, dailyTimer=null, autonomousOn=true;
+function scheduleDaily(ms){
+  if(dailyTimer) clearTimeout(dailyTimer);
+  dailyTimer=null;
+  if(!autonomousOn) return;
+  dailyTimer=setTimeout(function(){
+    dailyTimer=null;
+    if(choreoActive>0||dailyRunning){ scheduleDaily(15000); return; }
+    runDaily(false);
+  },ms);
+}
+function runDaily(manual){
+  if(dailyRunning) return Promise.resolve();
+  dailyRunning=true;
+  choreoActive++;
+  abortAutonomous();
+  var round=DAILY_ROUNDS[dailyIdx%DAILY_ROUNDS.length];
+  dailyIdx++;
+  members.forEach(function(m){
+    if(round.tasks[m.id]) m.task=round.tasks[m.id];
+    m.status="working";
+    if(tagEls[m.id]) tagEls[m.id].dataset.status="working";
+  });
+  boardNote="今日任务："+round.title+" · 点开看分工";
+  renderTaskBoard();
+  flashBoard();
+  var ceo=memberById("muse");
+  var announce=function(){
+    return walkPath(ceo,pathFromSeat(ceo,SPOTS.ceoDoor),{})
+      .then(function(){
+        ceo.face=1; renderScene();
+        return say(ceo,round.ceo,3600);
+      })
+      .then(function(){
+        var chain=Promise.resolve();
+        round.replies.forEach(function(r){
+          chain=chain.then(function(){
+            return say(memberById(r[0]),r[1],2300);
+          });
+        });
+        return chain;
+      })
+      .then(function(){ return say(ceo,"好，开工！有卡点随时找我。",2600); })
+      .then(function(){ walkReturn(ceo,SPOTS.ceoDoor,false); });
+  };
+  return enqueue(ceo,announce).then(function(){
+    dailyRunning=false; choreoActive--;
+    scheduleDaily(90000);
+  },function(){
+    dailyRunning=false; choreoActive--;
+    scheduleDaily(90000);
+  });
+}
+
+/* --- 自主活动:错峰起身走动、串门交接、巡检观摩 --- */
+var ACTIVITIES={
+  alex:[{type:"visit",to:"workbuddy",from:"进度怎么样？卡点提前说",toLine:"在推进，今天能交付",carry:false},
+        {type:"spot",spot:"round",line:"站一会儿，理理审批清单"}],
+  qianwen:[{type:"spot",spot:"rest",line:"倒杯水，顺便想想清单怎么排"},
+           {type:"visit",to:"doubao",from:"这段要点帮我看看说法",toLine:"好，我润一下就给你",carry:true}],
+  gemini:[{type:"spot",spot:"meeting",line:"去会议室看看白板，找找灵感"},
+          {type:"visit",to:"qianwen",from:"方案框架有了，帮我补资料",toLine:"好，我整理好发你",carry:true}],
+  workbuddy:[{type:"visit",to:"github",from:"巡场跟进：仓库同步了吗？",toLine:"同步了，README 也更新了",carry:false},
+             {type:"visit",to:"gpt",from:"观摩得怎么样？需要帮忙吗",toLine:"在记笔记，谢谢关心",carry:false},
+             {type:"spot",spot:"round",line:"巡一圈，核对各线进度"}],
+  doubao:[{type:"spot",spot:"rest",line:"润色累了，喝口茶歇歇眼睛"},
+          {type:"visit",to:"deepseek",from:"这句结论帮我确认下准确性",toLine:"没问题，依据我补在后面",carry:true}],
+  deepseek:[{type:"spot",spot:"window",line:"站窗边想想，这个逻辑链还差一环"},
+            {type:"visit",to:"gemini",from:"风险点列好了，方案里记得避开",toLine:"收到，我调整备选方案",carry:true}],
+  gpt:[{type:"visit",to:"doubao",from:"观摩学习中，记笔记呢",toLine:"随便看，有问题问我",carry:false},
+       {type:"visit",to:"deepseek",from:"观摩一下深度分析的思路",toLine:"好，看完记得复盘",carry:false},
+       {type:"spot",spot:"round",line:"见习观摩，熟悉办公室分工"}],
+  github:[{type:"visit",to:"altare",from:"新代码带来了，帮忙部署看看",toLine:"好，我盯着运行状态",carry:true},
+          {type:"spot",spot:"server",line:"去服务器区确认部署状态",carry:true}],
+  altare:[{type:"spot",spot:"phone",line:"副屏数据正常，继续巡检"},
+          {type:"spot",spot:"server",line:"机柜温度正常，指示灯都绿"},
+          {type:"visit",to:"github",from:"部署状态正常，放心",toLine:"太好了，我更新仓库说明",carry:false}]
+};
+function runActivity(m){
+  var acts=ACTIVITIES[m.id];
+  if(!acts||!acts.length) return;
+  var act=acts[Math.floor(Math.random()*acts.length)];
+  m.autoAbort=false;
+  m.coolUntil=Date.now()+50000+Math.random()*40000;
+  if(act.type==="visit"){
+    var to=memberById(act.to);
+    if(!to||to.busyCount>0||to.walking) return;
+    goVisit(m,to,act.from,act.toLine,
+      {carry:!!act.carry,autonomous:true,awaitReturn:true});
+  }else{
+    goSpot(m,act.spot,act.line,{carry:!!act.carry,autonomous:true});
+  }
+}
+members.forEach(function(m,i){ m.coolUntil=Date.now()+14000+i*5000; });
+setInterval(function(){
+  if(!autonomousOn||reducedMotion||document.hidden) return;
+  if(choreoActive>0||dailyRunning) return;
+  var autoWalkers=walkers.filter(function(w){ return w.autonomous; }).length;
+  if(autoWalkers>=2) return;
+  if(Math.random()<0.45) return;
+  var now=Date.now();
+  var candidates=members.filter(function(m){
+    return m.id!=="muse"&&ACTIVITIES[m.id]&&m.busyCount===0&&!m.walking&&
+      !m.returnPromise&&now>=m.coolUntil;
+  });
+  if(!candidates.length) return;
+  var m=candidates[Math.floor(Math.random()*candidates.length)];
+  if(m.id==="alex"&&Math.random()<0.65) return; /* 总经理少走动 */
+  runActivity(m);
+},4500);
+
+/* --- 看板按钮:发布今日任务 / 自主活动开关 --- */
+var btnDaily=document.getElementById("btnDaily");
+var btnAuto=document.getElementById("btnAuto");
+btnDaily.addEventListener("click",function(){ runDaily(true); });
+function setAutonomous(on){
+  autonomousOn=on;
+  btnAuto.textContent=on?"自主活动：开":"自主活动：关";
+  btnAuto.setAttribute("aria-pressed",on?"true":"false");
+  if(!on){
+    if(dailyTimer){ clearTimeout(dailyTimer); dailyTimer=null; }
+    abortAutonomous();
+    Array.prototype.forEach.call(stage.querySelectorAll(".bubble"),function(b){ b.remove(); });
+    Object.keys(bubbleTimers).forEach(function(id){ clearTimeout(bubbleTimers[id]); });
+  }else{
+    scheduleDaily(90000);
+  }
+}
+btnAuto.addEventListener("click",function(){ setAutonomous(!autonomousOn); });
+scheduleDaily(2000); /* 打开后约 2 秒,CEO 发布今日任务;之后约每 90 秒一轮 */
+
+/* --- 与指令框联动的演出 --- */
+var THINK_LINES={
+  doubao:"思考中，润色中…",deepseek:"思考中，深度分析中…",
+  qianwen:"思考中，整理答疑中…",gemini:"思考中，设计方案中…",
+  github:"思考中，查仓库写代码中…",workbuddy:"思考中，拆待办中…",
+  altare:"思考中，巡检排查中…",gpt:"观摩学习中…",
+  alex:"思考中，审批把关中…",muse:"思考中，统筹安排中…"
+};
+function thinkLine(id){ return THINK_LINES[id]||"思考中…"; }
+var HANDOFF_LINES=[
+  ["方案初稿好了，麻烦挑挑风险","收到，我来深度分析"],
+  ["分析完了，结论和对策都在里面","收到，我整理成清单"],
+  ["清单整理好了，麻烦润色成稿","收到，我来打磨文案"],
+  ["Alex，润色稿好了，请审批","收到，我审完给你答复"]
+];
+/* 演示模式全员流水线:逐步开工 → 抱文件交接下一棒 → Alex 审批 → 向 CEO 汇报 */
+function demoPipelineChoreo(text){
+  choreoActive++;
+  abortAutonomous();
+  var ceo=memberById("muse");
+  var chain=say(ceo,"全员流水线，开跑！",2300);
+  PIPELINE.forEach(function(step,i){
+    chain=chain.then(function(){
+      var m=memberById(step.id), tg=targetById(step.id);
+      m.task=step.task.replace("{t}",trunc(text,36));
+      activateMember(m,"开始处理…",3200);
+      renderTaskBoard();
+      addLogRow(m.name,step.step,tg.color,step.say,i+1);
+      return sleep(1600);
+    }).then(function(){
+      var next=PIPELINE[i+1];
+      if(next){
+        return goVisit(memberById(step.id),memberById(next.id),
+          HANDOFF_LINES[i][0],HANDOFF_LINES[i][1],{carry:true});
+      }
+      /* 最后一棒 Alex:审批后抱文件去向 CEO 汇报 */
+      return say(memberById("alex"),"审批通过，可以发布 ✓",2600)
+        .then(function(){
+          return goVisit(memberById("alex"),ceo,
+            "CEO，审批通过，可以发布","好，我汇总向老板汇报",{carry:true});
+        });
+    });
+  });
+  return chain.then(function(){ choreoActive--; },
+                    function(e){ choreoActive--; throw e; });
+}
+/* 演示模式单点派活:CEO 派任务 → 成员回应开工 → 抱文件汇报/送审 */
+function demoSingleChoreo(id,text,mode){
+  choreoActive++;
+  abortAutonomous();
+  var m=memberById(id), ceo=memberById("muse"), t=targetById(id);
+  var chain;
+  if(id==="muse"){
+    chain=say(ceo,"收到，老板，我来统筹安排。",2500)
+      .then(function(){ return sleep(1400); })
+      .then(function(){ return say(ceo,"安排好了，汇总后向你汇报 ✓",2700); });
+  }else{
+    chain=say(ceo,m.name+"，这项交给你了。",2300)
+      .then(function(){
+        activateMember(m,mode==="qa"?t.bubbleQa:t.bubbleWork,3200);
+        return sleep(1700);
+      })
+      .then(function(){
+        if(id==="doubao"){
+          return goVisit(m,memberById("alex"),
+            "Alex，润色稿好了，请审批","收到，我审完给你答复",{carry:true})
+            .then(function(){ return say(memberById("alex"),"审批通过，可以发布 ✓",2500); })
+            .then(function(){ return say(ceo,"好，审批结果我收到了 ✓",2400); });
+        }
+        if(id==="gpt"){
+          return goVisit(m,ceo,"CEO，观摩笔记整理好了","好，继续学习，充值后转正",{carry:true});
+        }
+        return goVisit(m,ceo,"CEO，处理好了，请过目","好，我汇总向老板汇报",{carry:true});
+      });
+  }
+  return chain.then(function(){ choreoActive--; },
+                    function(e){ choreoActive--; throw e; });
+}
+/* API 模式:演出与真实调用并行,不阻塞调用 */
+function apiSingleStart(m){
+  abortAutonomous();
+  var ceo=memberById("muse");
+  if(m.id!=="muse") showBubble(ceo,m.name+"，这项交给你了。",3000);
+  activateMember(m,thinkLine(m.id),API_TIMEOUT_MS);
+}
+function apiSingleSuccess(m){
+  showBubble(m,"完成 ✓",2600);
+  var ceo=memberById("muse");
+  if(m.id==="doubao"){
+    handoff("doubao","alex","Alex，润色稿好了，请审批","收到，我审完给你答复")
+      .then(function(){ return say(memberById("alex"),"审批通过，可以发布 ✓",2500); })
+      .then(function(){ showBubble(ceo,"好，审批结果我收到了 ✓",2600); });
+  }else if(m.id!=="muse"){
+    handoff(m.id,"muse","CEO，处理好了，请过目","好，我汇总向老板汇报");
+  }
+}
+function apiSingleFail(m){
+  showBubble(m,"出错了，看结果区提示",4200);
+}
+function apiPipelineStepSuccess(step,nextStep){
+  var idx=PIPELINE.indexOf(step);
+  if(nextStep){
+    handoff(step.id,nextStep.id,HANDOFF_LINES[idx][0],HANDOFF_LINES[idx][1]);
+  }else{
+    say(memberById("alex"),"审批通过，可以发布 ✓",2400).then(function(){
+      return handoff("alex","muse","CEO，审批通过，可以发布","好，我汇总向老板汇报");
+    });
+  }
 }
 
 /* 调度记录 */
@@ -1771,40 +2422,40 @@ function dispatch(){
   var modeLabel=selectedMode==="qa"?"回答问题":"派活工作";
   addLogGroupHead(nowTime()+" · 老板指令 → "+t.label+"（"+modeLabel+"）："+text);
   flashBoard();
+  dispatching=true; btnSend.disabled=true;
+  function finish(hint){
+    dispatching=false; btnSend.disabled=false;
+    setHint(hint,"ok");
+  }
 
   if(selectedTarget==="all"){
     var ceo=memberById("muse");
     ceo.task="CEO统筹：调度全员流水线推进「"+trunc(text,36)+"」";
-    activateMember(ceo,"全员流水线，开跑！",3600);
     boardNote="新指令已下达 · 全员流水线开跑 · 点开看分工";
     renderTaskBoard();
     addLogRow("CEO Muse","统筹分配","#8a4fb8",
       "收到，老板！全员流水线开跑：Gemini 方案 → DeepSeek 分析 → 千问整理 → 豆包润色 → Alex 审批。以下为调度确认，复制指令给我后我会真正调用各位模型执行。");
-    dispatching=true; btnSend.disabled=true;
-    PIPELINE.forEach(function(step,i){
-      setTimeout(function(){
-        var m=memberById(step.id), tg=targetById(step.id);
-        m.task=step.task.replace("{t}",trunc(text,36));
-        activateMember(m,tg.bubbleWork,3800);
-        renderTaskBoard();
-        addLogRow(m.name,step.step,tg.color,step.say,i+1);
-        if(i===PIPELINE.length-1){
-          dispatching=false; btnSend.disabled=false;
-          setHint("调度确认完成。点「复制指令给CEO」粘贴到聊天里，CEO Muse 会按流水线真正调用模型执行并汇报。","ok");
-        }
-      },650*(i+1));
+    demoPipelineChoreo(text).then(function(){
+      finish("调度确认完成。点「复制指令给CEO」粘贴到聊天里，CEO Muse 会按流水线真正调用模型执行并汇报。");
+    },function(){
+      finish("调度确认完成。点「复制指令给CEO」粘贴到聊天里，CEO Muse 会按流水线真正调用模型执行并汇报。");
     });
     return;
   }
 
   var m=memberById(selectedTarget);
   m.task=(selectedMode==="qa"?"老板提问：":"老板指令：")+trunc(text,52);
-  activateMember(m,selectedMode==="qa"?t.bubbleQa:t.bubbleWork);
+  m.status="working";
+  if(tagEls[m.id]){ tagEls[m.id].dataset.status="working"; tagEls[m.id].classList.add("dispatching"); }
   boardNote="新指令已下达给 "+m.name+" · 点开看分工";
   renderTaskBoard();
   addLogRow(m.name,t.role,t.color,selectedMode==="qa"?t.qa:t.work);
   if(current&&current.id===m.id) openCard(current);
-  setHint("已下达给 "+m.name+"（调度确认）。点「复制指令给CEO」粘贴到聊天里，CEO Muse 会真正调用模型执行。","ok");
+  demoSingleChoreo(selectedTarget,text,selectedMode).then(function(){
+    finish("已下达给 "+m.name+"（调度确认）。点「复制指令给CEO」粘贴到聊天里，CEO Muse 会真正调用模型执行。");
+  },function(){
+    finish("已下达给 "+m.name+"（调度确认）。点「复制指令给CEO」粘贴到聊天里，CEO Muse 会真正调用模型执行。");
+  });
 }
 btnSend.addEventListener("click",dispatch);
 cmdInput.addEventListener("keydown",function(ev){
@@ -2193,20 +2844,21 @@ function dispatchApi(){
   var model=provInput(pid,"model").value.trim()||p.model;
   var meta="实际调用："+p.label+" · "+model+(pid!==selectedTarget?"（后备模型）":"");
   m.task=(selectedMode==="qa"?"老板提问：":"老板指令：")+trunc(text,52);
-  activateMember(m,"API 调用中…",API_TIMEOUT_MS);
+  apiSingleStart(m);
   boardNote="API 模式 · "+m.name+" 正在真实调用模型 · 点开看分工";
   renderTaskBoard();
   var r=addApiRow(m.name,t.role,t.color,meta);
   setRowProgress(r,"正在调用 "+p.label+"（"+model+"）…");
   callMember(selectedTarget,text).then(function(out){
     setRowResult(r,out.text);
-    activateMember(m,"完成 ✓",4000);
+    apiSingleSuccess(m);
     boardNote="API 模式 · "+m.name+" 已交付 · 点开看分工";
     renderTaskBoard();
     setHint(m.name+" 已真实调用 "+out.providerLabel+"（"+out.model+"）完成，结果在上方，可点「复制结果」。","ok");
     done();
   },function(err){
     setRowError(r,"调用失败："+err.message);
+    apiSingleFail(m);
     boardNote="API 模式 · "+m.name+" 调用失败 · 点开看分工";
     renderTaskBoard();
     if(err.missingKey) focusMissingKey(err.missingKey);
@@ -2266,18 +2918,19 @@ function runPipelineApi(text,done){
     var model=provInput(pid,"model").value.trim()||p.model;
     var meta="第 "+(idx+1)+" 棒 · 实际调用："+p.label+" · "+model+(pid!==step.id?"（后备模型）":"");
     m.task=step.task.replace("{t}",trunc(text,36));
-    activateMember(m,tg.bubbleWork,API_TIMEOUT_MS);
+    activateMember(m,thinkLine(step.id),API_TIMEOUT_MS);
     renderTaskBoard();
     var r=addApiRow(m.name,step.step,tg.color,meta);
     setRowProgress(r,"正在调用 "+p.label+"（"+model+"）…");
     callMember(step.id,stepPrompt(step)).then(function(out){
       setRowResult(r,out.text);
       outputs.push({step:step.step,text:out.text});
-      activateMember(m,"完成 ✓",3500);
+      apiPipelineStepSuccess(step,PIPELINE[idx+1]||null);
       idx++;
       next();
     },function(err){
       setRowError(r,"这一步调用失败："+err.message);
+      apiSingleFail(m);
       if(err.missingKey) focusMissingKey(err.missingKey);
       askSkip(r,step).then(function(cont){
         if(cont){ idx++; next(); }
