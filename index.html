@@ -331,6 +331,88 @@
     background:#f0a13c;color:#fff;border-radius:999px;padding:0 5px;
     font-size:11px;font-weight:700;line-height:17px;vertical-align:1px;
   }
+  /* ===== API 模式 ===== */
+  .apiSeg{display:flex;background:#f5efe1;border-radius:999px;padding:3px;gap:3px;flex:none}
+  .apiSeg button{
+    border:0;background:transparent;cursor:pointer;border-radius:999px;
+    padding:6px 13px;font:700 12.5px/1.2 inherit;color:#7a6f5c;white-space:nowrap;
+    transition:background .15s ease,color .15s ease;
+  }
+  .apiSeg button.active{background:#0e9b8a;color:#fff;box-shadow:0 2px 8px rgba(14,155,138,.4)}
+  .apiSeg button.active.demo{background:#fff;color:#8a5f2a;box-shadow:0 2px 7px rgba(120,100,60,.22)}
+  #btnApiSettings{
+    flex:none;border:1.5px solid rgba(14,155,138,.55);cursor:pointer;border-radius:999px;
+    background:#e9f7f4;color:#0b7a6c;padding:7px 13px;font:700 12.5px/1.2 inherit;white-space:nowrap;
+  }
+  #btnApiSettings:hover{background:#d9f0eb}
+  .dockHead{flex-wrap:wrap}
+  .apiSeg{margin-left:auto}
+  #dockToggle{margin-left:0}
+  #apiSettings{
+    max-height:40dvh;overflow-y:auto;overscroll-behavior:contain;
+    margin-top:10px;border:1.5px solid rgba(14,155,138,.45);border-radius:14px;
+    background:#f4fbf9;padding:12px 14px;
+  }
+  #apiSettings[hidden]{display:none}
+  .apiWarn{
+    font-size:12.5px;line-height:1.6;color:#8a5a12;background:#fdf3e0;
+    border:1px solid rgba(240,161,60,.55);border-radius:10px;padding:8px 11px;font-weight:600;
+  }
+  .provGrid{display:grid;grid-template-columns:repeat(auto-fit,minmax(230px,1fr));gap:10px;margin-top:11px}
+  .provCard{background:#fff;border:1px solid rgba(160,140,100,.3);border-radius:12px;padding:10px 12px}
+  .provCard h3{margin:0 0 8px;font-size:13.5px;color:#3f3729;display:flex;align-items:center;gap:7px}
+  .provCard h3 .cdot{width:9px;height:9px;border-radius:50%;flex:none}
+  .provCard h3 .keyState{margin-left:auto;font-size:11px;font-weight:700;color:#b3a488}
+  .provCard h3 .keyState.on{color:#1d9e4b}
+  .provCard label{display:block;font-size:11px;color:#9a8b70;margin:7px 0 3px;font-weight:600}
+  .provCard input,.fbRow select{
+    width:100%;border:1.5px solid rgba(160,140,100,.4);border-radius:9px;background:#fff;
+    padding:7px 9px;font:400 12.5px/1.4 ui-monospace,Menlo,Consolas,monospace;color:#3f3729;outline:none;
+  }
+  .provCard input:focus,.fbRow select:focus{border-color:#0e9b8a;box-shadow:0 0 0 3px rgba(14,155,138,.18)}
+  .fbTitle{font-size:13px;font-weight:700;color:#3f3729;margin:13px 0 7px}
+  .fbGrid{display:grid;grid-template-columns:repeat(auto-fit,minmax(200px,1fr));gap:8px}
+  .fbRow{display:flex;align-items:center;gap:8px;font-size:12.5px;color:#6b6050}
+  .fbRow span{flex:none;font-weight:700;color:#3f3729;min-width:74px}
+  .fbRow select{font-family:inherit;font-weight:600}
+  .apiSetFoot{display:flex;align-items:center;gap:10px;flex-wrap:wrap;margin-top:12px}
+  #btnClearKeys{
+    border:1.5px solid #f04438;background:#fff;color:#d92d20;cursor:pointer;
+    border-radius:999px;padding:7px 14px;font:700 12.5px/1.2 inherit;
+  }
+  #btnClearKeys:hover{background:#fdecea}
+  .apiSetFoot .note{font-size:11.5px;color:#9a8b70;line-height:1.5}
+  .logReply{white-space:pre-wrap;word-break:break-word;margin-top:3px;color:#4a4234}
+  .logErr{white-space:pre-wrap;word-break:break-word;margin-top:3px;color:#d92d20;font-weight:600}
+  .logMeta{font-size:11.5px;color:#0b7a6c;font-weight:700}
+  .logActions{display:flex;gap:8px;flex-wrap:wrap;margin-top:7px}
+  .logActions button{
+    border-radius:999px;cursor:pointer;padding:6px 13px;font:700 12px/1.2 inherit;
+    border:1.5px solid #0e9b8a;background:#e9f7f4;color:#0b7a6c;
+  }
+  .logActions button.stop{border-color:rgba(160,140,100,.6);background:#fff;color:#7a6f5c}
+  .logActions button:disabled{opacity:.5;cursor:default}
+  .spinDot{
+    display:inline-block;width:9px;height:9px;border-radius:50%;background:#f5a623;
+    margin-right:6px;vertical-align:-1px;animation:spinPulse .9s ease-in-out infinite;
+  }
+  @keyframes spinPulse{0%,100%{transform:scale(1);opacity:1}50%{transform:scale(1.5);opacity:.55}}
+  @media (prefers-reduced-motion:reduce){.spinDot{animation:none}}
+  @media (max-width:640px){
+    .dockHead{flex-wrap:nowrap;gap:7px}
+    .dockTitle strong{display:none}
+    .apiSeg button{padding:5px 8px;font-size:11.5px}
+    #btnApiSettings{padding:6px 8px;font-size:11.5px}
+    #dockToggle{padding:6px 8px;font-size:11.5px}
+    #dockBody{max-height:42dvh;overflow-y:auto;overscroll-behavior:contain;padding-right:2px}
+    #memberChips{gap:5px}
+    .chip{padding:4px 8px;font-size:11.5px}
+    #commandInput{min-height:40px}
+    #taskBoard{width:min(292px,calc(100vw - 20px))}
+    .provGrid{grid-template-columns:1fr}
+    #apiSettings{padding:10px}
+    #dispatchLog{max-height:220px}
+  }
   @media (max-width:640px){
     #commandDock{padding:8px 10px 9px}
     .dockTitle .dockSub{display:none}
@@ -415,9 +497,24 @@
           <span class="dockSub">选成员、写任务或问题，一键调动他们</span>
         </div>
       </div>
+      <div class="apiSeg" role="group" aria-label="运行模式">
+        <button type="button" id="segDemo" class="active demo" aria-pressed="true">演示模式</button>
+        <button type="button" id="segApi" aria-pressed="false">API 模式</button>
+      </div>
+      <button id="btnApiSettings" type="button" aria-expanded="false" aria-controls="apiSettings">API 设置</button>
       <button id="dockToggle" type="button" aria-expanded="true" aria-controls="dockBody">收起 ▾</button>
     </div>
     <div id="dockBody">
+      <section id="apiSettings" hidden aria-label="API 设置">
+        <div class="apiWarn">🔑 Key 只存在你自己的浏览器里（localStorage），不会上传、不会进开源代码。调用会消耗你各服务商账户的额度；不用时点下方「清除全部 Key」。</div>
+        <div class="provGrid" id="provGrid"></div>
+        <div class="fbTitle">无专属 API 的员工 · 后备模型（复用上面已填的 Key）</div>
+        <div class="fbGrid" id="fbGrid"></div>
+        <div class="apiSetFoot">
+          <button id="btnClearKeys" type="button">清除全部 Key</button>
+          <span class="note">Base URL 与模型名可改（千问绑业务空间专属地址的，在这里改 Base）。GPT 的 OpenAI 接口可能被浏览器跨域拦截，失败会如实显示原因。</span>
+        </div>
+      </section>
       <div id="memberChips" role="group" aria-label="选择要调动的成员"></div>
       <div class="dockMain">
         <textarea id="commandInput" rows="2" aria-label="任务或问题"
@@ -435,7 +532,7 @@
       </div>
       <div id="dockHint" aria-live="polite">Enter 发送 · Shift+Enter 换行。页面内只做调度确认；点「复制指令给CEO」粘贴到聊天里，CEO Muse 会真正调用模型执行。</div>
       <div id="dispatchLogWrap" hidden>
-        <div class="logHead"><span>调度记录</span><span class="logNote">调度确认 · 尚未调用真实模型</span></div>
+        <div class="logHead"><span>调度记录</span><span class="logNote" id="logNote">调度确认 · 尚未调用真实模型</span></div>
         <div id="dispatchLog" aria-live="polite"></div>
       </div>
     </div>
@@ -1479,6 +1576,16 @@ var COMMAND_TARGETS=[
   work:"收到！我负责开源代码：找合适的开源仓库、写代码、整理 README 和 Issue。真正操作仓库时，请复制指令给 CEO 执行。",
   qa:"收到！开源代码相关的问题我来答，会推荐合适的仓库和用法。",
   phWork:"例如：找一个开源的图表库，或给仓库写 README",phQa:"例如：有没有现成的开源工具能做这件事？"},
+ {id:"workbuddy",label:"WorkBuddy",role:"执行跟进",color:"#4a7a44",
+  bubbleWork:"收到，执行中！",bubbleQa:"收到，我来核对！",
+  work:"收到！我负责执行跟进：把任务拆成待办逐项落地，核对进度、补齐遗漏，最后确认每项都完成。",
+  qa:"收到！我从执行落地的角度来回答，给出能直接照着做的步骤清单。",
+  phWork:"例如：把这个计划拆成待办清单并跟进",phQa:"例如：这件事具体该怎么一步步落地？"},
+ {id:"altare",label:"Altare",role:"服务器巡检",color:"#8d99a5",
+  bubbleWork:"收到，巡检中！",bubbleQa:"收到，我来排查！",
+  work:"收到！我负责服务器巡检：检查机柜与运行状态、处理异常告警，并记录巡检日志。",
+  qa:"收到！服务器和运行状态相关的问题我来排查回答。",
+  phWork:"例如：做一次服务器巡检，列出检查项和异常处理",phQa:"例如：服务器变慢了该先查什么？"},
  {id:"gpt",label:"GPT",role:"见习顾问",color:"#7d8b99",
   bubbleWork:"观摩学习中…",bubbleQa:"观摩学习中…",
   work:"收到！不过我是见习顾问，OpenAI 账户还没充值，暂时只能观摩学习、记笔记，还不能真正产出。充值后我考核转正再正式接活；急活建议先改派其他成员。",
@@ -1655,6 +1762,7 @@ function nowTime(){
 
 function dispatch(){
   if(dispatching) return;
+  if(apiMode){ dispatchApi(); return; }
   var text=requireInput();
   if(!text) return;
   setDockCollapsed(false);
@@ -1745,6 +1853,443 @@ btnCopy.addEventListener("click",function(){
     navigator.clipboard.writeText(payload).then(done,fallback);
   }else fallback();
 });
+
+/* ===== API 模式:BYOK 真实调用(全员接入) =====
+   Key 只保存在用户自己浏览器的 localStorage 里,不写入代码、不上传任何服务器。 */
+var apiMode=false;
+var PROVIDERS=[
+ {id:"doubao",label:"豆包",color:"#e8873a",kind:"openai",
+  base:"https://ark.cn-beijing.volces.com/api/v3",model:"doubao-seed-2-2-turbo-261215"},
+ {id:"deepseek",label:"DeepSeek",color:"#2c3e70",kind:"openai",
+  base:"https://api.deepseek.com",model:"deepseek-flash"},
+ {id:"qianwen",label:"千问",color:"#0e9b8a",kind:"openai",
+  base:"https://dashscope.aliyuncs.com/compatible-mode/v1",model:"qwen-plus"},
+ {id:"gemini",label:"Gemini",color:"#8a7be0",kind:"gemini",
+  base:"https://generativelanguage.googleapis.com/v1beta",model:"gemini-3.5-flash-lite"},
+ {id:"gpt",label:"GPT",color:"#7d8b99",kind:"openai",
+  base:"https://api.openai.com/v1",model:"gpt-4o-mini"}
+];
+var FALLBACKS=[
+ {id:"alex",label:"Alex（审批）",def:"qianwen"},
+ {id:"github",label:"GitHub（开源代码）",def:"deepseek"},
+ {id:"workbuddy",label:"WorkBuddy（执行跟进）",def:"doubao"},
+ {id:"altare",label:"Altare（服务器巡检）",def:"deepseek"}
+];
+var ROLE_PROMPTS={
+ doubao:"你是 AI 办公室的豆包，负责文字润色。把内容打磨得通顺、自然、有感染力，保留原意，输出可直接使用的成稿。",
+ deepseek:"你是 AI 办公室的 DeepSeek，负责深度分析。拆解逻辑、挑风险查漏洞，给出有依据的结论和对策。",
+ qianwen:"你是 AI 办公室的千问，负责答疑整理。快速查清要点，整理成清晰的清单或结论，标注关键信息。",
+ gemini:"你是 AI 办公室的 Gemini，负责方案设计。给出整体框架、实施步骤和备选方案，结构清晰可落地。",
+ gpt:"你是 AI 办公室的 GPT，见习顾问。认真给出你的分析与建议，说明理由。",
+ alex:"你是 AI 办公室的总经理 Alex，负责严格审批。审阅成果、把关风险，明确给出通过或退回意见及理由，不合格就直说。",
+ github:"你是 AI 办公室的 GitHub，负责开源代码。推荐合适的开源仓库、写代码、整理 README 与 Issue，给出可直接用的代码或文档。",
+ workbuddy:"你是 AI 办公室的 WorkBuddy，负责执行跟进。把任务拆成可执行的待办清单，标注顺序、负责人建议和验收标准。",
+ altare:"你是 AI 办公室的 Altare，负责服务器巡检。给出巡检检查项、异常排查步骤和处理建议，条理清晰。"
+};
+function providerById(id){ return PROVIDERS.filter(function(p){return p.id===id;})[0]; }
+function provInput(pid,field){ return document.getElementById("prov-"+pid+"-"+field); }
+function providerKey(pid){ var el=provInput(pid,"key"); return el?el.value.trim():""; }
+function providerForMember(mid){
+  if(providerById(mid)) return mid;
+  var sel=document.getElementById("fb-"+mid);
+  return sel?sel.value:"deepseek";
+}
+
+/* 设置面板构建 */
+var provGrid=document.getElementById("provGrid");
+PROVIDERS.forEach(function(p){
+  var card=document.createElement("div"); card.className="provCard";
+  card.innerHTML='<h3><span class="cdot" style="background:'+p.color+'"></span>'+escHtml(p.label)
+    +'<span class="keyState" id="keyState-'+p.id+'">未填 Key</span></h3>'
+    +'<label for="prov-'+p.id+'-key">API Key</label>'
+    +'<input id="prov-'+p.id+'-key" type="password" autocomplete="off" spellcheck="false" placeholder="粘贴 '+escHtml(p.label)+' 的 API Key">'
+    +'<label for="prov-'+p.id+'-base">Base URL</label>'
+    +'<input id="prov-'+p.id+'-base" type="text" autocomplete="off" spellcheck="false" value="'+escHtml(p.base)+'">'
+    +'<label for="prov-'+p.id+'-model">模型</label>'
+    +'<input id="prov-'+p.id+'-model" type="text" autocomplete="off" spellcheck="false" value="'+escHtml(p.model)+'">';
+  provGrid.appendChild(card);
+  card.querySelector("#prov-"+p.id+"-key").addEventListener("input",function(){
+    var st=document.getElementById("keyState-"+p.id);
+    var on=!!this.value.trim();
+    st.textContent=on?"已填 Key ✓":"未填 Key";
+    st.className="keyState"+(on?" on":"");
+  });
+});
+var fbGrid=document.getElementById("fbGrid");
+FALLBACKS.forEach(function(f){
+  var row=document.createElement("div"); row.className="fbRow";
+  var opts=PROVIDERS.map(function(p){
+    return '<option value="'+p.id+'"'+(p.id===f.def?" selected":"")+'>'+escHtml(p.label)+'</option>';
+  }).join("");
+  row.innerHTML="<span>"+escHtml(f.label)+'</span><select id="fb-'+f.id+'" aria-label="'+escHtml(f.label)+' 的后备模型">'+opts+"</select>";
+  fbGrid.appendChild(row);
+});
+/* 本地保存:Key / Base / 模型 / 后备选择存 localStorage,刷新自动恢复 */
+var LS_KEY="ai-office-api-settings-v1";
+function saveApiSettings(){
+  try{
+    var data={providers:{},fallbacks:{}};
+    PROVIDERS.forEach(function(p){
+      data.providers[p.id]={
+        key:provInput(p.id,"key").value,
+        base:provInput(p.id,"base").value,
+        model:provInput(p.id,"model").value
+      };
+    });
+    FALLBACKS.forEach(function(f){
+      var sel=document.getElementById("fb-"+f.id);
+      if(sel) data.fallbacks[f.id]=sel.value;
+    });
+    localStorage.setItem(LS_KEY,JSON.stringify(data));
+  }catch(e){}
+}
+function restoreApiSettings(){
+  var data=null;
+  try{ data=JSON.parse(localStorage.getItem(LS_KEY)||"null"); }catch(e){}
+  if(!data) return;
+  PROVIDERS.forEach(function(p){
+    var d=data.providers&&data.providers[p.id];
+    if(!d) return;
+    if(d.key) provInput(p.id,"key").value=d.key;
+    if(d.base) provInput(p.id,"base").value=d.base;
+    if(d.model) provInput(p.id,"model").value=d.model;
+    var st=document.getElementById("keyState-"+p.id);
+    var on=!!provInput(p.id,"key").value.trim();
+    st.textContent=on?"已填 Key ✓":"未填 Key";
+    st.className="keyState"+(on?" on":"");
+  });
+  FALLBACKS.forEach(function(f){
+    var sel=document.getElementById("fb-"+f.id);
+    var v=data.fallbacks&&data.fallbacks[f.id];
+    if(sel&&v&&providerById(v)) sel.value=v;
+  });
+}
+restoreApiSettings();
+PROVIDERS.forEach(function(p){
+  ["key","base","model"].forEach(function(field){
+    provInput(p.id,field).addEventListener("input",saveApiSettings);
+  });
+});
+FALLBACKS.forEach(function(f){
+  var sel=document.getElementById("fb-"+f.id);
+  if(sel) sel.addEventListener("change",saveApiSettings);
+});
+var apiSettingsEl=document.getElementById("apiSettings");
+var btnApiSettings=document.getElementById("btnApiSettings");
+function setSettingsOpen(open){
+  apiSettingsEl.hidden=!open;
+  btnApiSettings.setAttribute("aria-expanded",open?"true":"false");
+  btnApiSettings.textContent=open?"收起设置":"API 设置";
+}
+btnApiSettings.addEventListener("click",function(){
+  setDockCollapsed(false);
+  setSettingsOpen(apiSettingsEl.hidden);
+});
+document.getElementById("btnClearKeys").addEventListener("click",function(){
+  PROVIDERS.forEach(function(p){
+    provInput(p.id,"key").value="";
+    var st=document.getElementById("keyState-"+p.id);
+    st.textContent="未填 Key"; st.className="keyState";
+  });
+  saveApiSettings();
+  setHint("已清除全部 Key（浏览器本地存储里的也一并清除了）。","ok");
+});
+
+/* 模式切换 */
+var segDemo=document.getElementById("segDemo"), segApi=document.getElementById("segApi");
+var logNote=document.getElementById("logNote");
+var DEMO_HINT="Enter 发送 · Shift+Enter 换行。页面内只做调度确认；点「复制指令给CEO」粘贴到聊天里，CEO Muse 会真正调用模型执行。";
+var API_HINT="API 模式：发送后会用你在「API 设置」里填的 Key 真实调用模型，结果显示在下方。Enter 发送 · Shift+Enter 换行。";
+function setApiMode(on){
+  apiMode=on;
+  segDemo.classList.toggle("active",!on);
+  segApi.classList.toggle("active",on);
+  segDemo.setAttribute("aria-pressed",on?"false":"true");
+  segApi.setAttribute("aria-pressed",on?"true":"false");
+  logNote.textContent=on?"API 模式 · 真实调用模型":"调度确认 · 尚未调用真实模型";
+  setHint(on?API_HINT:DEMO_HINT,"");
+  if(on) setSettingsOpen(true);
+}
+segDemo.addEventListener("click",function(){ setApiMode(false); });
+segApi.addEventListener("click",function(){ setApiMode(true); });
+
+/* 结果区行:进度 → 真实回复 / 错误,带复制按钮 */
+function addApiRow(name,role,color,meta){
+  var row=document.createElement("div"); row.className="logRow";
+  var av=document.createElement("span"); av.className="logAvatar";
+  av.style.background=color; av.textContent=name.charAt(0);
+  var tx=document.createElement("div"); tx.className="logText";
+  var b=document.createElement("b");
+  b.textContent=name+(role?"（"+role+"）":"")+"：";
+  tx.appendChild(b);
+  if(meta){
+    var m=document.createElement("span"); m.className="logMeta"; m.textContent=" "+meta;
+    tx.appendChild(m);
+  }
+  var body=document.createElement("div"); body.className="logReply";
+  tx.appendChild(body);
+  row.appendChild(av); row.appendChild(tx);
+  logEl.appendChild(row);
+  logEl.scrollTop=logEl.scrollHeight;
+  return {row:row,tx:tx,body:body};
+}
+function setRowProgress(r,text){
+  r.body.innerHTML='<span class="spinDot"></span>';
+  r.body.appendChild(document.createTextNode(text));
+  logEl.scrollTop=logEl.scrollHeight;
+}
+function setRowResult(r,text){
+  r.body.className="logReply";
+  r.body.textContent=text;
+  var acts=document.createElement("div"); acts.className="logActions";
+  var btn=document.createElement("button"); btn.type="button"; btn.textContent="复制结果";
+  btn.addEventListener("click",function(){
+    copyText(text,function(){ btn.textContent="已复制 ✓"; setTimeout(function(){btn.textContent="复制结果";},1600); });
+  });
+  acts.appendChild(btn);
+  r.tx.appendChild(acts);
+  logEl.scrollTop=logEl.scrollHeight;
+}
+function setRowError(r,text){
+  r.body.className="logErr";
+  r.body.textContent=text;
+  logEl.scrollTop=logEl.scrollHeight;
+}
+function copyText(text,done){
+  function fallback(){
+    var ta=document.createElement("textarea");
+    ta.value=text; ta.style.position="fixed"; ta.style.opacity="0";
+    document.body.appendChild(ta); ta.select();
+    try{ document.execCommand("copy"); done(); }
+    catch(e){ setHint("复制失败，请长按选中结果手动复制。","warn"); }
+    ta.remove();
+  }
+  if(navigator.clipboard&&navigator.clipboard.writeText){
+    navigator.clipboard.writeText(text).then(done,fallback);
+  }else fallback();
+}
+
+/* 真实调用:OpenAI 兼容 / Gemini 原生;错误原样抛出 */
+var API_TIMEOUT_MS=120000;
+function fetchWithTimeout(url,opts){
+  var ctrl=("AbortController" in window)?new AbortController():null;
+  var timer=null;
+  if(ctrl){
+    opts.signal=ctrl.signal;
+    timer=setTimeout(function(){ ctrl.abort(); },API_TIMEOUT_MS);
+  }
+  return fetch(url,opts).then(function(res){
+    if(timer) clearTimeout(timer);
+    return res;
+  },function(err){
+    if(timer) clearTimeout(timer);
+    if(err&&err.name==="AbortError"){
+      throw new Error("调用超时（"+(API_TIMEOUT_MS/1000)+" 秒未返回），请稍后重试或换一个模型。");
+    }
+    throw new Error("网络请求失败（可能是断网，或该接口被浏览器跨域 CORS 拦截）："+(err&&err.message?err.message:err));
+  });
+}
+function readErrorBody(res){
+  return res.text().then(function(txt){
+    var msg=txt;
+    try{
+      var j=JSON.parse(txt);
+      msg=(j.error&&(j.error.message||j.error.code))||j.message||txt;
+      if(j.error&&j.error.code&&j.error.message) msg=j.error.message+"（"+j.error.code+"）";
+    }catch(e){}
+    return "HTTP "+res.status+"："+String(msg).slice(0,600);
+  },function(){ return "HTTP "+res.status; });
+}
+function callProvider(pid,system,prompt){
+  var p=providerById(pid);
+  var key=providerKey(pid);
+  var base=provInput(pid,"base").value.trim().replace(/\/+$/,"");
+  var model=provInput(pid,"model").value.trim()||p.model;
+  if(!key){
+    var e=new Error("还没填 "+p.label+" 的 API Key。请点「API 设置」填好后再发送（不会假装调用成功）。");
+    e.missingKey=pid;
+    return Promise.reject(e);
+  }
+  var url,opts;
+  if(p.kind==="gemini"){
+    url=base+"/models/"+encodeURIComponent(model)+":generateContent";
+    opts={method:"POST",
+      headers:{"Content-Type":"application/json","x-goog-api-key":key},
+      body:JSON.stringify({
+        systemInstruction:{parts:[{text:system}]},
+        contents:[{role:"user",parts:[{text:prompt}]}],
+        generationConfig:{maxOutputTokens:2048,temperature:0.7}
+      })};
+  }else{
+    url=base+"/chat/completions";
+    opts={method:"POST",
+      headers:{"Content-Type":"application/json","Authorization":"Bearer "+key},
+      body:JSON.stringify({
+        model:model,
+        messages:[{role:"system",content:system},{role:"user",content:prompt}],
+        max_tokens:2048,temperature:0.7
+      })};
+  }
+  return fetchWithTimeout(url,opts).then(function(res){
+    if(!res.ok) return readErrorBody(res).then(function(m){ throw new Error(p.label+" 接口返回错误 — "+m); });
+    return res.json();
+  }).then(function(j){
+    var text="";
+    if(p.kind==="gemini"){
+      var cand=j.candidates&&j.candidates[0];
+      if(cand&&cand.content&&cand.content.parts){
+        text=cand.content.parts.map(function(x){return x.text||"";}).join("");
+      }
+      if(!text&&j.promptFeedback&&j.promptFeedback.blockReason){
+        throw new Error("Gemini 拦截了这次请求："+j.promptFeedback.blockReason);
+      }
+    }else{
+      var ch=j.choices&&j.choices[0];
+      var c=ch&&ch.message&&ch.message.content;
+      if(typeof c==="string") text=c;
+      else if(Array.isArray(c)) text=c.map(function(x){return x.text||"";}).join("");
+    }
+    if(!text||!text.trim()) throw new Error(p.label+" 返回了空内容（模型 "+model+"），请重试。");
+    return {text:text.trim(),providerLabel:p.label,model:model};
+  });
+}
+function systemFor(mid){
+  var base=ROLE_PROMPTS[mid]||"你是 AI 办公室的成员，认真完成老板交代的工作。";
+  return base+(selectedMode==="qa"
+    ?"老板现在是在提问，请直接、清楚地回答问题本身。"
+    :"老板现在是在派活，请直接交付成果，不要只说计划。")
+    +"用简体中文回复。";
+}
+function callMember(mid,prompt){
+  var pid=providerForMember(mid);
+  return callProvider(pid,systemFor(mid),prompt);
+}
+function focusMissingKey(pid){
+  setDockCollapsed(false);
+  setSettingsOpen(true);
+  var el=provInput(pid,"key");
+  if(el){ el.scrollIntoView({block:"center",behavior:"smooth"}); setTimeout(function(){el.focus();},350); }
+}
+
+function dispatchApi(){
+  var text=requireInput();
+  if(!text) return;
+  setDockCollapsed(false);
+  logWrap.hidden=false;
+  var t=targetById(selectedTarget);
+  var modeLabel=selectedMode==="qa"?"回答问题":"派活工作";
+  addLogGroupHead(nowTime()+" · 老板指令 → "+t.label+"（"+modeLabel+" · API 模式）："+text);
+  flashBoard();
+  dispatching=true; btnSend.disabled=true;
+  function done(){ dispatching=false; btnSend.disabled=false; }
+
+  if(selectedTarget==="all"||selectedTarget==="muse"){
+    runPipelineApi(text,done);
+    return;
+  }
+  var m=memberById(selectedTarget);
+  var pid=providerForMember(selectedTarget);
+  var p=providerById(pid);
+  var model=provInput(pid,"model").value.trim()||p.model;
+  var meta="实际调用："+p.label+" · "+model+(pid!==selectedTarget?"（后备模型）":"");
+  m.task=(selectedMode==="qa"?"老板提问：":"老板指令：")+trunc(text,52);
+  activateMember(m,"API 调用中…",API_TIMEOUT_MS);
+  boardNote="API 模式 · "+m.name+" 正在真实调用模型 · 点开看分工";
+  renderTaskBoard();
+  var r=addApiRow(m.name,t.role,t.color,meta);
+  setRowProgress(r,"正在调用 "+p.label+"（"+model+"）…");
+  callMember(selectedTarget,text).then(function(out){
+    setRowResult(r,out.text);
+    activateMember(m,"完成 ✓",4000);
+    boardNote="API 模式 · "+m.name+" 已交付 · 点开看分工";
+    renderTaskBoard();
+    setHint(m.name+" 已真实调用 "+out.providerLabel+"（"+out.model+"）完成，结果在上方，可点「复制结果」。","ok");
+    done();
+  },function(err){
+    setRowError(r,"调用失败："+err.message);
+    boardNote="API 模式 · "+m.name+" 调用失败 · 点开看分工";
+    renderTaskBoard();
+    if(err.missingKey) focusMissingKey(err.missingKey);
+    setHint("调用失败，原因已原样显示在结果区，修好后可重新发送。","warn");
+    done();
+  });
+}
+
+function runPipelineApi(text,done){
+  var ceo=memberById("muse");
+  ceo.task="CEO统筹：调度全员流水线推进「"+trunc(text,36)+"」（API 模式）";
+  activateMember(ceo,"全员流水线，开跑！",5000);
+  boardNote="API 模式 · 全员流水线真实调用中 · 点开看分工";
+  renderTaskBoard();
+  addLogRow("CEO Muse","统筹编排","#8a4fb8",
+    "收到，老板！我来编排流水线（我不冒充 API 调用）：Gemini 方案 → DeepSeek 分析 → 千问整理 → 豆包润色 → Alex 审批，每一步真实调用、输出传给下一步。");
+  var outputs=[];
+  var idx=0;
+  function stepPrompt(step){
+    var prev=outputs.length
+      ?"\n\n【上一步（"+outputs[outputs.length-1].step+"）的输出】\n"+outputs[outputs.length-1].text
+      :"";
+    var head=selectedMode==="qa"
+      ?"老板的问题是：「"+text+"」\n你在流水线中负责「"+step.step+"」，请在前序输出基础上完成你这一棒。"
+      :"老板的任务是：「"+text+"」\n你在流水线中负责「"+step.step+"」，请在前序输出基础上完成你这一棒，直接交付成果。";
+    return head+prev;
+  }
+  function askSkip(r,step){
+    return new Promise(function(resolve){
+      var acts=document.createElement("div"); acts.className="logActions";
+      var skip=document.createElement("button"); skip.type="button";
+      skip.textContent="跳过「"+step.step+"」继续";
+      var stop=document.createElement("button"); stop.type="button"; stop.className="stop";
+      stop.textContent="停止流水线";
+      skip.addEventListener("click",function(){ skip.disabled=true; stop.disabled=true; resolve(true); });
+      stop.addEventListener("click",function(){ skip.disabled=true; stop.disabled=true; resolve(false); });
+      acts.appendChild(skip); acts.appendChild(stop);
+      r.tx.appendChild(acts);
+      logEl.scrollTop=logEl.scrollHeight;
+    });
+  }
+  function next(){
+    if(idx>=PIPELINE.length){
+      var finalText=outputs.length?outputs[outputs.length-1].text:"（流水线没有产出）";
+      var fr=addApiRow("CEO Muse","汇总汇报","#8a4fb8","流水线最终结果");
+      setRowResult(fr,finalText);
+      boardNote="API 模式 · 全员流水线完成 · 点开看分工";
+      renderTaskBoard();
+      setHint("全员流水线完成，最终结果在上方，可点「复制结果」。","ok");
+      done();
+      return;
+    }
+    var step=PIPELINE[idx];
+    var m=memberById(step.id), tg=targetById(step.id);
+    var pid=providerForMember(step.id);
+    var p=providerById(pid);
+    var model=provInput(pid,"model").value.trim()||p.model;
+    var meta="第 "+(idx+1)+" 棒 · 实际调用："+p.label+" · "+model+(pid!==step.id?"（后备模型）":"");
+    m.task=step.task.replace("{t}",trunc(text,36));
+    activateMember(m,tg.bubbleWork,API_TIMEOUT_MS);
+    renderTaskBoard();
+    var r=addApiRow(m.name,step.step,tg.color,meta);
+    setRowProgress(r,"正在调用 "+p.label+"（"+model+"）…");
+    callMember(step.id,stepPrompt(step)).then(function(out){
+      setRowResult(r,out.text);
+      outputs.push({step:step.step,text:out.text});
+      activateMember(m,"完成 ✓",3500);
+      idx++;
+      next();
+    },function(err){
+      setRowError(r,"这一步调用失败："+err.message);
+      if(err.missingKey) focusMissingKey(err.missingKey);
+      askSkip(r,step).then(function(cont){
+        if(cont){ idx++; next(); }
+        else{
+          setHint("流水线已停在「"+step.step+"」这一步。修好 Key 或接口后可重新发送。","warn");
+          done();
+        }
+      });
+    });
+  }
+  next();
+}
 
 })();
 </script>
