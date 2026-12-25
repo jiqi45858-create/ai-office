@@ -8,6 +8,8 @@
 <title>AI办公室</title>
 <style>
   *{box-sizing:border-box;-webkit-tap-highlight-color:transparent}
+  button{touch-action:manipulation}
+  button:focus-visible{outline:2px solid #0e9b8a;outline-offset:2px}
   html,body{height:100%}
   body{
     margin:0;overflow:hidden;
@@ -154,7 +156,7 @@
   #controls button:active{transform:scale(.94)}
   #controls svg{width:19px;height:19px;flex:none}
   #controls button.pill{
-    width:auto;height:38px;border-radius:999px;padding:0 14px;gap:6px;
+    width:auto;height:40px;border-radius:999px;padding:0 14px;gap:6px;
     font:600 12.5px/1 inherit;white-space:nowrap;
   }
   #controls button.pill svg{width:16px;height:16px}
@@ -271,7 +273,7 @@
   /* 任务看板操作按钮 */
   #boardActions{display:flex;gap:8px;margin-top:10px}
   #boardActions button{
-    flex:0 1 auto;border-radius:999px;cursor:pointer;padding:7px 16px;
+    flex:0 1 auto;border-radius:999px;cursor:pointer;min-height:38px;padding:7px 16px;
     font:700 12.5px/1.25 inherit;white-space:nowrap;
     transition:background .15s ease,color .15s ease,transform .1s ease;
   }
@@ -306,15 +308,17 @@
   .dockTitle .dockSub{display:block;font-size:11.5px;color:#9a8b70;margin-top:1px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
   #dockToggle{
     margin-left:auto;flex:none;border:0;cursor:pointer;border-radius:999px;
-    background:#f5efe1;color:#7a6f5c;padding:7px 14px;font:600 12.5px/1.2 inherit;
+    background:#f5efe1;color:#7a6f5c;min-height:38px;padding:7px 14px;font:600 12.5px/1.2 inherit;
+    transition:background .15s ease,transform .1s ease;
   }
+  #dockToggle:active{transform:scale(.96)}
   #dockToggle:hover{background:#efe4cf;color:#5c4a26}
   #commandDock.collapsed #dockBody{display:none}
   #memberChips{display:flex;flex-wrap:wrap;gap:6px;margin-top:10px}
   .chip{
     display:inline-flex;align-items:center;gap:6px;cursor:pointer;
     border:1.5px solid rgba(160,140,100,.35);background:#fff;color:#6b6050;
-    border-radius:999px;padding:6px 12px;font:600 12.5px/1.25 inherit;
+    border-radius:999px;min-height:36px;padding:6px 12px;font:600 12.5px/1.25 inherit;
     transition:background .15s ease,color .15s ease,border-color .15s ease,transform .1s ease;
   }
   .chip .cdot{width:8px;height:8px;border-radius:50%;flex:none}
@@ -332,12 +336,19 @@
   #commandInput.shake{animation:shake .4s ease}
   @keyframes shake{0%,100%{transform:translateX(0)}25%{transform:translateX(-5px)}75%{transform:translateX(5px)}}
   .dockSide{flex:none;width:238px;display:flex;flex-direction:column;gap:8px}
-  .modeSeg{display:flex;background:#f5efe1;border-radius:12px;padding:3px;gap:3px}
+  .modeSeg{position:relative;display:flex;background:#f5efe1;border-radius:12px;padding:3px;gap:3px}
   .modeSeg button{
-    flex:1;border:0;background:transparent;cursor:pointer;border-radius:9px;
-    padding:8px 6px;font:600 13px/1.2 inherit;color:#7a6f5c;transition:background .15s ease,color .15s ease;
+    position:relative;z-index:1;flex:1;border:0;background:transparent;cursor:pointer;border-radius:9px;
+    min-height:38px;padding:8px 6px;font:600 13px/1.2 inherit;color:#7a6f5c;transition:color .2s ease;
   }
-  .modeSeg button.active{background:#fff;color:#8a5f2a;box-shadow:0 2px 7px rgba(120,100,60,.22)}
+  .modeSeg button.active{color:#8a5f2a}
+  .segThumb{
+    position:absolute;top:3px;left:3px;height:calc(100% - 6px);width:calc(50% - 4.5px);
+    border-radius:9px;background:#fff;box-shadow:0 2px 7px rgba(120,100,60,.22);
+    pointer-events:none;will-change:transform;
+    transition:transform .28s cubic-bezier(.32,1.2,.4,1),background-color .25s ease,box-shadow .25s ease;
+  }
+  .modeSeg[data-active="qa"] .segThumb{transform:translateX(calc(100% + 3px))}
   .dockBtns{display:flex;gap:8px;flex:1}
   .dockBtns button{
     flex:1;border-radius:12px;cursor:pointer;padding:10px 8px;
@@ -372,28 +383,56 @@
     font-size:11px;font-weight:700;line-height:17px;vertical-align:1px;
   }
   /* ===== API 模式 ===== */
-  .apiSeg{display:flex;background:#f5efe1;border-radius:999px;padding:3px;gap:3px;flex:none}
-  .apiSeg button{
-    border:0;background:transparent;cursor:pointer;border-radius:999px;
-    padding:6px 13px;font:700 12.5px/1.2 inherit;color:#7a6f5c;white-space:nowrap;
-    transition:background .15s ease,color .15s ease;
+  .apiSeg{position:relative;display:flex;background:#f5efe1;border-radius:999px;padding:3px;gap:3px;flex:none}
+  .apiSeg .segThumb{border-radius:999px}
+  .apiSeg[data-active="api"] .segThumb{
+    transform:translateX(calc(100% + 3px));background:#0e9b8a;
+    box-shadow:0 2px 8px rgba(14,155,138,.4);
   }
-  .apiSeg button.active{background:#0e9b8a;color:#fff;box-shadow:0 2px 8px rgba(14,155,138,.4)}
-  .apiSeg button.active.demo{background:#fff;color:#8a5f2a;box-shadow:0 2px 7px rgba(120,100,60,.22)}
+  .apiSeg button{
+    position:relative;z-index:1;flex:1;border:0;background:transparent;cursor:pointer;border-radius:999px;
+    min-height:36px;padding:6px 13px;font:700 12.5px/1.2 inherit;color:#7a6f5c;white-space:nowrap;
+    transition:color .2s ease;
+  }
+  .apiSeg button.active{color:#8a5f2a}
+  .apiSeg[data-active="api"] button.active{color:#fff}
+  .apiSeg button:active{transform:scale(.97)}
   #btnApiSettings{
     flex:none;border:1.5px solid rgba(14,155,138,.55);cursor:pointer;border-radius:999px;
-    background:#e9f7f4;color:#0b7a6c;padding:7px 13px;font:700 12.5px/1.2 inherit;white-space:nowrap;
+    background:#e9f7f4;color:#0b7a6c;min-height:38px;padding:7px 13px;font:700 12.5px/1.2 inherit;white-space:nowrap;
+    transition:background .15s ease,transform .1s ease;
   }
+  #btnApiSettings:active{transform:scale(.96)}
   #btnApiSettings:hover{background:#d9f0eb}
   .dockHead{flex-wrap:wrap}
   .apiSeg{margin-left:auto}
   #dockToggle{margin-left:0}
+  /* 设置面板为浮层:展开/收起只走 transform+opacity(GPU),不撑高指令框、
+     不挤压场景触发逐帧重绘,滚动位置保持不动;内容预渲染,只切显隐 */
   #apiSettings{
-    max-height:40dvh;overflow-y:auto;overscroll-behavior:contain;
-    margin-top:10px;border:1.5px solid rgba(14,155,138,.45);border-radius:14px;
+    position:absolute;left:50%;bottom:calc(100% + 10px);z-index:60;
+    width:min(1020px,calc(100% - 24px));
+    max-height:min(56dvh,560px);overflow-y:auto;overscroll-behavior:contain;
+    border:1.5px solid rgba(14,155,138,.45);border-radius:16px;
     background:#f4fbf9;padding:12px 14px;
+    box-shadow:0 18px 44px rgba(63,80,70,.3);
+    opacity:0;visibility:hidden;pointer-events:none;
+    transform:translate(-50%,14px) scale(.99);
+    transition:opacity .26s ease,transform .28s cubic-bezier(.32,1.1,.4,1),visibility 0s linear .28s;
+    will-change:transform,opacity;
   }
-  #apiSettings[hidden]{display:none}
+  #apiSettings.open{
+    opacity:1;visibility:visible;pointer-events:auto;
+    transform:translate(-50%,0) scale(1);
+    transition:opacity .24s ease,transform .28s cubic-bezier(.32,1.1,.4,1),visibility 0s;
+  }
+  .apiSetHead{display:flex;align-items:center;gap:8px;margin-bottom:9px}
+  .apiSetHead strong{font-size:14px;color:#0b7a6c}
+  #btnApiClose{
+    margin-left:auto;width:36px;height:36px;border:0;border-radius:50%;cursor:pointer;
+    background:#e9f7f4;color:#0b7a6c;font-size:16px;line-height:1;flex:none;
+  }
+  #btnApiClose:active{transform:scale(.94)}
   .apiWarn{
     font-size:12.5px;line-height:1.6;color:#8a5a12;background:#fdf3e0;
     border:1px solid rgba(240,161,60,.55);border-radius:10px;padding:8px 11px;font-weight:600;
@@ -439,18 +478,18 @@
   @keyframes spinPulse{0%,100%{transform:scale(1);opacity:1}50%{transform:scale(1.5);opacity:.55}}
   @media (prefers-reduced-motion:reduce){.spinDot{animation:none}}
   @media (max-width:640px){
-    .dockHead{flex-wrap:nowrap;gap:7px}
+    .dockHead{flex-wrap:nowrap;gap:6px}
     .dockTitle strong{display:none}
-    .apiSeg button{padding:5px 8px;font-size:11.5px}
-    #btnApiSettings{padding:6px 8px;font-size:11.5px}
-    #dockToggle{padding:6px 8px;font-size:11.5px}
+    .apiSeg button{min-height:38px;padding:6px 8px;font-size:11.5px}
+    #btnApiSettings{min-height:38px;padding:6px 8px;font-size:11.5px}
+    #dockToggle{min-height:38px;padding:6px 8px;font-size:11.5px}
+    #apiSettings{max-height:min(54dvh,560px);padding:10px}
     #dockBody{max-height:calc(42dvh - 46px);overflow-y:auto;overscroll-behavior:contain;padding-right:2px}
     #memberChips{gap:5px}
     .chip{padding:4px 8px;font-size:11.5px}
     #commandInput{min-height:40px}
     #taskBoard{width:min(292px,calc(100vw - 20px))}
     .provGrid{grid-template-columns:1fr}
-    #apiSettings{padding:10px}
     #dispatchLog{max-height:220px}
   }
   /* 全局反馈提示条:任何按钮点了都立刻有可见回音 */
@@ -458,7 +497,7 @@
     position:fixed;left:50%;z-index:1000;pointer-events:none;
     top:calc(12px + env(safe-area-inset-top,0px));
     transform:translate(-50%,-16px);opacity:0;
-    max-width:min(92vw,560px);text-align:center;
+    max-width:min(92vw,440px);text-align:center;will-change:transform,opacity;
     background:rgba(63,55,41,.94);color:#fdf6e3;border-radius:999px;
     padding:10px 18px;font-size:13.5px;font-weight:700;line-height:1.45;
     box-shadow:0 10px 26px rgba(63,55,41,.35);
@@ -467,6 +506,9 @@
   #toast.show{opacity:1;transform:translate(-50%,0)}
   #toast.err{background:rgba(180,35,24,.96)}
   @media (prefers-reduced-motion:reduce){#toast{transition:none}}
+  @media (prefers-reduced-motion:reduce){
+    .segThumb,#apiSettings,#apiSettings.open{transition:opacity .01s linear,visibility 0s}
+  }
   #legend{pointer-events:none}
   #btnSendCmd.executing{background:linear-gradient(135deg,#0e9b8a,#0b7a6c)}
   @media (max-width:640px){
@@ -553,7 +595,8 @@
           <span class="dockSub">选成员、写任务或问题，一键调动他们</span>
         </div>
       </div>
-      <div class="apiSeg" role="group" aria-label="运行模式">
+      <div class="apiSeg" id="apiSeg" data-active="demo" role="group" aria-label="运行模式">
+        <span class="segThumb" aria-hidden="true"></span>
         <button type="button" id="segDemo" class="active demo" aria-pressed="true">演示模式</button>
         <button type="button" id="segApi" aria-pressed="false">API 模式</button>
       </div>
@@ -565,22 +608,13 @@
         <button id="btnDaily" type="button">发布今日任务</button>
         <button id="btnAuto" type="button" aria-pressed="true">自主活动：开</button>
       </div>
-      <section id="apiSettings" hidden aria-label="API 设置">
-        <div class="apiWarn">🔑 Key 只存在你自己的浏览器里（localStorage），不会上传、不会进开源代码。调用会消耗你各服务商账户的额度；不用时点下方「清除全部 Key」。</div>
-        <div class="provGrid" id="provGrid"></div>
-        <div class="fbTitle">无专属 API 的员工 · 后备模型（复用上面已填的 Key）</div>
-        <div class="fbGrid" id="fbGrid"></div>
-        <div class="apiSetFoot">
-          <button id="btnClearKeys" type="button">清除全部 Key</button>
-          <span class="note">Base URL 与模型名可改（千问绑业务空间专属地址的，在这里改 Base）。GPT 的 OpenAI 接口可能被浏览器跨域拦截，失败会如实显示原因。</span>
-        </div>
-      </section>
       <div id="memberChips" role="group" aria-label="选择要调动的成员"></div>
       <div class="dockMain">
         <textarea id="commandInput" rows="2" aria-label="任务或问题"
           placeholder="例如：豆包去一趟CEO办公室谈方案 / 豆包把这份文案写出来：…… / 所有人汇报进度"></textarea>
         <div class="dockSide">
-          <div class="modeSeg" role="group" aria-label="模式选择">
+          <div class="modeSeg" id="modeSeg" data-active="work" role="group" aria-label="模式选择">
+            <span class="segThumb" aria-hidden="true"></span>
             <button type="button" data-mode="work" class="active" aria-pressed="true">派活工作</button>
             <button type="button" data-mode="qa" aria-pressed="false">回答问题</button>
           </div>
@@ -597,6 +631,19 @@
       </div>
     </div>
   </div>
+  <section id="apiSettings" aria-label="API 设置" aria-hidden="true">
+    <div class="apiSetHead"><strong>API 设置</strong>
+      <button id="btnApiClose" type="button" aria-label="关闭 API 设置">✕</button>
+    </div>
+    <div class="apiWarn">🔑 Key 只存在你自己的浏览器里（localStorage），不会上传、不会进开源代码。调用会消耗你各服务商账户的额度；不用时点下方「清除全部 Key」。</div>
+    <div class="provGrid" id="provGrid"></div>
+    <div class="fbTitle">无专属 API 的员工 · 后备模型（复用上面已填的 Key）</div>
+    <div class="fbGrid" id="fbGrid"></div>
+    <div class="apiSetFoot">
+        <button id="btnClearKeys" type="button">清除全部 Key</button>
+        <span class="note">Base URL 与模型名可改（千问绑业务空间专属地址的，在这里改 Base）。GPT 的 OpenAI 接口可能被浏览器跨域拦截，失败会如实显示原因。</span>
+    </div>
+  </section>
  </section>
 </div>
 <div id="toast" role="status" aria-live="polite"></div>
@@ -606,13 +653,36 @@
 "use strict";
 /* ===== 全局反馈与错误捕获:任何点击/错误都不许静默 ===== */
 var toastEl=document.getElementById("toast"), toastTimer=null;
-function showToast(msg,isErr){
+function showToast(msg,isErr,ms){
   if(!toastEl) return;
   toastEl.textContent=msg;
   toastEl.dataset.t=Date.now();
   toastEl.className="show"+(isErr?" err":"");
   if(toastTimer) clearTimeout(toastTimer);
-  toastTimer=setTimeout(function(){ toastEl.className=""; },3400);
+  toastTimer=setTimeout(function(){ toastEl.className=""; },ms||3400);
+}
+/* 切换类控件:手指按下瞬间就切换(不等抬手后的 click),高亮/指示器立刻动;
+   随后的 click 被吞掉防重复触发;键盘 Enter/空格走 click 兜底。
+   快速连点以最后一次按下为准,动画可中断续接。 */
+function bindInstant(el,fn){
+  var handled=false,token=0;
+  el.addEventListener("pointerdown",function(ev){
+    if(ev.pointerType==="mouse"&&ev.button!==0) return;
+    handled=true;
+    var my=++token;
+    /* 按住多久松手都只算一次:松手后紧随的 click 被吞,之后清标记;
+       若拖到按钮外松手没有 click,标记也在松手后清除,不误吞下一次键盘触发 */
+    window.addEventListener("pointerup",function up(){
+      window.removeEventListener("pointerup",up);
+      setTimeout(function(){ if(token===my) handled=false; },0);
+    });
+    fn(ev);
+  });
+  el.addEventListener("pointercancel",function(){ handled=false; token++; });
+  el.addEventListener("click",function(ev){
+    if(handled){ handled=false; return; }
+    fn(ev);
+  });
 }
 function reportError(msg){
   showToast("出错了："+msg,true);
@@ -1142,7 +1212,7 @@ var zones=[
  {id:"z-open",tag:"开放工位",u:0.40,v:0.97,dy:-6,area:"办公区 · 中部",desc:"圆桌加开放工位，方便随时凑一起讨论。",statusText:"区域"},
  {id:"z-meet",tag:"会议室",u:0.95,v:0.05,dy:-128,area:"办公区 · 右侧",desc:"玻璃会议室，白板上是本季度的柱状图。",statusText:"区域"},
  {id:"z-mac",tag:"MacBook",u:0.89,v:0.32,dy:-128,area:"服务器区旁",desc:"常开的 MacBook，跑着日常的自动化任务。",status:"working"},
- {id:"z-server",tag:"服务器间",u:0.90,v:0.66,dy:-6,area:"办公区 · 右下",desc:"三台黑色机柜，Altare 在这里值守。",status:"working"},
+ {id:"z-server",tag:"服务器间",u:0.90,v:0.66,dy:-54,area:"办公区 · 右下",desc:"三台黑色机柜，Altare 在这里值守。",status:"working"},
  {id:"z-phone",tag:"手机副屏",u:0.75,v:0.74,dy:-30,area:"服务器区",desc:"手机投屏的副屏，实时显示运行状态。",status:"working"}
 ];
 var tagEls={};
@@ -1623,7 +1693,7 @@ document.addEventListener("gesturestart",function(ev){ ev.preventDefault(); });
 /* --- 模式切换 / 复位视角 / 键盘 --- */
 var btnMode=document.getElementById("btnMode");
 var btnModeText=document.getElementById("btnModeText");
-btnMode.addEventListener("click",function(){
+bindInstant(btnMode,function(){
   dragMode=dragMode==="rotate"?"pan":"rotate";
   var pan=dragMode==="pan";
   btnMode.setAttribute("aria-pressed",pan?"true":"false");
@@ -1632,7 +1702,7 @@ btnMode.addEventListener("click",function(){
     :"切换拖动模式：当前旋转，点按切换为平移");
   btnModeText.textContent=pan?"平移":"旋转";
   stage.classList.toggle("panmode",pan);
-  showToast(pan?"已切换为平移模式：拖动画面移动位置":"已切换为旋转模式：上下左右拖动无死角旋转");
+  showToast(pan?"已切换为平移模式：拖动画面移动位置":"已切换为旋转模式：上下左右拖动无死角旋转",false,1800);
 });
 function resetView(){
   hideHint();
@@ -1669,11 +1739,19 @@ stage.addEventListener("keydown",function(ev){
 });
 
 /* 尺寸变化(转屏/指令框收起)后重新量测并摆正名牌 */
+var resizeRaf=null,lastWrapW=0,lastWrapH=0;
 function onResize(){
-  measure();
-  clampPan(tgt);
-  render(true);
-  ensureLoop();
+  if(resizeRaf!==null) return; /* 同一帧内多次尺寸通知只处理一次 */
+  resizeRaf=requestAnimationFrame(function(){
+    resizeRaf=null;
+    var w=sceneWrap.clientWidth,h=sceneWrap.clientHeight;
+    if(w===lastWrapW&&h===lastWrapH&&stage.offsetWidth===stageW) return;
+    lastWrapW=w; lastWrapH=h;
+    measure();
+    clampPan(tgt);
+    render(true);
+    ensureLoop();
+  });
 }
 if(window.ResizeObserver){
   var ro=new ResizeObserver(onResize);
@@ -1957,16 +2035,19 @@ function selectTarget(id){
 }
 selectTarget("all");
 
-Array.prototype.forEach.call(document.querySelectorAll(".modeSeg button"),function(b){
-  b.addEventListener("click",function(){
+var modeSegEl=document.getElementById("modeSeg");
+Array.prototype.forEach.call(modeSegEl.querySelectorAll("button"),function(b){
+  bindInstant(b,function(){
+    if(selectedMode===b.dataset.mode) return; /* 已是该模式:指示器不动,不重复弹提示 */
     selectedMode=b.dataset.mode;
-    Array.prototype.forEach.call(document.querySelectorAll(".modeSeg button"),function(x){
+    modeSegEl.dataset.active=selectedMode;
+    Array.prototype.forEach.call(modeSegEl.querySelectorAll("button"),function(x){
       var on=x===b;
       x.classList.toggle("active",on);
       x.setAttribute("aria-pressed",on?"true":"false");
     });
     selectTarget(selectedTarget);
-    showToast(selectedMode==="qa"?"已切换为「回答问题」：被问成员会给出答复":"已切换为「派活工作」：成员会执行并交付成果");
+    showToast(selectedMode==="qa"?"已切换为「回答问题」：被问成员会给出答复":"已切换为「派活工作」：成员会执行并交付成果",false,1800);
   });
 });
 
@@ -1975,10 +2056,10 @@ function setDockCollapsed(collapsed){
   dockToggle.textContent=collapsed?"展开 ▴":"收起 ▾";
   dockToggle.setAttribute("aria-expanded",collapsed?"false":"true");
 }
-dockToggle.addEventListener("click",function(){
+bindInstant(dockToggle,function(){
   var collapsed=!dock.classList.contains("collapsed");
   setDockCollapsed(collapsed);
-  showToast(collapsed?"指令框已收起，点「展开」恢复":"指令框已展开，可以下令了");
+  showToast(collapsed?"指令框已收起，点「展开」恢复":"指令框已展开，可以下令了",false,1800);
 });
 
 document.getElementById("cardDispatch").addEventListener("click",function(){
@@ -3458,34 +3539,61 @@ function restoreApiSettings(){
   });
 }
 restoreApiSettings();
+/* 输入时防抖保存:逐字同步写 localStorage 会卡主线程;切后台/关页面时补写 */
+var saveTimer=null;
+function scheduleSaveApiSettings(){
+  if(saveTimer) clearTimeout(saveTimer);
+  saveTimer=setTimeout(function(){ saveTimer=null; saveApiSettings(); },300);
+}
+function flushSaveApiSettings(){
+  if(saveTimer){ clearTimeout(saveTimer); saveTimer=null; saveApiSettings(); }
+}
+window.addEventListener("pagehide",flushSaveApiSettings);
+document.addEventListener("visibilitychange",function(){
+  if(document.visibilityState==="hidden") flushSaveApiSettings();
+});
 PROVIDERS.forEach(function(p){
   ["key","base","model"].forEach(function(field){
-    provInput(p.id,field).addEventListener("input",saveApiSettings);
+    provInput(p.id,field).addEventListener("input",scheduleSaveApiSettings);
   });
 });
 FALLBACKS.forEach(function(f){
   var sel=document.getElementById("fb-"+f.id);
-  if(sel) sel.addEventListener("change",saveApiSettings);
+  if(sel) sel.addEventListener("change",scheduleSaveApiSettings);
 });
+function scrollPanelTo(el){
+  var panel=document.getElementById("apiSettings");
+  if(!panel||!el) return;
+  var pr=panel.getBoundingClientRect(), er=el.getBoundingClientRect();
+  if(er.top>=pr.top+8&&er.bottom<=pr.bottom-8) return; /* 已可见就不动 */
+  panel.scrollTo({top:panel.scrollTop+(er.top-pr.top)-panel.clientHeight/2+er.height/2,
+    behavior:reducedMotion?"auto":"smooth"});
+}
 document.getElementById("apiSettings").addEventListener("focusin",function(ev){
   var el=ev.target;
-  if(el&&el.tagName==="INPUT"){
-    setTimeout(function(){ el.scrollIntoView({block:"center",behavior:"smooth"}); },320);
-  }
+  if(el&&el.tagName==="INPUT") setTimeout(function(){ scrollPanelTo(el); },320);
 });
 var apiSettingsEl=document.getElementById("apiSettings");
 var btnApiSettings=document.getElementById("btnApiSettings");
+function isSettingsOpen(){ return apiSettingsEl.classList.contains("open"); }
 function setSettingsOpen(open){
-  apiSettingsEl.hidden=!open;
+  if(isSettingsOpen()===open) return;
+  apiSettingsEl.classList.toggle("open",open);
+  apiSettingsEl.setAttribute("aria-hidden",open?"false":"true");
+  if("inert" in apiSettingsEl) apiSettingsEl.inert=!open;
   btnApiSettings.setAttribute("aria-expanded",open?"true":"false");
   btnApiSettings.textContent=open?"收起设置":"API 设置";
 }
-btnApiSettings.addEventListener("click",function(){
+if("inert" in apiSettingsEl) apiSettingsEl.inert=true;
+bindInstant(btnApiSettings,function(){
   setDockCollapsed(false);
-  var open=apiSettingsEl.hidden;
+  var open=!isSettingsOpen();
   setSettingsOpen(open);
-  showToast(open?"API 设置已展开：填好 Key（星星遮罩）自动保存":"API 设置已收起");
-  if(open) setTimeout(function(){ apiSettingsEl.scrollIntoView({block:"nearest",behavior:"smooth"}); },60);
+  showToast(open?"API 设置已展开：填好 Key（星星遮罩）自动保存":"API 设置已收起",false,1800);
+});
+bindInstant(document.getElementById("btnApiClose"),function(){
+  setSettingsOpen(false);
+  showToast("API 设置已收起",false,1400);
 });
 document.getElementById("btnClearKeys").addEventListener("click",function(){
   PROVIDERS.forEach(function(p){
@@ -3498,36 +3606,61 @@ document.getElementById("btnClearKeys").addEventListener("click",function(){
   showToast("已清除全部 Key");
 });
 
-/* 模式切换 */
+/* 模式切换:只做轻量状态变更——指示器滑动 + 面板浮层显隐 + 文案,
+   不滚动页面、不抢焦点、不重绘场景、不打断指令队列与走动演出。
+   旧版毛病:切回演示不关面板(看起来没反应);切 API 强制 scrollIntoView
+   平滑滚动与面板撑高打架,页面跳动像卡住。 */
 var segDemo=document.getElementById("segDemo"), segApi=document.getElementById("segApi");
+var apiSegEl=document.getElementById("apiSeg");
 var logNote=document.getElementById("logNote");
 var DEMO_HINT="演示模式为模拟对话（人格模拟，非真实模型），填 Key 切 API 模式可与真实模型对话。直接点名下令即可，如「豆包去一趟CEO办公室谈方案」。Enter 发送 · Shift+Enter 换行。";
 var API_HINT="API 模式 · 本人真身：豆包用豆包模型、DeepSeek 用 DeepSeek、千问用千问、Gemini 用 Gemini、GPT 用 GPT，答复原样显示并标注实际模型。Enter 发送 · Shift+Enter 换行。";
+var MODE_KEY="ai-office-mode-v1", modeSaveTimer=null;
+function scheduleSaveMode(){
+  if(modeSaveTimer) clearTimeout(modeSaveTimer);
+  modeSaveTimer=setTimeout(function(){
+    modeSaveTimer=null;
+    try{ localStorage.setItem(MODE_KEY,apiMode?"api":"demo"); }catch(e){}
+  },300);
+}
 function setApiMode(on,opts){
   opts=opts||{};
+  var changed=apiMode!==on;
   apiMode=on;
+  apiSegEl.dataset.active=on?"api":"demo"; /* 滑动指示器先动,手指立刻有反馈 */
   segDemo.classList.toggle("active",!on);
   segApi.classList.toggle("active",on);
   segDemo.setAttribute("aria-pressed",on?"false":"true");
   segApi.setAttribute("aria-pressed",on?"true":"false");
+  if(!changed&&!opts.fromRestore){
+    /* 点已选中的一边:面板状态对齐到该模式,并给一句明确回音,不装死 */
+    setSettingsOpen(on);
+    showToast(on?"已是 API 模式：设置面板已展开，填好 Key 即可对话"
+                :"已是演示模式：人格模拟对话，无需 Key",false,1600);
+    return;
+  }
   logNote.textContent=on?"API 模式 · 本人真身（真实模型）":"演示模式 · 人格模拟（非真实模型）";
   setHint(on?API_HINT:DEMO_HINT,"");
-  if(on&&!opts.fromRestore){
-    setSettingsOpen(true);
-    setTimeout(function(){ apiSettingsEl.scrollIntoView({block:"start",behavior:"smooth"}); },60);
+  if(!opts.fromRestore){
+    setSettingsOpen(on); /* API 展开设置浮层;演示收起,指令框恢复原样 */
+    scheduleSaveMode();
   }
   if(opts.fromRestore){
-    showToast("已连接真实模型：检测到已保存 Key，默认 API 模式");
+    showToast(opts.hasKey?"已连接真实模型：检测到已保存 Key，默认 API 模式"
+                         :"已恢复 API 模式：填好 Key 后与真实模型对话");
   }else{
-    showToast(on?"已切换到 API 模式：填好 Key 后与真实模型对话":"已切换到演示模式：人格模拟对话，无需 Key");
+    showToast(on?"已切换到 API 模式：填好 Key 后与真实模型对话"
+                :"已切换到演示模式：人格模拟对话，无需 Key",false,1800);
   }
 }
-segDemo.addEventListener("click",function(){ setApiMode(false); });
-segApi.addEventListener("click",function(){ setApiMode(true); });
-/* 打开页面:有已保存 Key 默认 API 本人真身;恢复最近对话记录 */
+bindInstant(segDemo,function(){ setApiMode(false); });
+bindInstant(segApi,function(){ setApiMode(true); });
+/* 打开页面:记住上次选的模式;没记过则有 Key 默认 API 本人真身;恢复最近对话记录 */
 (function initModeAndMemory(){
+  var savedMode=null;
+  try{ savedMode=localStorage.getItem(MODE_KEY); }catch(e){}
   var hasKey=PROVIDERS.some(function(p){ return !!providerKey(p.id); });
-  if(hasKey) setApiMode(true,{fromRestore:true});
+  if(savedMode==="api"||(savedMode!=="demo"&&hasKey)) setApiMode(true,{fromRestore:true,hasKey:hasKey});
   var entries=[];
   Object.keys(memberMemory).forEach(function(id){
     (memberMemory[id]||[]).forEach(function(x){
@@ -3732,7 +3865,7 @@ function focusMissingKey(pid){
   setDockCollapsed(false);
   setSettingsOpen(true);
   var el=provInput(pid,"key");
-  if(el){ el.scrollIntoView({block:"center",behavior:"smooth"}); setTimeout(function(){el.focus();},350); }
+  if(el){ setTimeout(function(){ scrollPanelTo(el); el.focus({preventScroll:true}); },300); }
 }
 
 function apiMetaFor(mid){
