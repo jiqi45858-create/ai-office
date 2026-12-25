@@ -868,7 +868,7 @@
     <div class="kpiSummary" id="kpiSummary"></div>
     <div id="kpiList" role="list" aria-label="全员 KPI 排名"></div>
     <div class="kpiFoot">
-      <span class="note">算法：完成任务按「与擅长领域的匹配度 × 基础能力 × 完成质量 × 成长速度」涨 KPI，带随机波动；不擅长的任务涨得少甚至小跌，失败/被打回扣分，长期闲置缓慢下滑，自主活动小幅加分。数据存本浏览器，刷新恢复。</span>
+      <span class="note">算法：完成任务按「与擅长领域的匹配度 × 基础能力 × 完成质量 × 成长速度」涨 KPI，带随机波动；不擅长的任务涨得少甚至小跌，失败/被打回扣分，长期闲置缓慢下滑，自主活动小幅加分。数据在本页运行期间累计，刷新或关闭页面后重置。</span>
       <button id="btnKpiReset" type="button">重置业绩</button>
     </div>
   </section>
@@ -883,7 +883,7 @@
     <div class="attRules" id="attRules"></div>
     <div id="attList" aria-label="全员今日考勤"></div>
     <div class="attFoot">
-      <span class="note">打卡记录与本月迟到次数存本浏览器，刷新恢复；迟到还会小幅扣 KPI。CEO 说：规矩定了就执行，谁也不例外。</span>
+      <span class="note">打卡记录与本月迟到次数在本页运行期间累计，刷新或关闭页面后重置；迟到还会小幅扣 KPI。CEO 说：规矩定了就执行，谁也不例外。</span>
       <button id="btnAttReset" type="button">重置考勤</button>
     </div>
   </section>
@@ -938,7 +938,7 @@
     <div class="apiSetHead"><strong>API 设置</strong>
       <button id="btnApiClose" type="button" aria-label="关闭 API 设置">✕</button>
     </div>
-    <div class="apiWarn">🔑 Key 只存在你自己的浏览器里（localStorage），不会上传、不会进开源代码。调用会消耗你各服务商账户的额度；不用时点下方「清除全部 Key」。</div>
+    <div class="apiWarn">🔑 Key 只存在本页内存，刷新或关闭页面后需重新填写，不会上传、不会进开源代码。调用会消耗你各服务商账户的额度；不用时点下方「清除全部 Key」。</div>
     <div class="provGrid" id="provGrid"></div>
     <div class="fbTitle">无专属 API 的员工 · 后备模型（复用上面已填的 Key）</div>
     <div class="fbGrid" id="fbGrid"></div>
@@ -1042,16 +1042,16 @@ function ell(c,rx,ry,fill,extra){ return '<ellipse cx="'+c[0].toFixed(1)+'" cy="
 function rect(x,y,w,h,rx,fill,extra){ return '<rect x="'+x+'" y="'+y+'" width="'+w+'" height="'+h+'" rx="'+rx+'" fill="'+fill+'" '+(extra||"")+'/>'; }
 
 /* 颜色明暗调整(背面朝向时用) */
-var shadeCache={};
+var shadeMemo={};
 function shade(hex,f){
   var key=hex+"|"+f;
-  if(shadeCache[key]) return shadeCache[key];
+  if(shadeMemo[key]) return shadeMemo[key];
   var n=parseInt(hex.slice(1),16);
   var r=Math.min(255,Math.round(((n>>16)&255)*f)),
       g=Math.min(255,Math.round(((n>>8)&255)*f)),
       b=Math.min(255,Math.round((n&255)*f));
   var out="#"+((1<<24)+(r<<16)+(g<<8)+b).toString(16).slice(1);
-  shadeCache[key]=out;
+  shadeMemo[key]=out;
   return out;
 }
 /* 等距盒子:按当前方位角只画朝向观察者的两个侧面 + 顶面。
@@ -1235,7 +1235,7 @@ members.forEach(function(m){
 /* ===== 业绩 / KPI 系统 =====
    每人独立能力档案:基础能力、擅长领域、成长速度、稳定性。
    KPI 变动 = 匹配度 × 能力 × 完成质量 × 成长速度 + 受稳定性约束的随机波动;
-   任务完成量真实计数(接单/完成),历史走势与计数存 localStorage。 */
+   任务完成量真实计数(接单/完成),历史走势与计数只在本页内存里累计,刷新重置。 */
 var DOMAIN_LABEL={polish:"润色",analysis:"深度分析",qa:"答疑整理",design:"方案设计",
   code:"开源代码",execute:"执行跟进",patrol:"服务器巡检",approve:"审批把关",
   coordinate:"统筹协调",general:"综合任务"};
@@ -1271,7 +1271,6 @@ var ABILITY={
     tags:["巡检稳定","异常秒报"],main:"patrol",
     skills:{patrol:1,code:0.6,analysis:0.62,execute:0.66,general:0.62,qa:0.55,approve:0.5,coordinate:0.45,design:0.35,polish:0.32}}
 };
-var KPI_KEY="ai-office-kpi-v1";
 var kpiState=null, kpiDisplayed={}, kpiRenderTimer=null;
 function kpiSeedHistory(id){
   var a=ABILITY[id], seed=0, i;
@@ -1294,28 +1293,7 @@ function kpiFreshState(){
   return st;
 }
 function kpiLoad(){
-  var data=null;
-  try{ data=JSON.parse(localStorage.getItem(KPI_KEY)||"null"); }catch(e){}
-  kpiState=kpiFreshState();
-  if(data&&data.members){
-    members.forEach(function(m){
-      var d=data.members[m.id];
-      if(!d) return;
-      var t=kpiState.members[m.id];
-      if(typeof d.kpi==="number"&&isFinite(d.kpi)) t.kpi=Math.max(0,Math.min(100,d.kpi));
-      if(typeof d.done==="number") t.done=Math.max(0,Math.floor(d.done));
-      if(typeof d.taken==="number") t.taken=Math.max(t.done,Math.floor(d.taken));
-      if(Array.isArray(d.history)&&d.history.length)
-        t.history=d.history.filter(function(x){return typeof x==="number"&&isFinite(x);}).slice(-30);
-      if(!t.history.length) t.history=[t.kpi];
-      if(typeof d.lastDelta==="number") t.lastDelta=d.lastDelta;
-      if(d.lastReason) t.lastReason=String(d.lastReason).slice(0,80);
-      if(typeof d.lastAt==="number") t.lastAt=d.lastAt;
-    });
-  }
-}
-function kpiSave(){
-  try{ kpiState.updated=Date.now(); localStorage.setItem(KPI_KEY,JSON.stringify(kpiState)); }catch(e){}
+  kpiState=kpiFreshState(); /* 纯内存:每次打开页面从初始业绩开始累计 */
 }
 kpiLoad();
 function kpiOf(id){ return kpiState.members[id]; }
@@ -1354,7 +1332,6 @@ function kpiApply(id,delta,reason,opts){
   st.lastDelta=real; st.lastReason=reason; st.lastAt=Date.now();
   st.history.push(st.kpi);
   if(st.history.length>30) st.history=st.history.slice(-30);
-  kpiSave();
   if(opts.float!==false&&real!==0){
     var m=members.filter(function(x){return x.id===id;})[0];
     if(opts.floatDelay) setTimeout(function(){ kpiFloat(m,real); },opts.floatDelay);
@@ -1365,7 +1342,7 @@ function kpiApply(id,delta,reason,opts){
 }
 function recordTaken(id){
   var st=kpiOf(id); if(!st) return;
-  st.taken++; st.lastAt=Date.now(); kpiSave(); scheduleKpiRender();
+  st.taken++; st.lastAt=Date.now(); scheduleKpiRender();
 }
 /* 完成任务:KPI 按 匹配度×能力×质量×成长 变动,波动受稳定性约束 */
 function completeTask(id,opts){
@@ -1571,7 +1548,7 @@ if(btnKpiResetEl) btnKpiResetEl.addEventListener("click",function(){
   btnKpiResetEl.textContent="重置业绩";
   btnKpiResetEl.classList.remove("confirm");
   kpiState=kpiFreshState(); kpiDisplayed={};
-  kpiSave(); renderKpiPanel();
+  renderKpiPanel();
   showToast("业绩已重置：全员回到初始 KPI，完成量清零");
 });
 /* 详情卡业绩区 */
@@ -3095,19 +3072,13 @@ function excerptLine(text,n){
   return trunc(s,n||46);
 }
 
-/* ===== 上下文记忆:每位成员记住与老板/同事的对话,刷新可恢复 ===== */
-var MEM_KEY="ai-office-memory-v1";
+/* ===== 上下文记忆:每位成员记住本页运行期间与老板/同事的对话,刷新或关闭页面后重置 ===== */
 var memberMemory={};
-try{ memberMemory=JSON.parse(localStorage.getItem(MEM_KEY)||"{}")||{}; }catch(e){ memberMemory={}; }
-function saveMemory(){
-  try{ localStorage.setItem(MEM_KEY,JSON.stringify(memberMemory)); }catch(e){}
-}
 function remember(id,role,content){
   if(!id||!content) return;
   var arr=memberMemory[id]||(memberMemory[id]=[]);
   arr.push({r:role,c:String(content).slice(0,900),t:Date.now()});
   if(arr.length>24) memberMemory[id]=arr.slice(-24);
-  saveMemory();
 }
 function historyFor(id){
   var arr=(memberMemory[id]||[]).slice(-8);
@@ -3949,14 +3920,8 @@ function bringAllToWork(msg){
   return Promise.all(jobs);
 }
 
-/* --- 考勤与全勤(CEO Muse 定规矩) --- */
-var ATT_KEY="ai-office-attendance-v1";
+/* --- 考勤与全勤(CEO Muse 定规矩):记录只在本页内存里累计,刷新重置 --- */
 var attState={day:1,records:{},monthLate:{},monthDeduct:{}};
-try{
-  var attData=JSON.parse(localStorage.getItem(ATT_KEY)||"null");
-  if(attData&&attData.records) attState=attData;
-}catch(e){}
-function attSave(){ try{ localStorage.setItem(ATT_KEY,JSON.stringify(attState)); }catch(e){} }
 function bonusRemaining(id){
   if((attState.monthLate[id]||0)>=3) return 0;
   return Math.max(0,600-(attState.monthDeduct[id]||0));
@@ -4002,14 +3967,14 @@ function recordPunchIn(m,punchMin){
     attState.monthLate[m.id]=(attState.monthLate[m.id]||0)+1;
     attState.monthDeduct[m.id]=(attState.monthDeduct[m.id]||0)+deduct;
   }
-  attSave(); renderAtt();
+  renderAtt();
   return {late:late,deduct:deduct};
 }
 function recordPunchOut(m,outMin){
   var r=attState.records[m.id]||{inMin:null,late:0,deduct:0};
   r.outMin=Math.round(outMin);
   attState.records[m.id]=r;
-  attSave(); renderAtt();
+  renderAtt();
 }
 var attPanelEl=document.getElementById("attPanel");
 var btnAttEl=document.getElementById("btnAtt");
@@ -4051,7 +4016,7 @@ if(btnAttResetEl) btnAttResetEl.addEventListener("click",function(){
   btnAttResetEl.textContent="重置考勤";
   btnAttResetEl.classList.remove("confirm");
   attState={day:simDay,records:{},monthLate:{},monthDeduct:{}};
-  attSave(); renderAtt();
+  renderAtt();
   showToast("考勤已重置：全勤奖恢复 600 元，迟到次数清零");
 });
 
@@ -4124,7 +4089,7 @@ function triggerPhase(ph){
 function nextDayWake(){
   simDay++;
   simMin=510;
-  attState.day=simDay; attState.records={}; attSave();
+  attState.day=simDay; attState.records={};
   triggerPhase(PHASES[0]);
 }
 var lastTickAt=Date.now();
@@ -4275,7 +4240,7 @@ async function freeActivity(m,alive,choices,whenLabel){
 var PHASE_FN={
   wake:function(){
     snapshotDay();
-    if(attState.day!==simDay){ attState.day=simDay; attState.records={}; attSave(); }
+    if(attState.day!==simDay){ attState.day=simDay; attState.records={}; }
     members.forEach(function(m){
       lifeEnqueue(m,async function(alive){
         var tr=TRAITS[m.id];
@@ -5442,7 +5407,7 @@ btnCopy.addEventListener("click",function(){
 });
 
 /* ===== API 模式:BYOK 真实调用(全员接入) =====
-   Key 只保存在用户自己浏览器的 localStorage 里,不写入代码、不上传任何服务器。 */
+   Key 只存在本页内存(输入框里),刷新或关闭页面后需重新填写,不写入代码、不上传任何服务器。 */
 var apiMode=false;
 var PROVIDERS=[
  {id:"doubao",label:"豆包",color:"#e8873a",kind:"openai",
@@ -5490,6 +5455,9 @@ PROVIDERS.forEach(function(p){
     var on=!!this.value.trim();
     st.textContent=on?"已填 Key ✓":"未填 Key";
     st.className="keyState"+(on?" on":"");
+    /* 本页内第一次填好 Key 就切到 API 模式并记住这个选择;
+       之后手动切回演示也尊重,不再自动抢模式 */
+    if(on&&!apiMode&&!autoApiFromKeyDone){ autoApiFromKeyDone=true; setApiMode(true); }
   });
 });
 var fbGrid=document.getElementById("fbGrid");
@@ -5501,69 +5469,8 @@ FALLBACKS.forEach(function(f){
   row.innerHTML="<span>"+escHtml(f.label)+'</span><select id="fb-'+f.id+'" aria-label="'+escHtml(f.label)+' 的后备模型">'+opts+"</select>";
   fbGrid.appendChild(row);
 });
-/* 本地保存:Key / Base / 模型 / 后备选择存 localStorage,刷新自动恢复 */
-var LS_KEY="ai-office-api-settings-v1";
-function saveApiSettings(){
-  try{
-    var data={providers:{},fallbacks:{}};
-    PROVIDERS.forEach(function(p){
-      data.providers[p.id]={
-        key:provInput(p.id,"key").value,
-        base:provInput(p.id,"base").value,
-        model:provInput(p.id,"model").value
-      };
-    });
-    FALLBACKS.forEach(function(f){
-      var sel=document.getElementById("fb-"+f.id);
-      if(sel) data.fallbacks[f.id]=sel.value;
-    });
-    localStorage.setItem(LS_KEY,JSON.stringify(data));
-  }catch(e){}
-}
-function restoreApiSettings(){
-  var data=null;
-  try{ data=JSON.parse(localStorage.getItem(LS_KEY)||"null"); }catch(e){}
-  if(!data) return;
-  PROVIDERS.forEach(function(p){
-    var d=data.providers&&data.providers[p.id];
-    if(!d) return;
-    if(d.key) provInput(p.id,"key").value=d.key;
-    if(d.base) provInput(p.id,"base").value=d.base;
-    if(d.model) provInput(p.id,"model").value=d.model;
-    var st=document.getElementById("keyState-"+p.id);
-    var on=!!provInput(p.id,"key").value.trim();
-    st.textContent=on?"已填 Key ✓":"未填 Key";
-    st.className="keyState"+(on?" on":"");
-  });
-  FALLBACKS.forEach(function(f){
-    var sel=document.getElementById("fb-"+f.id);
-    var v=data.fallbacks&&data.fallbacks[f.id];
-    if(sel&&v&&providerById(v)) sel.value=v;
-  });
-}
-restoreApiSettings();
-/* 输入时防抖保存:逐字同步写 localStorage 会卡主线程;切后台/关页面时补写 */
-var saveTimer=null;
-function scheduleSaveApiSettings(){
-  if(saveTimer) clearTimeout(saveTimer);
-  saveTimer=setTimeout(function(){ saveTimer=null; saveApiSettings(); },300);
-}
-function flushSaveApiSettings(){
-  if(saveTimer){ clearTimeout(saveTimer); saveTimer=null; saveApiSettings(); }
-}
-window.addEventListener("pagehide",flushSaveApiSettings);
-document.addEventListener("visibilitychange",function(){
-  if(document.visibilityState==="hidden") flushSaveApiSettings();
-});
-PROVIDERS.forEach(function(p){
-  ["key","base","model"].forEach(function(field){
-    provInput(p.id,field).addEventListener("input",scheduleSaveApiSettings);
-  });
-});
-FALLBACKS.forEach(function(f){
-  var sel=document.getElementById("fb-"+f.id);
-  if(sel) sel.addEventListener("change",scheduleSaveApiSettings);
-});
+/* Key / Base / 模型 / 后备选择只存在本页内存的输入框里:
+   页面打开期间切换模式、收起面板都还在,刷新或关闭页面后需重新填写。 */
 function scrollPanelTo(el){
   var panel=document.getElementById("apiSettings");
   if(!panel||!el) return;
@@ -5592,7 +5499,7 @@ bindInstant(btnApiSettings,function(){
   setDockCollapsed(false);
   var open=!isSettingsOpen();
   setSettingsOpen(open);
-  showToast(open?"API 设置已展开：填好 Key（星星遮罩）自动保存":"API 设置已收起",false,1800);
+  showToast(open?"API 设置已展开：Key（星星遮罩）只存在本页内存":"API 设置已收起",false,1800);
 });
 bindInstant(document.getElementById("btnApiClose"),function(){
   setSettingsOpen(false);
@@ -5604,8 +5511,8 @@ document.getElementById("btnClearKeys").addEventListener("click",function(){
     var st=document.getElementById("keyState-"+p.id);
     st.textContent="未填 Key"; st.className="keyState";
   });
-  saveApiSettings();
-  setHint("已清除全部 Key（浏览器本地存储里的也一并清除了）。","ok");
+  autoApiFromKeyDone=false;
+  setHint("已清除全部 Key（本页内存里也不留了）。","ok");
   showToast("已清除全部 Key");
 });
 
@@ -5618,14 +5525,8 @@ var apiSegEl=document.getElementById("apiSeg");
 var logNote=document.getElementById("logNote");
 var DEMO_HINT="演示模式为模拟对话（人格模拟，非真实模型），填 Key 切 API 模式可与真实模型对话。直接点名下令即可，如「豆包去一趟CEO办公室谈方案」。Enter 发送 · Shift+Enter 换行。";
 var API_HINT="API 模式 · 本人真身：豆包用豆包模型、DeepSeek 用 DeepSeek、千问用千问、Gemini 用 Gemini、ChatGPT 用 ChatGPT，答复原样显示并标注实际模型。Enter 发送 · Shift+Enter 换行。";
-var MODE_KEY="ai-office-mode-v1", modeSaveTimer=null;
-function scheduleSaveMode(){
-  if(modeSaveTimer) clearTimeout(modeSaveTimer);
-  modeSaveTimer=setTimeout(function(){
-    modeSaveTimer=null;
-    try{ localStorage.setItem(MODE_KEY,apiMode?"api":"demo"); }catch(e){}
-  },300);
-}
+var modeChoice=null; /* 本页内存记住模式选择,刷新后回到演示模式 */
+var autoApiFromKeyDone=false;
 function setApiMode(on,opts){
   opts=opts||{};
   var changed=apiMode!==on;
@@ -5635,7 +5536,7 @@ function setApiMode(on,opts){
   segApi.classList.toggle("active",on);
   segDemo.setAttribute("aria-pressed",on?"false":"true");
   segApi.setAttribute("aria-pressed",on?"true":"false");
-  if(!changed&&!opts.fromRestore){
+  if(!changed){
     /* 点已选中的一边:面板状态对齐到该模式,并给一句明确回音,不装死 */
     setSettingsOpen(on);
     showToast(on?"已是 API 模式：设置面板已展开，填好 Key 即可对话"
@@ -5644,49 +5545,15 @@ function setApiMode(on,opts){
   }
   logNote.textContent=on?"API 模式 · 本人真身（真实模型）":"演示模式 · 人格模拟（非真实模型）";
   setHint(on?API_HINT:DEMO_HINT,"");
-  if(!opts.fromRestore){
-    setSettingsOpen(on); /* API 展开设置浮层;演示收起,指令框恢复原样 */
-    scheduleSaveMode();
-  }
-  if(opts.fromRestore){
-    showToast(opts.hasKey?"已连接真实模型：检测到已保存 Key，默认 API 模式"
-                         :"已恢复 API 模式：填好 Key 后与真实模型对话");
-  }else{
-    showToast(on?"已切换到 API 模式：填好 Key 后与真实模型对话"
-                :"已切换到演示模式：人格模拟对话，无需 Key",false,1800);
-  }
+  modeChoice=on?"api":"demo";
+  setSettingsOpen(on); /* API 展开设置浮层;演示收起,指令框恢复原样 */
+  showToast(on?"已切换到 API 模式：填好 Key 后与真实模型对话"
+              :"已切换到演示模式：人格模拟对话，无需 Key",false,1800);
 }
 bindInstant(segDemo,function(){ setApiMode(false); });
 bindInstant(segApi,function(){ setApiMode(true); });
-/* 打开页面:记住上次选的模式;没记过则有 Key 默认 API 本人真身;恢复最近对话记录 */
-(function initModeAndMemory(){
-  var savedMode=null;
-  try{ savedMode=localStorage.getItem(MODE_KEY); }catch(e){}
-  var hasKey=PROVIDERS.some(function(p){ return !!providerKey(p.id); });
-  if(savedMode==="api"||(savedMode!=="demo"&&hasKey)) setApiMode(true,{fromRestore:true,hasKey:hasKey});
-  var entries=[];
-  Object.keys(memberMemory).forEach(function(id){
-    (memberMemory[id]||[]).forEach(function(x){
-      entries.push({id:id,r:x.r,c:x.c,t:x.t||0});
-    });
-  });
-  entries.sort(function(a,b){ return a.t-b.t; });
-  entries=entries.filter(function(x,i){
-    var prev=entries[i-1];
-    return !(prev&&prev.r===x.r&&prev.c===x.c&&Math.abs(prev.t-x.t)<3000);
-  });
-  var recent=entries.slice(-6);
-  if(recent.length){
-    logWrap.hidden=false;
-    addLogGroupHead("上次对话记录（已恢复，成员记得前文）");
-    recent.forEach(function(x){
-      var m=memberById(x.id), t=targetById(x.id);
-      if(!m) return;
-      if(x.r==="user") addLogRow("老板","指令","#8a5f2a",trunc(x.c,160));
-      else addLogRow(m.name,t?t.role:"",t?t.color:"#8a7be0",trunc(x.c,220));
-    });
-  }
-})();
+/* 打开页面默认演示模式:本页内填好 Key 后自动切 API 并记住选择,
+   对话记忆、业绩、考勤都只在本页运行期间累计,刷新或关闭页面后重置。 */
 
 /* 结果区行:进度 → 真实回复 / 错误,带复制按钮 */
 function addApiRow(name,role,color,meta){
