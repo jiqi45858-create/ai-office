@@ -719,6 +719,105 @@
     .chip{font-size:10px;padding:3px 5px}
     #memberChips{gap:2px}
   }
+
+  /* ===== 安卓 WebView / 低性能环境降级(html.lite,由脚本检测后加) =====
+     砍掉大面积投影、脉冲/浮动等装饰动画,功能按键一个不少;
+     场景合成层只在拖动/惯性期间开启,空闲时不占显存重绘。 */
+  html.lite #stage{will-change:auto}
+  html.lite #stage.dragging,html.lite #stage.moving{will-change:transform}
+  html.lite .tag{box-shadow:0 1px 3px rgba(120,100,60,.18)}
+  html.lite .tag.ceo,html.lite .tag.github{box-shadow:0 1px 4px rgba(90,70,30,.3)}
+  html.lite .tag.ceo::after{animation:none;opacity:.2}
+  html.lite .blink{animation:none;opacity:.25}
+  html.lite .bob{animation-duration:3.8s}
+  html.lite #taskBoardHead .pulse{animation:none}
+  html.lite .bubble{animation:bubbleIn .25s ease-out;box-shadow:0 2px 7px rgba(110,90,50,.22),inset 0 0 0 1.5px rgba(240,161,60,.65)}
+  html.lite #taskBoard,html.lite #card,html.lite #kpiPanel,html.lite #apiSettings{
+    box-shadow:0 4px 14px rgba(110,90,50,.18)}
+  html.lite #commandDock{box-shadow:0 -3px 10px rgba(110,90,50,.14)}
+  html.lite #controls button{box-shadow:0 2px 6px rgba(120,100,60,.18)}
+  html.lite .segThumb{box-shadow:0 1px 4px rgba(120,100,60,.18)}
+  html.lite #btnDaily,html.lite #btnSendCmd,html.lite #btnKpi{box-shadow:0 2px 6px rgba(138,95,42,.28)}
+  html.lite .chip.active{box-shadow:none}
+  html.lite #toast{box-shadow:0 4px 12px rgba(63,55,41,.25)}
+
+  /* ===== 手机竖屏:整齐网格重排(场景占大头,面板压紧对齐) =====
+     同类按键等高、按列等宽,字号统一不小于 12px,间距统一 8px(成员格 6px);
+     模式切换为清晰等分分段控件,成员 chips 等高成行,文字不裁切。 */
+  @media (max-width:640px) and (orientation:portrait){
+    #commandDock{
+      padding:7px 8px calc(7px + max(env(safe-area-inset-bottom,0px),var(--bottom-padding,0px)));
+      /* 面板不封顶:按键区高度固定且必须完整露出,绝不进滚动折叠区被裁半截;
+         记录区展开时只在自己区域内滚动收缩,场景 flex 让位但建筑仍完整入框 */
+      max-height:none;
+    }
+    .dockInner{gap:8px;flex:none;min-height:0}
+    #dockBody{display:flex;flex-direction:column;gap:8px;padding-right:0;flex:none;min-height:0;overflow:visible}
+    #commandDock.collapsed #dockBody{display:none}
+    /* 第一行:演示/API 等分切换 + API 设置 + 收起,同高 38px */
+    .dockHead{display:grid;grid-template-columns:minmax(0,1fr) auto auto;gap:8px;align-items:stretch}
+    .apiSeg{margin-left:0;height:38px}
+    .apiSeg button{min-height:0;padding:0 6px;font-size:13.5px;font-weight:700;color:#6b6050}
+    .apiSeg button.active{color:#8a5f2a}
+    .apiSeg[data-active="api"] button.active{color:#fff}
+    #btnApiSettings,#dockToggle{
+      min-height:0;height:38px;padding:0 12px;font-size:13px;white-space:nowrap;
+      display:inline-flex;align-items:center;justify-content:center}
+    /* 第二行:发布今日任务 / 自主活动 等宽等高 */
+    #boardActions{display:grid;grid-template-columns:1fr 1fr;gap:8px;margin-top:0}
+    #boardActions button{min-height:0;height:36px;padding:0 8px;font-size:13.5px;
+      display:inline-flex;align-items:center;justify-content:center}
+    /* 成员 chips:6 列网格,「全员」占两列正好两行排满 11 个,等高对齐;
+       列宽按各列最长名字加权(WorkBuddy 列最宽、DeepSeek 列次之),
+       360px 窄屏下长名也完整在框内,不贴边不裁切 */
+    #memberChips{display:grid;grid-template-columns:1.02fr 1.38fr .92fr 1.28fr .78fr 1.04fr;gap:5px;margin-top:0}
+    .chip{
+      min-height:0;height:36px;padding:0;font-size:12px;font-weight:600;min-width:0;
+      letter-spacing:-.05em;justify-content:center;white-space:nowrap;
+      overflow:hidden;text-overflow:ellipsis}
+    .chip:first-child{grid-column:span 2}
+    .chip .cdot{display:none}
+    /* 输入框 + 底部操作:派活/回答 与 复制/发送 两组等宽等高 42px */
+    .dockMain{display:flex;flex-direction:column;gap:8px;margin-top:0}
+    #commandInput{flex:none;width:100%;min-height:0;height:42px;padding:10px 12px;
+      font-size:14.5px;line-height:1.45;resize:none}
+    /* 右组含「复制指令给CEO」长标签,略宽于左组;组内两键严格等宽等高,
+       min-width:0 防长标签把列撑歪(此前复制键比发送键宽一截) */
+    .dockSide{display:grid;grid-template-columns:.92fr 1.08fr;gap:8px;width:100%}
+    .modeSeg{height:42px;min-width:0}
+    .modeSeg button{min-height:0;min-width:0;padding:0 2px;font-size:13.5px;font-weight:700;color:#6b6050;white-space:nowrap}
+    .modeSeg button.active{color:#8a5f2a}
+    .dockBtns{display:grid;grid-template-columns:1fr 1fr;gap:8px;min-width:0}
+    .dockBtns button{min-height:0;min-width:0;height:42px;padding:0 2px;font-size:13px;white-space:nowrap;
+      overflow:hidden;letter-spacing:-.02em;display:inline-flex;align-items:center;justify-content:center}
+    /* 说明行让位给场景,警告/成功提示仍显示 */
+    #dockHint{display:none;margin-top:0}
+    #dockHint.warn,#dockHint.ok{display:block}
+    /* 记录区只在自己区域内滚动收缩:展开/键盘弹起都不挤走按键区 */
+    #boardActions,#memberChips,.dockMain{flex:none}
+    #dispatchLogWrap{margin-top:0;flex:none;min-height:0;display:flex;flex-direction:column}
+    #dispatchLogWrap[hidden]{display:none}
+    #dispatchLog{flex:none;min-height:0;max-height:min(118px,calc(var(--appH,100dvh)*0.16));overflow-y:auto}
+    /* 场景右下三键:等宽三列、同高 40px,整行对齐 */
+    #controls{right:10px;bottom:10px;width:min(372px,calc(100vw - 20px))}
+    .ctlRow{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:8px;width:100%}
+    #controls button.pill{width:100%;height:40px;padding:0 6px;font-size:13px;justify-content:center}
+    #viewHint{bottom:58px;left:10px}
+    /* 任务看板与右下按键同高节奏 */
+    #taskBoard{left:10px;top:calc(10px + env(safe-area-inset-top,0px));width:min(252px,64vw)}
+    #taskBoardHead{min-height:40px;padding:8px 12px}
+    #taskBoardHead .tt{font-size:13.5px}
+  }
+  @media (max-width:380px) and (orientation:portrait){
+    .chip{font-size:12px;padding:0}
+    #btnApiSettings,#dockToggle{padding:0 9px;font-size:12.5px}
+    .apiSeg button{font-size:12.5px}
+    .dockSide{grid-template-columns:.88fr 1.12fr}
+    .dockBtns button{font-size:12px;letter-spacing:-.04em}
+    .modeSeg button{font-size:12.5px}
+    #controls button.pill{font-size:12px;gap:4px;padding:0 4px}
+    #controls button.pill svg{width:14px;height:14px}
+  }
 </style>
 </head>
 <body>
@@ -864,6 +963,22 @@
 <script>
 (function(){
 "use strict";
+/* ===== 性能降级检测:安卓 WebView(APK 内嵌)/安卓小屏/低核低内存设备 =====
+   这类环境里大面积 SVG 重绘 + 多层投影最容易掉帧:加 html.lite 砍装饰效果,
+   渲染侧同步放宽结构件重绘节流(见 renderScene),功能按键一个不少。 */
+var LITE=(function(){
+  try{
+    var ua=navigator.userAgent||"";
+    var wv=/; wv\)|WebView/i.test(ua);
+    var android=/Android/i.test(ua);
+    var small=Math.min(screen.width||9999,screen.height||9999)<=600||window.innerWidth<=640;
+    var low=(navigator.hardwareConcurrency&&navigator.hardwareConcurrency<=4)
+      ||(navigator.deviceMemory&&navigator.deviceMemory<=4);
+    var lite=!!(wv||(android&&small)||low);
+    if(lite) document.documentElement.classList.add("lite");
+    return lite;
+  }catch(e){ return false; }
+})();
 /* ===== 全局反馈与错误捕获:任何点击/错误都不许静默 ===== */
 var toastEl=document.getElementById("toast"), toastTimer=null;
 function showToast(msg,isErr,ms){
@@ -883,7 +998,7 @@ function bindInstant(el,fn){
     if(ev.pointerType==="mouse"&&ev.button!==0) return;
     lastHandledAt=Date.now();
     fn(ev);
-  });
+  },{passive:true});
   el.addEventListener("click",function(ev){
     /* pointerdown 已处理过同一次点按:紧随的 click 吞掉。
        用时间窗判断,不依赖 click 与定时器的先后(部分安卓浏览器
@@ -1194,6 +1309,7 @@ function kpiFloat(m,delta){
   var c=P(m.cu,m.cv);
   var el=document.createElement("div");
   el.className="kpiFloat "+(delta>=0?"up":"down");
+  if(typeof lastBs!=="undefined"&&lastBs) el.style.setProperty("--bs",lastBs);
   el.textContent="KPI "+(delta>=0?"+":"")+delta.toFixed(1);
   el.style.left=((c[0]-40)/1120*100)+"%";
   el.style.top=((c[1]+((m.tagDy||-72)-34)*(spriteHF||1)-85)/575*100)+"%";
@@ -1982,7 +2098,7 @@ function measure(){
      适配缩放后横向纵向同时铺满可用区、完整可见且不钻到看板/按钮下面。
      中间比例平滑过渡,转屏/指令框收起时不跳变。 */
   var compact=wrapW<=640||wrapW<wrapH*0.8;
-  var fullTop=compact?56:84, fullBot=compact?54:60;
+  var fullTop=compact?60:84, fullBot=compact?60:60;
   var availW=Math.max(160,wrapW*0.98);
   var availH=Math.max(120,wrapH-fullTop-fullBot);
   var availAsp=availW/availH;
@@ -2050,13 +2166,16 @@ var fitCur=1,offXCur=0,offYCur=0,spriteHF=1,spriteWF=1;
 var lastStructAt=0;
 function renderScene(forceStruct){
   updateBasis(cur.th,cur.k);
-  /* 结构件(地板/墙/桌体)重绘是整帧最贵的一步:视角变化小于 0.6° 时
-     肉眼看不出差别,拖动中再限频到约 30fps;人物/名牌/气泡仍每帧精确
-     跟随,松手落位时 forceStruct 精确重绘,不留错位 */
+  /* 结构件(地板/墙/桌体)重绘是整帧最贵的一步(innerHTML 重建上千 SVG 节点):
+     视角变化小于阈值时肉眼看不出差别,拖动/惯性/动画期间限频重绘,
+     lite(WebView)环境限得更狠;人物/名牌/气泡仍每帧只更新 transform
+     精确跟随,松手落位时 forceStruct 精确重绘,不留错位 */
   var nowMs=(window.performance&&performance.now)?performance.now():Date.now();
-  var structStale=Math.abs(cur.th-lastStructTh)>(dragging?1.0:0.6)
-    ||Math.abs(cur.k-lastStructK)>0.004;
-  var viewChanged=!!forceStruct||(structStale&&(!dragging||nowMs-lastStructAt>=50));
+  var busy=dragging||inertia||!!tween;
+  var structStale=Math.abs(cur.th-lastStructTh)>(busy?(LITE?2.0:1.0):0.6)
+    ||Math.abs(cur.k-lastStructK)>(busy&&LITE?0.008:0.004);
+  var viewChanged=!!forceStruct
+    ||(structStale&&(!busy||nowMs-lastStructAt>=(LITE?90:50)));
   if(viewChanged){
     baseG.innerHTML=buildBase();
     lastStructTh=cur.th; lastStructK=cur.k; lastStructAt=nowMs;
@@ -2115,13 +2234,17 @@ function renderScene(forceStruct){
       item.depth=P(item.u,item.v)[1]+item.dy;
     }
   }
-  var sorted=E.slice().sort(function(x,y){ return x.depth-y.depth; });
-  var key=sorted.map(function(x){ return x.idx; }).join(",");
-  if(key!==lastOrderKey){
-    lastOrderKey=key;
-    for(i=0;i<sorted.length;i++){
-      if(objG.children[i]!==sorted[i].el){
-        objG.insertBefore(sorted[i].el,objG.children[i]||null);
+  /* 深度排序+DOM 搬移只在结构件重绘/静止/走动时做:拖动帧里跳过,
+     遮挡关系最多滞后一个结构帧(≤90ms),换每帧省一次排序与节点搬移 */
+  if(viewChanged||!busy){
+    var sorted=E.slice().sort(function(x,y){ return x.depth-y.depth; });
+    var key=sorted.map(function(x){ return x.idx; }).join(",");
+    if(key!==lastOrderKey){
+      lastOrderKey=key;
+      for(i=0;i<sorted.length;i++){
+        if(objG.children[i]!==sorted[i].el){
+          objG.insertBefore(sorted[i].el,objG.children[i]||null);
+        }
       }
     }
   }
@@ -2139,17 +2262,22 @@ function renderScene(forceStruct){
     var z=(t.zone?12:20)+Math.round(clampN((an[1]-120)/480,0,1)*(t.zone?6:10));
     if(z!==t.lastZ){ t.lastZ=z; t.el.style.zIndex=z; }
   }
+  /* 重叠避让是 O(n²) 搜索:拖动/惯性帧里冻结上一帧的错开量,
+     名牌仍每帧跟随锚点平移;静止/走动/落位时再精确避让 */
+  var avoidTags=!busy||!!forceStruct;
   var placed=[];
-  var order=tagItems.slice().sort(function(a,b){
+  var order=avoidTags?tagItems.slice().sort(function(a,b){
     if(a.zone!==b.zone) return a.zone?1:-1;
     return a._ty-b._ty;
-  });
+  }):tagItems;
   for(i=0;i<order.length;i++){
     var tg=order[i];
     var w=(tg.w||70)*tsNow, h=(tg.h||18)*tsNow;
     var off=0, pass, j;
     var offX=0;
-    if(tg.zone){
+    if(!avoidTags){
+      /* 冻结错开量,只更新锚点位置(下方统一写 --tx/--ty) */
+    }else if(tg.zone){
       /* 区域标签:成员名牌优先占位,相撞时在小范围内上下左右找最近空位,
          避免被名牌压住点不到(如竖屏 CEO办公室),又不飘离本区域太远 */
       var cands=[], dxs=[0,-36,36,-72,72], dys=[0,-1,1,-2,2], di, dj;
@@ -2183,26 +2311,36 @@ function renderScene(forceStruct){
         if(!changed) break;
       }
     }
-    off=clampN(off,tg.zone?-44:0,52);
-    if(!tg._avoidInit||Math.abs(off-(tg.offY||0))>6){ tg.offY=off; tg._avoidInit=true; }
-    else tg.offY=(tg.offY||0)+(off-(tg.offY||0))*0.85;
-    if(Math.abs(off-tg.offY)<0.2) tg.offY=off;
-    if(Math.abs(offX-(tg.offX||0))>6) tg.offX=offX;
-    else tg.offX=(tg.offX||0)+(offX-(tg.offX||0))*0.85;
-    if(Math.abs(offX-tg.offX)<0.2) tg.offX=offX;
-    placed.push({cx:tg._tx+tg.offX,w:w,top:tg._ty+tg.offY-h,bottom:tg._ty+tg.offY});
-    var txv=(tg._tx+tg.offX).toFixed(1), tyv=(tg._ty+tg.offY).toFixed(1);
+    if(avoidTags){
+      off=clampN(off,tg.zone?-44:0,52);
+      if(!tg._avoidInit||Math.abs(off-(tg.offY||0))>6){ tg.offY=off; tg._avoidInit=true; }
+      else tg.offY=(tg.offY||0)+(off-(tg.offY||0))*0.85;
+      if(Math.abs(off-tg.offY)<0.2) tg.offY=off;
+      if(Math.abs(offX-(tg.offX||0))>6) tg.offX=offX;
+      else tg.offX=(tg.offX||0)+(offX-(tg.offX||0))*0.85;
+      if(Math.abs(offX-tg.offX)<0.2) tg.offX=offX;
+      placed.push({cx:tg._tx+tg.offX,w:w,top:tg._ty+tg.offY-h,bottom:tg._ty+tg.offY});
+    }
+    var txv=(tg._tx+(tg.offX||0)).toFixed(1), tyv=(tg._ty+(tg.offY||0)).toFixed(1);
     if(txv!==tg._ltx){ tg._ltx=txv; tg.el.style.setProperty("--tx",txv+"px"); }
     if(tyv!==tg._lty){ tg._lty=tyv; tg.el.style.setProperty("--ty",tyv+"px"); }
   }
-  /* 调度气泡跟随人物(活集合,免逐帧全量查询) */
+  /* 调度气泡跟随人物(活集合+成员索引缓存,位置没变不写样式) */
   var bubbles=stage.getElementsByClassName("bubble");
-  for(i=0;i<bubbles.length;i++){
-    var m=members.filter(function(x){ return x.id===bubbles[i].dataset.for; })[0];
-    if(!m) continue;
-    var c=P(m.cu,m.cv);
-    bubbles[i].style.left=((c[0]-40)/1120*100)+"%";
-    bubbles[i].style.top=((c[1]+((m.tagDy||-72)-30)*spriteHF-85)/575*100)+"%";
+  if(bubbles.length){
+    if(!renderScene._mmap){
+      renderScene._mmap={};
+      members.forEach(function(x){ renderScene._mmap[x.id]=x; });
+    }
+    for(i=0;i<bubbles.length;i++){
+      var m=renderScene._mmap[bubbles[i].dataset.for];
+      if(!m) continue;
+      var c=P(m.cu,m.cv);
+      var bl=((c[0]-40)/1120*100).toFixed(2)+"%";
+      var bt=((c[1]+((m.tagDy||-72)-30)*spriteHF-85)/575*100).toFixed(2)+"%";
+      if(bubbles[i].style.left!==bl) bubbles[i].style.left=bl;
+      if(bubbles[i].style.top!==bt) bubbles[i].style.top=bt;
+    }
   }
 }
 /* 实际变换 = 用户缩放/平移 × 俯仰适配(fitCur/offCur,绕舞台中心) */
@@ -2218,11 +2356,22 @@ var lastTs="",lastBs="";
 function renderTransform(){
   var e=effTransform(cur);
   stage.style.transform="translate3d("+e.tx.toFixed(2)+"px,"+e.ty.toFixed(2)+"px,0) scale("+e.eff.toFixed(4)+")";
-  /* 名牌反向补偿缩放:放大时不至于过大,缩小时保持可读;气泡/飘字同理 */
-  var tsv=clampN(1/Math.pow(e.eff,0.42),0.66,1.2).toFixed(3);
-  var bsv=clampN(1/e.eff,0.5,1).toFixed(3);
-  if(tsv!==lastTs){ lastTs=tsv; stage.style.setProperty("--ts",tsv); }
-  if(bsv!==lastBs){ lastBs=bsv; stage.style.setProperty("--bs",bsv); }
+  /* 名牌反向补偿缩放:放大时不至于过大,缩小时保持可读;气泡/飘字同理。
+     --ts/--bs 只写到名牌/气泡自身,绝不写 #stage:自定义属性会被上千个
+     SVG 节点继承,每帧变化都会触发整棵子树样式重算,是拖动卡顿大头 */
+  var tsv=clampN(1/Math.pow(e.eff,0.42),0.66,1.2).toFixed(2);
+  var bsv=clampN(1/e.eff,0.5,1).toFixed(2);
+  if(tsv!==lastTs){
+    lastTs=tsv;
+    if(typeof tagItems!=="undefined"){
+      for(var i=0;i<tagItems.length;i++) tagItems[i].el.style.setProperty("--ts",tsv);
+    }
+  }
+  if(bsv!==lastBs){
+    lastBs=bsv;
+    var bsEls=stage.querySelectorAll(".bubble,.kpiFloat");
+    for(var j=0;j<bsEls.length;j++) bsEls[j].style.setProperty("--bs",bsv);
+  }
 }
 function render(force){
   var sceneChanged=force||Math.abs(cur.th-lastTh)>0.001||Math.abs(cur.k-lastK)>0.00001;
@@ -2245,6 +2394,13 @@ function normalizeTheta(){
   if(shift){ tgt.th-=shift; cur.th-=shift; }
 }
 function frame(now){
+  /* lite(WebView)封顶约 60fps 渲染:120Hz 屏上不再每刷新周期全量重绘一遍,
+     60Hz 屏不受影响(帧间隔 16.7ms 大于阈值);状态插值按真实 dt 走,不丢手感 */
+  if(LITE&&frame._lr&&now-frame._lr<15&&(dragging||inertia||tween)){
+    rafId=requestAnimationFrame(frame);
+    return;
+  }
+  frame._lr=now;
   var dt=lastT?Math.min(50,now-lastT):16;
   lastT=now;
   var movingNow=!!(tween||inertia);
@@ -2369,7 +2525,7 @@ sceneWrap.addEventListener("pointerdown",function(ev){
     moved=999;
   }
   ensureLoop();
-});
+},{passive:true});
 sceneWrap.addEventListener("pointermove",function(ev){
   if(!pointers.has(ev.pointerId)) return;
   pointers.set(ev.pointerId,{x:ev.clientX,y:ev.clientY});
@@ -2419,7 +2575,7 @@ sceneWrap.addEventListener("pointermove",function(ev){
     velPx=0; velPy=0;
   }
   ensureLoop();
-});
+},{passive:true});
 function endPointer(ev,cancelled){
   if(!pointers.has(ev.pointerId)) return;
   var wasPinch=!!pinch;
@@ -2472,8 +2628,8 @@ function endPointer(ev,cancelled){
   }
   ensureLoop();
 }
-sceneWrap.addEventListener("pointerup",function(ev){ endPointer(ev,false); });
-sceneWrap.addEventListener("pointercancel",function(ev){ endPointer(ev,true); });
+sceneWrap.addEventListener("pointerup",function(ev){ endPointer(ev,false); },{passive:true});
+sceneWrap.addEventListener("pointercancel",function(ev){ endPointer(ev,true); },{passive:true});
 sceneWrap.addEventListener("wheel",function(ev){
   if(isUiTarget(ev)) return;
   ev.preventDefault();
@@ -2933,6 +3089,7 @@ function showBubble(member,text,holdMs){
   var tg=targetById(member.id);
   var b=document.createElement("div");
   b.className="bubble"; b.dataset.for=member.id;
+  if(typeof lastBs!=="undefined"&&lastBs) b.style.setProperty("--bs",lastBs);
   b.innerHTML='<span class="bname" style="color:'+(tg?tg.color:member.hair)+'">'
     +escHtml(member.name)+'</span><span class="btext"></span>';
   b.style.left=((c[0]-40)/1120*100)+"%";
@@ -3092,8 +3249,16 @@ function ensureWalkLoop(){
   if(walkRaf===null){ walkLastT=0; walkRaf=requestAnimationFrame(walkFrame); }
 }
 function walkFrame(now){
+  /* lite 下走动封顶约 30fps:步态仍连贯,场景重绘次数减半 */
+  if(LITE&&walkFrame._lr&&now-walkFrame._lr<30){
+    walkRaf=requestAnimationFrame(walkFrame);
+    return;
+  }
+  walkFrame._lr=now;
   var dt=walkLastT?Math.min(50,now-walkLastT):16;
   walkLastT=now;
+  /* 用户拖动旋转时暂停走动推进,把帧预算全留给手势跟随;松手自动续走 */
+  if(dragging){ walkRaf=requestAnimationFrame(walkFrame); return; }
   var finished=[];
   walkers.forEach(function(w){
     var remain=WALK_SPEED*dt/1000;
@@ -3420,13 +3585,13 @@ function runActivity(m){
     });
   }
 }
-members.forEach(function(m,i){ m.coolUntil=Date.now()+14000+i*5000; });
+members.forEach(function(m,i){ m.coolUntil=Date.now()+(LITE?22000+i*7000:14000+i*5000); });
 setInterval(function(){
   if(!autonomousOn||reducedMotion||document.hidden) return;
-  if(choreoActive>0||dailyRunning) return;
+  if(choreoActive>0||dailyRunning||dragging) return;
   var autoWalkers=walkers.filter(function(w){ return w.autonomous; }).length;
-  if(autoWalkers>=2) return;
-  if(Math.random()<0.45) return;
+  if(autoWalkers>=(LITE?1:2)) return;
+  if(Math.random()<(LITE?0.62:0.45)) return;
   var now=Date.now();
   var candidates=members.filter(function(m){
     return m.id!=="muse"&&ACTIVITIES[m.id]&&m.busyCount===0&&!m.walking&&
@@ -3463,7 +3628,7 @@ btnAuto.addEventListener("click",function(){
   setAutonomous(!autonomousOn);
   showToast(autonomousOn?"自主活动已开启：大家会自己走动交接":"自主活动已暂停：大家回工位待命");
 });
-scheduleDaily(2000); /* 打开后约 2 秒,CEO 发布今日任务;之后约每 90 秒一轮 */
+scheduleDaily(LITE?6500:2000); /* 打开后 CEO 发布今日任务(lite 延后,先让首屏站稳);之后约每 90 秒一轮 */
 
 /* --- 与指令框联动的演出 --- */
 function thinkLine(id){ return thinkLineOf(id); }
@@ -4195,7 +4360,7 @@ function processQueue(){
   dispatching=true;
   executingMode=cmd.mode;
   btnSend.disabled=false; /* 永不禁用:执行中点击发送 = 排队新指令 */
-  btnSend.textContent="执行中…再发自动排队";
+  btnSend.textContent="执行中…可排队"; /* 短标签:手机等宽按键内完整显示不溢出 */
   btnSend.classList.add("executing");
   var run;
   try{
@@ -4253,6 +4418,16 @@ function dispatch(){
   processQueue();
 }
 btnSend.addEventListener("click",dispatch);
+/* 键盘弹起后可视高度变小、面板被压矮:把输入框与发送键滚进面板可视区,
+   不被键盘遮挡;只滚面板内部,不动整页(选成员仍不自动聚焦、不弹键盘) */
+cmdInput.addEventListener("focus",function(){
+  setTimeout(function(){
+    var body=document.getElementById("dockBody");
+    if(!body||dock.classList.contains("collapsed")) return;
+    var need=(cmdInput.offsetTop-body.offsetTop)+cmdInput.offsetHeight+52-body.clientHeight;
+    if(need>body.scrollTop) body.scrollTop=need;
+  },380);
+});
 cmdInput.addEventListener("keydown",function(ev){
   if(ev.key==="Enter"&&!ev.shiftKey&&!ev.isComposing){
     ev.preventDefault();
