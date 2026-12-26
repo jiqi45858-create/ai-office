@@ -841,115 +841,419 @@
     #controls button.pill{font-size:12px;gap:4px;padding:0 4px}
     #controls button.pill svg{width:14px;height:14px}
   }
+
+  /* ===== 整页滚动版式:深墨绿底 + 金色点缀,首屏大场景卡 + 下滑一节节卡片 =====
+     场景卡内 touch-action:none 只管旋转/缩放;场景外上下滑 = 整页滚动。 */
+  html,body{height:auto;overscroll-behavior-y:auto}
+  body{
+    position:static;overflow-y:auto;overflow-x:hidden;touch-action:pan-y;
+    background:linear-gradient(180deg,#0a201b 0%,#0c2a23 340px,#0a211c 100%);
+    color:#e9f2ec;
+  }
+  #app{
+    position:static;height:auto;overflow:visible;touch-action:pan-y;
+    display:flex;flex-direction:column;gap:14px;
+    max-width:620px;margin:0 auto;
+    padding:calc(12px + env(safe-area-inset-top,0px)) 12px
+      calc(18px + max(env(safe-area-inset-bottom,0px),var(--bottom-padding,0px)));
+  }
+  /* 场景卡:占首屏约七成,浅色办公室与深色页面形成对比 */
+  #sceneWrap{
+    flex:none;height:min(70dvh,780px);min-height:430px;
+    border-radius:24px;overflow:hidden;
+    background:linear-gradient(180deg,#dff1f7 0%,#eef7f2 46%,#f7f1df 80%,#f3ecd9 100%);
+    box-shadow:0 18px 44px rgba(0,0,0,.42),inset 0 0 0 1px rgba(212,175,55,.35);
+    touch-action:none;overscroll-behavior:none;
+  }
+  @media (max-height:700px){#sceneWrap{height:66dvh;min-height:380px}}
+  /* 左上小提示常驻;右上只留旋转/全景/缩放四个小键 */
+  #viewHint{
+    left:12px;top:12px;bottom:auto;font-size:12px;padding:6px 11px;
+    background:rgba(10,32,27,.72);color:#f3e5bb;
+  }
+  #viewHint.hide{opacity:1;transform:none}
+  #controls{right:12px;top:12px;bottom:auto;width:auto;max-width:calc(100% - 24px)}
+  .ctlRow{display:flex;flex-wrap:nowrap;gap:7px;justify-content:flex-end}
+  #controls button.pill{
+    width:auto;height:38px;padding:0 12px;font-size:13px;gap:5px;
+    background:rgba(10,32,27,.78);color:#f3e5bb;
+    box-shadow:0 4px 14px rgba(10,32,27,.35),inset 0 0 0 1px rgba(212,175,55,.45);
+  }
+  #controls button.pill:hover{background:rgba(16,48,40,.88)}
+  #zoomCtl{position:absolute;right:12px;bottom:14px;z-index:20;display:flex;flex-direction:column;gap:7px}
+  #zoomCtl button.pill{
+    width:38px;height:38px;padding:0;border-radius:50%;border:0;cursor:pointer;
+    font-size:17px;font-weight:700;
+    background:rgba(10,32,27,.78);color:#f3e5bb;
+    display:flex;align-items:center;justify-content:center;
+    box-shadow:0 4px 14px rgba(10,32,27,.35),inset 0 0 0 1px rgba(212,175,55,.45);
+  }
+  #zoomCtl button.pill:active{transform:scale(.94)}
+  #btnMode[aria-pressed="true"]{background:#c9a227;color:#17352c;box-shadow:0 4px 14px rgba(201,162,39,.45)}
+  @media (max-width:430px){
+    #viewHint{font-size:12px;padding:6px 10px}
+    #controls button.pill{height:36px;padding:0 10px;font-size:12.5px}
+    #zoomCtl button.pill{width:36px;height:36px}
+    #controls button.pill svg{width:14px;height:14px}
+  }
+
+  /* 通用深色卡片 */
+  .sec,#card{
+    background:linear-gradient(180deg,#143a31,#102f28);
+    border:1px solid rgba(212,175,55,.22);border-radius:20px;
+    padding:16px;box-shadow:0 12px 30px rgba(0,0,0,.32);
+  }
+  .secHead{display:flex;align-items:baseline;gap:10px;margin-bottom:12px}
+  .secHead h2{margin:0;font-size:17px;color:#e8c766;letter-spacing:.02em}
+  .secMeta{margin-left:auto;font-size:12px;color:#9db8ab;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+
+  /* 选中成员卡(常驻场景下方) */
+  #card{position:static;transform:none;width:auto;max-height:none;overflow:visible;
+    display:block;animation:none;touch-action:pan-y}
+  #card .who{min-width:0}
+  #card h2{color:#f5efdc;font-size:19px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+  #card .area{color:#9db8ab;font-size:12.5px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+  #card .status{background:rgba(53,199,89,.16);color:#5fd68a}
+  #card .status.working{background:rgba(245,166,35,.16);color:#f5b84d}
+  #card .status.pending{background:rgba(240,68,56,.16);color:#ff8a7d}
+  #cardTask{background:rgba(212,175,55,.12);color:#e8d9ae;box-shadow:inset 0 0 0 1px rgba(212,175,55,.35)}
+  #cardTask b{color:#e8c766}
+  #card p{color:#c4d8cd}
+  #cardKpi{background:rgba(212,175,55,.1);box-shadow:inset 0 0 0 1px rgba(212,175,55,.4)}
+  #cardKpi .ckNum{color:#e8c766}
+  #cardKpi .ckLab,#cardKpi .ckReason{color:#9db8ab}
+  #cardKpi .ckMeta{color:#c4d8cd}
+  #cardKpi .ckMeta b{color:#f5efdc}
+  .abilRow{color:#c4d8cd}
+  .abilRow .bar{background:rgba(255,255,255,.12)}
+  .abilRow b{color:#e8c766}
+  .cardBtns{display:flex;gap:10px;margin-top:14px}
+  .cardBtns button{
+    flex:1;height:44px;border-radius:13px;cursor:pointer;
+    font:700 14.5px/1 inherit;transition:transform .1s ease;
+  }
+  .cardBtns button:active{transform:scale(.98)}
+  #btnCardDetail{border:1.5px solid rgba(212,175,55,.6);background:transparent;color:#e8c766}
+  #cardDispatch{
+    display:block;width:auto;margin-top:0;border:0;color:#17352c;
+    background:linear-gradient(135deg,#e8c766,#c9a227);
+    box-shadow:0 5px 16px rgba(201,162,39,.35);
+  }
+
+  /* ① 统计条:四格大数字 */
+  .kpiSummary{display:grid;grid-template-columns:repeat(4,1fr);gap:8px;padding:0;flex-wrap:nowrap}
+  .kpiSummary .sum{
+    flex:none;min-width:0;background:rgba(255,255,255,.05);
+    border:1px solid rgba(212,175,55,.28);border-radius:14px;padding:11px 8px;text-align:center;
+  }
+  .kpiSummary .sum b{font-size:19px;color:#e8c766;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+  .kpiSummary .sum span{font-size:12px;color:#9db8ab;display:block;margin-top:3px;line-height:1.35}
+  @media (max-width:430px){
+    .kpiSummary{gap:6px}
+    .kpiSummary .sum{padding:10px 4px}
+    .kpiSummary .sum b{font-size:16px}
+    .kpiSummary .sum span{font-size:12px}
+  }
+
+  /* ② 一句话派活 */
+  #commandDock{
+    position:static;z-index:auto;max-height:none;touch-action:pan-y;width:100%;
+    background:linear-gradient(180deg,#143a31,#102f28);
+    border:1px solid rgba(212,175,55,.22);border-radius:20px;
+    box-shadow:0 12px 30px rgba(0,0,0,.32);
+  }
+  .dockInner{max-width:none}
+  #dockBody{overflow:visible}
+  #memberChips{
+    display:flex;flex-wrap:nowrap;gap:7px;margin-top:0;
+    overflow-x:auto;padding:2px 2px 8px;scrollbar-width:none;
+    -webkit-overflow-scrolling:touch;
+  }
+  #memberChips::-webkit-scrollbar{display:none}
+  .chip{
+    flex:none;min-height:38px;padding:7px 14px;font-size:13px;
+    border:1.5px solid rgba(212,175,55,.35);background:rgba(255,255,255,.05);color:#d8e6dc;
+  }
+  .chip .cdot{display:inline-block}
+  .chip:hover{border-color:rgba(212,175,55,.75);color:#f5efdc}
+  .chip.active{background:#c9a227;border-color:#c9a227;color:#17352c;box-shadow:0 3px 10px rgba(201,162,39,.4)}
+  .dockMain{display:flex;flex-direction:column;gap:10px;margin-top:2px}
+  #commandInput{
+    flex:none;width:100%;min-height:58px;height:auto;resize:vertical;
+    border:1.5px solid rgba(212,175,55,.45);background:rgba(6,24,20,.55);
+    color:#f0f5ef;font-size:15px;
+  }
+  #commandInput::placeholder{color:#7e9a8c}
+  #commandInput:focus{border-color:#c9a227;box-shadow:0 0 0 3px rgba(212,175,55,.22)}
+  .dockSide{display:grid;grid-template-columns:1fr 1fr;gap:10px;width:100%}
+  .modeSeg{background:rgba(255,255,255,.07);height:46px;padding:3px}
+  .modeSeg button{color:#9db8ab;font-size:13.5px;min-height:0}
+  .modeSeg button.active{color:#17352c}
+  .modeSeg .segThumb{background:linear-gradient(135deg,#e8c766,#c9a227);box-shadow:0 2px 8px rgba(201,162,39,.4)}
+  #btnSendCmd{
+    border:0;border-radius:12px;cursor:pointer;height:46px;padding:0 8px;
+    font:800 15px/1 inherit;color:#17352c;
+    background:linear-gradient(135deg,#e8c766,#c9a227);
+    box-shadow:0 5px 16px rgba(201,162,39,.35);transition:transform .1s ease,opacity .15s ease;
+  }
+  #btnSendCmd:active{transform:scale(.98)}
+  #btnSendCmd:disabled{opacity:.55}
+  #btnSendCmd.executing{background:linear-gradient(135deg,#2fbf9b,#0e9b8a);color:#fff}
+  .dockFoot{display:flex;align-items:flex-start;gap:12px;margin-top:10px}
+  #dockHint{display:block;margin-top:0;flex:1;font-size:12px;color:#8aa696;line-height:1.55}
+  #dockHint.warn{color:#ff8a7d}
+  #dockHint.ok{color:#5fd68a}
+  #btnCopyCmd{
+    flex:none;border:0;background:transparent;cursor:pointer;padding:4px 2px;
+    font:700 12.5px/1.4 inherit;color:#e8c766;text-decoration:underline;
+    text-underline-offset:3px;white-space:nowrap;
+  }
+
+  /* ③ 汇总表(页内卡片,不再是滑出层) */
+  #kpiPanel{
+    position:static;left:auto;right:auto;bottom:auto;
+    width:100%;max-width:100%;height:auto;max-height:none;margin:0;
+    background:linear-gradient(180deg,#143a31,#102f28);
+    border:1px solid rgba(212,175,55,.22);border-radius:20px;
+    box-shadow:0 12px 30px rgba(0,0,0,.32);
+    opacity:1;visibility:visible;pointer-events:auto;transform:none;
+    transition:none;padding:16px;touch-action:pan-y;
+  }
+  #kpiPanel.open{transform:none}
+  #kpiBackdrop{display:none!important}
+  .kpiHead{background:transparent;border-radius:0;padding:0 0 4px;cursor:default;touch-action:pan-y}
+  .kpiHead .trophy{background:rgba(212,175,55,.18);color:#e8c766}
+  .kpiHead h2{color:#e8c766;font-size:17px}
+  .kpiHead .sub{color:#9db8ab;opacity:1;font-size:12px}
+  .kpiScroll{overflow:visible;padding-bottom:0}
+  .kpiTableHead{color:#8aa696;padding:10px 11px 6px}
+  #kpiList{padding:2px 0;gap:6px}
+  .kpiRow{
+    background:rgba(255,255,255,.045);border:1px solid rgba(212,175,55,.18);color:#d8e6dc;
+  }
+  .kpiRow:hover{background:rgba(255,255,255,.08);border-color:rgba(212,175,55,.5)}
+  .kpiRow.first{background:linear-gradient(135deg,rgba(232,199,102,.24),rgba(201,162,39,.14));border-color:rgba(232,199,102,.65);box-shadow:0 4px 14px rgba(201,162,39,.22)}
+  .kpiRank{background:rgba(255,255,255,.09);color:#c9b98a}
+  .kpiRow:nth-child(2) .kpiRank{background:rgba(200,212,224,.18);color:#c8d4e0}
+  .kpiRow:nth-child(3) .kpiRank{background:rgba(224,160,110,.2);color:#e0a06e}
+  .kpiWho .nm{color:#f5efdc}
+  .kpiWho .nm .crown{color:#e8c766}
+  .kpiRole{color:#9db8ab}
+  .kpiScore .num{color:#f5efdc}
+  .kpiTasks{color:#9db8ab}
+  .kpiTasks b{color:#f5efdc}
+  .kpiBar{background:rgba(255,255,255,.12)}
+  .kpiRate{color:#9db8ab}
+  .kpiFoot{padding:12px 2px 0}
+  .kpiFoot .note{color:#8aa696}
+  @media (max-width:760px){
+    .kpiTableHead{padding:10px 10px 5px}
+    .kpiRole{color:#8aa696}
+    .kpiRate::before{color:#8aa696}
+  }
+
+
+  /* 限宽 620 桌面/大屏手机:汇总表八列齐全(名次/成员/职位/KPI/涨跌/完成量/完成率/走势) */
+  @media (min-width:561px){
+    .kpiTableHead,.kpiRow{
+      grid-template-columns:30px minmax(92px,1fr) 84px 50px 54px 64px 50px 70px;
+      column-gap:8px;grid-template-areas:none;
+    }
+    .kpiTableHead span:nth-child(3),.kpiTableHead span:nth-child(7),
+    .kpiTableHead span:nth-child(8){display:block}
+    .kpiRow>*{grid-area:auto}
+    .kpiRate::before{content:none}
+    .kpiSpark{width:70px;height:24px}
+    .kpiWho .nm{font-size:13.5px}
+    .kpiRole{font-size:12px}
+    .kpiScore .num{font-size:16px}
+  }
+
+  /* ④ 工作动态 */
+  #taskBoard{
+    position:static;width:auto;max-width:none;
+    background:rgba(255,255,255,.045);border:1px solid rgba(212,175,55,.2);
+    border-radius:14px;box-shadow:none;
+  }
+  #taskBoardHead{background:transparent;color:#f5efdc;padding:12px 14px;min-height:0}
+  #taskBoardHead .tt{font-size:14.5px;color:#e8c766;white-space:normal}
+  #taskBoardHead .ts{color:#9db8ab;opacity:1}
+  #taskBoardSub{display:block!important}
+  #taskList{max-height:none;overflow:visible;padding:2px 14px 10px}
+  #taskList .row{border-bottom:1px dashed rgba(212,175,55,.18);color:#c4d8cd;font-size:13px}
+  #taskList .who{color:#f5efdc}
+  #taskList .row.bossrow .who{color:#e8c766}
+  #dispatchLogWrap{margin-top:14px;border-top:1px dashed rgba(212,175,55,.3);padding-top:12px}
+  .logHead>span:first-child{color:#e8c766;font-size:14px}
+  #dispatchLog{max-height:340px;overflow-y:auto;margin-top:8px;touch-action:pan-y}
+  .logGroupHead{color:#e8c766;font-size:12.5px}
+  .logText{color:#c4d8cd}
+  .logText b{color:#f5efdc}
+  .logReply{color:#e9f2ec}
+  .logErr{color:#ff8a7d}
+  .logMeta{color:#5fd6c0}
+  .logActions button{border-color:rgba(47,191,155,.6);background:rgba(47,191,155,.12);color:#5fd6c0}
+  .logActions button.stop{border-color:rgba(255,255,255,.25);background:transparent;color:#9db8ab}
+  #dynEmpty{margin-top:12px;font-size:12.5px;line-height:1.6;color:#8aa696}
+
+  /* ⑤ 员工工位 */
+  #legend{
+    position:static;display:flex;max-width:none;background:transparent;
+    padding:0 0 10px;font-size:12px;color:#9db8ab;pointer-events:none;
+  }
+  #legend .hint{color:#7e9a8c}
+  #deskList{display:flex;flex-direction:column;gap:6px}
+  .deskRow{
+    display:flex;align-items:center;gap:12px;width:100%;text-align:left;cursor:pointer;
+    background:rgba(255,255,255,.045);border:1px solid rgba(212,175,55,.16);
+    border-radius:14px;padding:10px 12px;font-family:inherit;color:#d8e6dc;
+    transition:background .15s ease,border-color .15s ease;
+  }
+  .deskRow:hover{background:rgba(255,255,255,.08)}
+  .deskRow.selected{border-color:rgba(232,199,102,.75);background:rgba(232,199,102,.12)}
+  .deskRow:active{transform:scale(.99)}
+  .deskAvatar{
+    width:42px;height:42px;border-radius:50%;flex:none;overflow:hidden;
+    display:flex;align-items:flex-end;justify-content:center;
+    font-size:17px;font-weight:700;color:#fff;text-shadow:0 1px 3px rgba(0,0,0,.3);
+  }
+  .deskWho{flex:1;min-width:0}
+  .deskWho .nm{font-size:14.5px;font-weight:800;color:#f5efdc;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+  .deskWho .nm .role{font-weight:600;font-size:12.5px;color:#e8c766;margin-left:6px}
+  .deskWho .ds{font-size:12.5px;color:#9db8ab;line-height:1.45;margin-top:2px;
+    display:-webkit-box;-webkit-line-clamp:2;-webkit-box-orient:vertical;overflow:hidden}
+  .deskStatus{
+    flex:none;display:inline-flex;align-items:center;gap:6px;
+    font-size:12px;font-weight:700;padding:5px 10px;border-radius:999px;
+    background:rgba(53,199,89,.15);color:#5fd68a;white-space:nowrap;
+  }
+  .deskStatus .d{width:8px;height:8px;border-radius:50%;background:#35c759}
+  .deskStatus.working{background:rgba(245,166,35,.15);color:#f5b84d}
+  .deskStatus.working .d{background:#f5a623}
+  .deskStatus.pending{background:rgba(240,68,56,.15);color:#ff8a7d}
+  .deskStatus.pending .d{background:#f04438}
+
+  /* ⑥ 设置 */
+  .setRow{display:flex;gap:10px;align-items:stretch}
+  .apiSeg{margin-left:0;flex:1;background:rgba(255,255,255,.07);height:46px;padding:3px}
+  .apiSeg button{color:#9db8ab;font-size:14px;min-height:0}
+  .apiSeg button.active{color:#17352c}
+  .apiSeg .segThumb{background:linear-gradient(135deg,#e8c766,#c9a227);box-shadow:0 2px 8px rgba(201,162,39,.4)}
+  .apiSeg[data-active="api"] .segThumb{background:linear-gradient(135deg,#2fbf9b,#0e9b8a);box-shadow:0 2px 8px rgba(14,155,138,.45)}
+  .apiSeg[data-active="api"] button.active{color:#fff}
+  #btnApiSettings{
+    flex:none;min-height:0;height:46px;padding:0 18px;font-size:14px;
+    border:1.5px solid rgba(47,191,155,.55);background:rgba(47,191,155,.1);color:#5fd6c0;
+    border-radius:999px;
+  }
+  #boardActions{display:grid;grid-template-columns:1fr 1fr;gap:10px;margin-top:12px}
+  #boardActions button{min-height:0;height:44px;padding:0 10px;font-size:14px}
+  #btnDaily{color:#17352c;background:linear-gradient(135deg,#e8c766,#c9a227);box-shadow:0 4px 14px rgba(201,162,39,.32)}
+  #btnAuto{border:1.5px solid rgba(47,191,155,.55);background:rgba(47,191,155,.1);color:#5fd6c0}
+  #btnAuto[aria-pressed="false"]{border-color:rgba(255,255,255,.22);background:transparent;color:#9db8ab}
+  #apiSettings{
+    position:static;width:auto;max-height:none;overflow:visible;
+    margin-top:14px;border:1.5px solid rgba(47,191,155,.4);border-radius:16px;
+    background:rgba(6,24,20,.5);padding:14px;
+    opacity:1;visibility:visible;pointer-events:auto;transform:none;
+    transition:none;display:none;box-shadow:none;
+  }
+  #apiSettings.open{display:block;transform:none}
+  .apiSetHead strong{color:#5fd6c0}
+  #btnApiClose{background:rgba(47,191,155,.14);color:#5fd6c0}
+  .apiWarn{background:rgba(245,166,35,.12);color:#f5cf8a;border-color:rgba(245,166,35,.45)}
+  .provCard{background:rgba(255,255,255,.05);border-color:rgba(212,175,55,.2)}
+  .provCard h3{color:#f5efdc}
+  .provCard h3 .keyState{color:#8aa696}
+  .provCard h3 .keyState.on{color:#5fd68a}
+  .provCard label{color:#9db8ab}
+  .provCard input,.fbRow select{
+    border-color:rgba(255,255,255,.2);background:rgba(6,24,20,.6);color:#f0f5ef;
+  }
+  .fbTitle{color:#f5efdc}
+  .fbRow{color:#c4d8cd}
+  .fbRow span{color:#f5efdc}
+  #btnClearKeys{border-color:rgba(240,68,56,.6);background:transparent;color:#ff8a7d}
+  .apiSetFoot .note{color:#8aa696}
+  .setFoot{display:flex;align-items:center;gap:12px;flex-wrap:wrap;margin-top:14px}
+  #btnKpiReset{
+    border:1.5px solid rgba(240,68,56,.55);background:transparent;color:#ff8a7d;
+    border-radius:999px;min-height:40px;padding:8px 16px;font:700 13px/1.2 inherit;cursor:pointer;
+  }
+  #btnKpiReset.confirm{background:#d92d20;color:#fff}
+  .setFoot .note{font-size:12px;color:#8aa696}
+
+  [hidden]{display:none!important}
+  #pageFoot{text-align:center;font-size:12px;color:#6f8a7c;padding:4px 0 2px}
+  #toast{background:rgba(16,48,40,.96);color:#f3e5bb;box-shadow:0 10px 26px rgba(0,0,0,.45),inset 0 0 0 1px rgba(212,175,55,.4)}
+  /* lite 降级在深色页上同样砍投影 */
+  html.lite .sec,html.lite #card,html.lite #sceneWrap{box-shadow:0 4px 14px rgba(0,0,0,.3)}
+  @media (prefers-reduced-motion:reduce){.deskRow{transition:none}}
 </style>
 </head>
 <body>
 <div id="app">
+ <!-- 首屏:大场景卡(浅色等距办公室),悬浮控件只留提示+旋转/全景/缩放 -->
  <div id="sceneWrap">
-  <div id="viewHint" aria-hidden="true">拖动旋转 · 双指缩放</div>
-  <div id="taskBoard">
-    <button id="taskBoardHead" type="button" aria-expanded="false" aria-controls="taskList">
-      <span class="pulse" aria-hidden="true"></span>
-      <span>
-        <span class="tt">CEO Muse 正在分配任务</span>
-        <span class="ts" id="taskBoardSub" style="display:block">全员工作中 · 无人闲着 · 点开看分工</span>
-      </span>
-      <span class="chev" aria-hidden="true">▾</span>
-    </button>
-    <div id="taskList" aria-label="CEO分配的任务清单"></div>
-  </div>
+  <div id="viewHint" aria-hidden="true">360° 拖动 · 双指缩放</div>
   <div id="stage" tabindex="0" role="application"
        aria-label="AI办公室场景：左右拖动可360度旋转视角，上下拖动调整俯角，双指捏合缩放，点击小人查看详情。键盘方向键也可旋转。"></div>
-
-  <div id="legend" aria-label="状态图例">
-    <span class="item"><span class="d" style="background:#35c759"></span>空闲</span>
-    <span class="item"><span class="d" style="background:#f5a623"></span>工作中</span>
-    <span class="item"><span class="d" style="background:#f04438"></span>待拍板</span>
-    <span class="hint">上下左右拖动旋转 · 双指缩放 · 点小人看详情</span>
-  </div>
-
   <div id="controls">
     <div class="ctlRow">
-      <button id="btnKpi" class="pill" type="button" aria-expanded="false" aria-controls="kpiPanel"
-              aria-label="打开汇总表：KPI、业绩与统计，也可从底部上滑打开" title="汇总表：KPI / 业绩 / 统计">
-        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M4 20V10M10 20V4M16 20v-8M22 20H2"/></svg>
-        <span>汇总表</span><span aria-hidden="true">︽</span>
-      </button>
       <button id="btnMode" class="pill" type="button" aria-pressed="false"
               aria-label="切换拖动模式：当前旋转，点按切换为平移" title="拖动模式：旋转 / 平移">
         <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M21 12a9 9 0 1 1-2.64-6.36"/><path d="M21 3v6h-6"/></svg>
         <span id="btnModeText">旋转</span>
       </button>
-      <button id="btnReset" class="pill" type="button" aria-label="复位视角" title="复位视角">
+      <button id="btnReset" class="pill" type="button" aria-label="全景复位视角" title="全景复位视角">
         <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="12" r="3"/><path d="M12 2v3M12 19v3M2 12h3M19 12h3"/></svg>
-        <span>复位视角</span>
+        <span>全景</span>
       </button>
     </div>
   </div>
+  <div id="zoomCtl">
+    <button id="btnZoomIn" class="pill zoom" type="button" aria-label="放大场景" title="放大">＋</button>
+    <button id="btnZoomOut" class="pill zoom" type="button" aria-label="缩小场景" title="缩小">－</button>
+  </div>
+ </div>
 
-  <section id="card" aria-live="polite">
-    <button class="close" id="cardClose" type="button" aria-label="关闭详情">✕</button>
+ <!-- 选中成员卡:点任意成员更新,默认 CEO Muse -->
+ <section id="card" class="open" aria-live="polite" aria-label="选中成员">
+    <button class="close" id="cardClose" type="button" aria-label="关闭详情" hidden>✕</button>
     <div class="head">
-      <div class="avatar" id="cardAvatar">A</div>
-      <div>
-        <h2 id="cardName"></h2>
+      <div class="avatar" id="cardAvatar">M</div>
+      <div class="who">
+        <h2 id="cardName">Muse</h2>
         <div class="area" id="cardArea"></div>
       </div>
       <span class="status" id="cardStatus"><span class="d"></span><span id="cardStatusText"></span></span>
     </div>
     <div id="cardTask"></div>
-    <div id="cardKpi" aria-label="业绩与 KPI"></div>
-    <p id="cardDesc"></p>
-    <button id="cardDispatch" type="button">在指令框里调动 TA</button>
-  </section>
-
-  <div id="kpiBackdrop" aria-hidden="true"></div>
-  <section id="kpiPanel" aria-label="汇总表：KPI、业绩与统计" aria-hidden="true">
-    <div class="kpiHead">
-      <div class="kpiGrab" aria-hidden="true"><i></i></div>
-      <div class="kpiHeadRow">
-        <span class="trophy" aria-hidden="true"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M8 21h8M12 17v4M7 4h10v6a5 5 0 0 1-10 0V4Z"/><path d="M7 6H4a1 1 0 0 0-1 1c0 2.2 1.8 4 4 4M17 6h3a1 1 0 0 1 1 1c0 2.2-1.8 4-4 4"/></svg></span>
-        <span>
-          <h2>汇总表</h2>
-          <span class="sub" style="display:block">KPI · 业绩 · 统计 — 点一行看个人详情，下滑或点 ✕ 回到办公室</span>
-        </span>
-        <button id="btnKpiClose" type="button" aria-label="关闭汇总表，回到办公室">✕</button>
-      </div>
+    <div id="cardDetailWrap" hidden>
+      <div id="cardKpi" aria-label="业绩与 KPI"></div>
+      <p id="cardDesc"></p>
     </div>
-    <div class="kpiScroll">
-      <div class="kpiSummary" id="kpiSummary" aria-label="统计概览"></div>
-      <div class="kpiTableHead" aria-hidden="true"><span>名次</span><span>成员</span><span>职位</span><span class="hNum">KPI</span><span class="hNum">涨跌</span><span class="hNum">完成/接单</span><span class="hNum">完成率</span><span>走势</span></div>
-      <div id="kpiList" role="list" aria-label="全员 KPI 排名汇总表"></div>
-      <div class="kpiFoot">
-        <span class="note">算法：完成任务按「与擅长领域的匹配度 × 基础能力 × 完成质量 × 成长速度」涨 KPI，带随机波动；不擅长的任务涨得少甚至小跌，失败/被打回扣分，长期闲置缓慢下滑，自主活动小幅加分。数据只存本页内存，刷新或关闭后重置。</span>
-        <button id="btnKpiReset" type="button">重置业绩</button>
-      </div>
+    <div class="cardBtns">
+      <button id="btnCardDetail" type="button" aria-expanded="false" aria-controls="cardDetailWrap">看详情</button>
+      <button id="cardDispatch" type="button">派活给他</button>
     </div>
-  </section>
- </div>
+ </section>
 
- <section id="commandDock" aria-label="指令框">
+ <!-- ① 统计条 -->
+ <section class="sec" id="statsSec" aria-label="统计概览">
+   <div class="secHead"><h2>今日统计</h2><span class="secMeta">实时联动汇总表</span></div>
+   <div class="kpiSummary" id="kpiSummary" aria-label="统计概览"></div>
+ </section>
+
+ <!-- ② 一句话派活 -->
+ <section id="commandDock" class="sec" aria-label="一句话派活">
   <div class="dockInner">
-    <div class="dockHead">
-      <div class="dockTitle">
-        <div>
-          <strong>指令框</strong>
-          <span class="dockSub">选成员、写任务或问题，一键调动他们</span>
-        </div>
-      </div>
-      <div class="apiSeg" id="apiSeg" data-active="demo" role="group" aria-label="运行模式">
-        <span class="segThumb" aria-hidden="true"></span>
-        <button type="button" id="segDemo" class="active demo" aria-pressed="true">演示模式</button>
-        <button type="button" id="segApi" aria-pressed="false">API 模式</button>
-      </div>
-      <button id="btnApiSettings" type="button" aria-expanded="false" aria-controls="apiSettings">API 设置</button>
-      <button id="dockToggle" type="button" aria-expanded="true" aria-controls="dockBody">收起 ▾</button>
+    <div class="secHead">
+      <h2>一句话派活</h2>
+      <span class="secMeta" id="logNote">演示模式 · 人格模拟</span>
+      <button id="dockToggle" type="button" aria-expanded="true" aria-controls="dockBody" hidden>收起 ▾</button>
     </div>
     <div id="dockBody">
-      <div id="boardActions">
-        <button id="btnDaily" type="button">发布今日任务</button>
-        <button id="btnAuto" type="button" aria-pressed="true">自主活动：开</button>
-      </div>
       <div id="memberChips" role="group" aria-label="选择要调动的成员"></div>
       <div class="dockMain">
         <textarea id="commandInput" rows="2" aria-label="任务或问题"
@@ -960,20 +1264,88 @@
             <button type="button" data-mode="work" class="active" aria-pressed="true">派活工作</button>
             <button type="button" data-mode="qa" aria-pressed="false">回答问题</button>
           </div>
-          <div class="dockBtns">
-            <button id="btnCopyCmd" type="button">复制指令给CEO</button>
-            <button id="btnSendCmd" type="button">发送指令</button>
-          </div>
+          <button id="btnSendCmd" type="button">发送指令</button>
         </div>
       </div>
-      <div id="dockHint" aria-live="polite">直接点名下令即可，如「豆包去一趟CEO办公室谈方案」「所有人汇报进度」。演示模式为模拟对话，填 Key 切 API 模式可与真实模型对话。Enter 发送 · Shift+Enter 换行。</div>
-      <div id="dispatchLogWrap" hidden>
-        <div class="logHead"><span>指令与答复记录</span><span class="logNote" id="logNote">演示模式 · 人格模拟（非真实模型）</span></div>
-        <div id="dispatchLog" aria-live="polite"></div>
+      <div class="dockFoot">
+        <span id="dockHint" aria-live="polite">直接点名下令即可，如「豆包去一趟CEO办公室谈方案」「所有人汇报进度」。Enter 发送 · Shift+Enter 换行。</span>
+        <button id="btnCopyCmd" type="button">复制指令给CEO</button>
       </div>
     </div>
   </div>
-  <section id="apiSettings" aria-label="API 设置" aria-hidden="true">
+ </section>
+
+ <!-- ③ 汇总表 -->
+ <section id="kpiPanel" class="sec open" aria-label="汇总表：KPI、业绩与统计">
+    <div class="kpiHead">
+      <div class="kpiHeadRow">
+        <span class="trophy" aria-hidden="true"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M8 21h8M12 17v4M7 4h10v6a5 5 0 0 1-10 0V4Z"/><path d="M7 6H4a1 1 0 0 0-1 1c0 2.2 1.8 4 4 4M17 6h3a1 1 0 0 1 1 1c0 2.2-1.8 4-4 4"/></svg></span>
+        <span>
+          <h2>汇总表</h2>
+          <span class="sub" style="display:block">KPI · 业绩 · 统计 — 点一行看个人详情</span>
+        </span>
+        <button id="btnKpiClose" type="button" aria-label="关闭汇总表" hidden>✕</button>
+      </div>
+    </div>
+    <div class="kpiScroll">
+      <div class="kpiTableHead" aria-hidden="true"><span>名次</span><span>成员</span><span>职位</span><span class="hNum">KPI</span><span class="hNum">涨跌</span><span class="hNum">完成/接单</span><span class="hNum">完成率</span><span>走势</span></div>
+      <div id="kpiList" role="list" aria-label="全员 KPI 排名汇总表"></div>
+      <div class="kpiFoot">
+        <span class="note">算法：完成任务按「与擅长领域的匹配度 × 基础能力 × 完成质量 × 成长速度」涨 KPI，带随机波动；不擅长的任务涨得少甚至小跌，失败/被打回扣分，长期闲置缓慢下滑，自主活动小幅加分。数据只存本页内存，刷新或关闭后重置。</span>
+      </div>
+    </div>
+ </section>
+ <div id="kpiBackdrop" aria-hidden="true" hidden></div>
+
+ <!-- ④ 工作动态 -->
+ <section class="sec" id="dynSec" aria-label="工作动态">
+   <div class="secHead"><h2>工作动态</h2><span class="secMeta">分工与派活记录</span></div>
+   <div id="taskBoard" class="open">
+    <button id="taskBoardHead" type="button" aria-expanded="true" aria-controls="taskList">
+      <span class="pulse" aria-hidden="true"></span>
+      <span>
+        <span class="tt">CEO Muse 正在分配任务</span>
+        <span class="ts" id="taskBoardSub" style="display:block">全员工作中 · 无人闲着 · 点开看分工</span>
+      </span>
+      <span class="chev" aria-hidden="true">▾</span>
+    </button>
+    <div id="taskList" aria-label="CEO分配的任务清单"></div>
+   </div>
+   <div id="dispatchLogWrap" hidden>
+     <div class="logHead"><span>指令与答复记录</span></div>
+     <div id="dispatchLog" aria-live="polite"></div>
+   </div>
+   <div id="dynEmpty">暂无派活记录 — 在上方「一句话派活」发一条指令，成员的答复和走动交接都会记在这里。</div>
+ </section>
+
+ <!-- ⑤ 员工工位 -->
+ <section class="sec" id="deskSec" aria-label="员工工位">
+   <div class="secHead"><h2>员工工位</h2><span class="secMeta">10 人在岗</span></div>
+   <div id="legend" aria-label="状态图例">
+     <span class="item"><span class="d" style="background:#35c759"></span>空闲</span>
+     <span class="item"><span class="d" style="background:#f5a623"></span>工作中</span>
+     <span class="item"><span class="d" style="background:#f04438"></span>待拍板</span>
+     <span class="hint">点一位成员查看详情</span>
+   </div>
+   <div id="deskList" role="list" aria-label="全员工位列表"></div>
+ </section>
+
+ <!-- ⑥ 设置 -->
+ <section class="sec" id="setSec" aria-label="设置">
+   <div class="secHead"><h2>设置</h2><span class="secMeta" id="setMeta">演示模式</span></div>
+   <div class="setRow">
+     <div class="apiSeg" id="apiSeg" data-active="demo" role="group" aria-label="运行模式">
+       <span class="segThumb" aria-hidden="true"></span>
+       <button type="button" id="segDemo" class="active demo" aria-pressed="true">演示模式</button>
+       <button type="button" id="segApi" aria-pressed="false">API 模式</button>
+     </div>
+     <button id="btnApiSettings" type="button" aria-expanded="false" aria-controls="apiSettings">API 设置</button>
+   </div>
+   <div id="boardActions">
+     <button id="btnDaily" type="button">发布今日任务</button>
+     <button id="btnAuto" type="button" aria-pressed="true">自主活动：开</button>
+   </div>
+   <section id="apiSettings" aria-label="API 设置" aria-hidden="true">
     <div class="apiSetHead"><strong>API 设置</strong>
       <button id="btnApiClose" type="button" aria-label="关闭 API 设置">✕</button>
     </div>
@@ -985,8 +1357,14 @@
         <button id="btnClearKeys" type="button">清除全部 Key</button>
         <span class="note">Base URL 与模型名可改（千问绑业务空间专属地址的，在这里改 Base）。ChatGPT 的 OpenAI 接口可能被浏览器跨域拦截，失败会如实显示原因。</span>
     </div>
-  </section>
+   </section>
+   <div class="setFoot">
+     <button id="btnKpiReset" type="button">重置业绩</button>
+     <span class="note">重置会清零全员完成量并恢复初始 KPI。</span>
+   </div>
  </section>
+
+ <div id="pageFoot">AI 办公室 · 十人协作 · 往上滑回场景</div>
 </div>
 <div id="toast" role="status" aria-live="polite"></div>
 
@@ -1448,10 +1826,10 @@ function renderKpiPanel(){
   members.forEach(function(m){ var st=kpiOf(m.id); totalDone+=st.done; totalTaken+=st.taken; totalKpi+=st.kpi; });
   if(summary){
     summary.innerHTML=
-      '<div class="sum"><b>'+(totalKpi/members.length).toFixed(1)+'</b><span>全员平均 KPI</span></div>'
-      +'<div class="sum"><b>'+totalDone+'</b><span>今日完成任务</span></div>'
-      +'<div class="sum"><b>'+(totalTaken?Math.round(totalDone/totalTaken*100):0)+'%</b><span>全员完成率</span></div>'
-      +'<div class="sum"><b>'+escHtml(ranked[0].name)+' '+kpiOf(ranked[0].id).kpi.toFixed(1)+'</b><span>当前榜首</span></div>';
+      '<div class="sum"><b>'+(totalKpi/members.length).toFixed(1)+'</b><span>平均 KPI</span></div>'
+      +'<div class="sum"><b>'+totalDone+'</b><span>今日完成</span></div>'
+      +'<div class="sum"><b>'+(totalTaken?Math.round(totalDone/totalTaken*100):0)+'%</b><span>完成率</span></div>'
+      +'<div class="sum"><b>'+escHtml(ranked[0].name)+'</b><span>当前榜首 · KPI '+kpiOf(ranked[0].id).kpi.toFixed(1)+'</span></div>';
   }
   list.innerHTML=ranked.map(function(m,i){
     var a=ABILITY[m.id], st=kpiOf(m.id);
@@ -1473,8 +1851,13 @@ function renderKpiPanel(){
   Array.prototype.forEach.call(list.querySelectorAll(".kpiRow"),function(row){
     row.addEventListener("click",function(){
       var m=members.filter(function(x){return x.id===row.dataset.member;})[0];
-      setKpiPanelOpen(false);
-      if(m&&typeof openCard==="function"){ openCard(m); showToast("已打开 "+m.name+" 的详情"); }
+      if(m&&typeof openCard==="function"){
+        openCard(m);
+        if(typeof expandCardDetail==="function") expandCardDetail(true);
+        var cardEl=document.getElementById("card");
+        if(cardEl) cardEl.scrollIntoView({behavior:reducedMotion?"auto":"smooth",block:"start"});
+        showToast("已打开 "+m.name+" 的详情");
+      }
     });
     var oldTop=oldPos[row.dataset.member];
     if(oldTop!==undefined&&!(typeof reducedMotion!=="undefined"&&reducedMotion)){
@@ -1517,18 +1900,17 @@ var kpiPanelEl=document.getElementById("kpiPanel");
 var kpiBackdropEl=document.getElementById("kpiBackdrop");
 var kpiOpenedAt=0;
 var btnKpiEl=document.getElementById("btnKpi");
-function isKpiPanelOpen(){ return kpiPanelEl&&kpiPanelEl.classList.contains("open"); }
+function isKpiPanelOpen(){ return true; } /* 汇总表已是页内常驻卡片,往下滑即可见 */
 function setKpiPanelOpen(open){
-  if(!kpiPanelEl||isKpiPanelOpen()===open) return;
-  kpiPanelEl.classList.toggle("open",open);
+  if(!kpiPanelEl) return;
+  kpiPanelEl.classList.add("open");
   kpiPanelEl.style.transform="";
-  if(kpiBackdropEl) kpiBackdropEl.classList.toggle("open",open);
-  kpiPanelEl.setAttribute("aria-hidden",open?"false":"true");
-  if("inert" in kpiPanelEl) kpiPanelEl.inert=!open;
-  if(btnKpiEl) btnKpiEl.setAttribute("aria-expanded",open?"true":"false");
+  if(kpiBackdropEl) kpiBackdropEl.classList.remove("open");
+  kpiPanelEl.setAttribute("aria-hidden","false");
+  if("inert" in kpiPanelEl) kpiPanelEl.inert=false;
   if(open){ kpiOpenedAt=Date.now(); renderKpiPanel(); }
 }
-if(kpiPanelEl&&"inert" in kpiPanelEl) kpiPanelEl.inert=true;
+if(kpiPanelEl&&"inert" in kpiPanelEl) kpiPanelEl.inert=false;
 if(btnKpiEl){
   var kpiBtnDownAt=0;
   var toggleKpiSheet=function(){
@@ -2015,6 +2397,7 @@ function renderTaskBoard(){
   taskBoardSub.textContent=boardNote||(pending
     ? working+" 人工作中 · "+pending+" 人待拍板 · 无人闲着"
     : "全员工作中 · 无人闲着 · 点开看分工");
+  if(typeof renderDeskList==="function") renderDeskList();
 }
 renderTaskBoard();
 document.getElementById("taskBoardHead").addEventListener("click",function(){
@@ -2028,7 +2411,8 @@ var card=document.getElementById("card"), current=null;
 function openCard(item){
   current=item;
   document.getElementById("cardName").textContent=item.name||item.tag;
-  document.getElementById("cardArea").textContent=item.area||"";
+  document.getElementById("cardArea").textContent=
+    ((typeof ABILITY!=="undefined"&&ABILITY[item.id])?ABILITY[item.id].role+" · ":"")+(item.area||"");
   document.getElementById("cardDesc").textContent=item.desc||"";
   var ct=document.getElementById("cardTask");
   if(item.task){
@@ -2050,19 +2434,21 @@ function openCard(item){
   var cd=document.getElementById("cardDispatch");
   if(typeof COMMAND_IDS!=="undefined"&&COMMAND_IDS.indexOf(item.id)>=0){
     cd.dataset.member=item.id;
-    cd.textContent="在指令框里调动 "+(item.name||item.tag);
-    cd.classList.add("show");
+    cd.textContent="派活给他";
+    cd.style.display="";
   }else{
-    cd.classList.remove("show");
+    cd.style.display="none";
   }
   Object.keys(tagEls).forEach(function(id){ tagEls[id].classList.toggle("selected",id===item.id); });
+  Array.prototype.forEach.call(document.querySelectorAll(".deskRow"),function(r){
+    r.classList.toggle("selected",r.dataset.member===item.id);
+  });
+  if(typeof expandCardDetail==="function") expandCardDetail(false);
   refreshCardKpi(item);
   card.classList.add("open");
 }
 function closeCard(){
-  current=null;
-  card.classList.remove("open");
-  Object.keys(tagEls).forEach(function(id){ tagEls[id].classList.remove("selected"); });
+  /* 成员卡常驻场景下方:点场景空白不再收起,保持当前选中成员 */
 }
 document.getElementById("cardClose").addEventListener("click",function(){
   closeCard();
@@ -2125,8 +2511,9 @@ function measure(){
      适配缩放后横向纵向同时铺满可用区、完整可见且不钻到看板/按钮下面。
      中间比例平滑过渡,转屏/指令框收起时不跳变。 */
   var compact=wrapW<=640||wrapW<wrapH*0.8;
-  var fullTop=compact?60:84, fullBot=compact?60:60;
-  var availW=Math.max(160,wrapW*0.98);
+  /* 场景卡上只剩左上提示与右上四小键:顶部预留一条,底部不再留按钮带 */
+  var fullTop=compact?54:58, fullBot=14;
+  var availW=Math.max(160,wrapW*0.94);
   var availH=Math.max(120,wrapH-fullTop-fullBot);
   var availAsp=availW/availH;
   /* 只看可用区宽高比:布局宽被撑到 980 的竖屏(桌面模式/外壳)同样转角铺满,
@@ -2494,11 +2881,8 @@ var pointers=new Map(), pinch=null;
 var lastX=0,lastY=0,lastMoveT=0,moved=0,downT=0,hitMemberId=null,panDrag=false;
 var viewHint=document.getElementById("viewHint"), hintHidden=false;
 function hideHint(){
-  if(hintHidden) return;
-  hintHidden=true;
-  viewHint.classList.add("hide");
+  /* 左上小提示常驻(场景上仅剩的说明),不再自动消失 */
 }
-setTimeout(hideHint,2600);
 
 function wrapPoint(ev){
   var r=sceneWrap.getBoundingClientRect();
@@ -2519,7 +2903,7 @@ function focalZoom(newScale,focal){
 }
 function isUiTarget(ev){
   /* 名牌不算 UI 障碍:在名牌上起手也能拖动旋转,点按仍打开详情 */
-  return ev.target.closest&&ev.target.closest("#taskBoard,#legend,#controls,#card,#kpiPanel,#kpiBackdrop");
+  return ev.target.closest&&ev.target.closest("#controls,#zoomCtl");
 }
 
 sceneWrap.addEventListener("pointerdown",function(ev){
@@ -2659,6 +3043,7 @@ sceneWrap.addEventListener("pointerup",function(ev){ endPointer(ev,false); },{pa
 sceneWrap.addEventListener("pointercancel",function(ev){ endPointer(ev,true); },{passive:true});
 sceneWrap.addEventListener("wheel",function(ev){
   if(isUiTarget(ev)) return;
+  if(!ev.ctrlKey&&!ev.metaKey) return; /* 普通滚轮 = 整页下滑看内容;Ctrl/⌘+滚轮才缩放场景 */
   ev.preventDefault();
   hideHint();
   viewTouched=true;
@@ -3075,10 +3460,12 @@ document.getElementById("cardDispatch").addEventListener("click",function(){
   var id=this.dataset.member;
   if(id&&COMMAND_IDS.indexOf(id)>=0&&id!=="all") selectTarget(id);
   setDockCollapsed(false);
-  closeCard();
-  cmdInput.focus();
+  var dockEl=document.getElementById("commandDock");
+  if(dockEl) dockEl.scrollIntoView({behavior:reducedMotion?"auto":"smooth",block:"start"});
+  setTimeout(function(){ try{ cmdInput.focus({preventScroll:true}); }catch(e){ cmdInput.focus(); } },
+    reducedMotion?60:420);
   var t=id?targetById(id):null;
-  showToast("已选中 "+(t?t.label:"成员")+"，在指令框写下命令后点发送");
+  showToast("已选中 "+(t?t.label:"成员")+"，在「一句话派活」写下命令后点发送");
 });
 
 function setHint(msg,kind){
@@ -4124,15 +4511,17 @@ function shortReply(id,p){
 }
 function showLogArea(){
   logWrap.hidden=false;
-  var body=document.getElementById("dockBody");
+  var empty=document.getElementById("dynEmpty");
+  if(empty) empty.style.display="none";
   setTimeout(function(){
-    if(body&&logWrap.offsetTop) body.scrollTop=Math.max(0,logWrap.offsetTop-8);
     if(logEl) logEl.scrollTop=logEl.scrollHeight;
   },60);
 }
 
 /* 调度记录 */
 function addLogGroupHead(text){
+  var empty=document.getElementById("dynEmpty");
+  if(empty) empty.style.display="none";
   var d=document.createElement("div");
   d.className="logGroupHead"; d.textContent=text;
   logEl.appendChild(d);
@@ -4400,7 +4789,7 @@ function processQueue(){
       setHint("指令已处理，但有失败项，原因已原样显示在记录区，修好后可重新发送。","warn");
       showToast("有失败项，原因在记录区",true);
     }else{
-      setHint("指令完成，答复在上方「指令与答复记录」区，可复制单条答复。","ok");
+      setHint("指令完成，答复记在下方「工作动态」区，可复制单条答复。","ok");
       showToast("指令完成，答复在记录区 ✓");
     }
   },function(err){
@@ -4448,11 +4837,9 @@ btnSend.addEventListener("click",dispatch);
 /* 键盘弹起后可视高度变小、面板被压矮:把输入框与发送键滚进面板可视区,
    不被键盘遮挡;只滚面板内部,不动整页(选成员仍不自动聚焦、不弹键盘) */
 cmdInput.addEventListener("focus",function(){
+  /* 键盘弹起后把派活输入框滚入可视区中部,不被键盘遮挡 */
   setTimeout(function(){
-    var body=document.getElementById("dockBody");
-    if(!body||dock.classList.contains("collapsed")) return;
-    var need=(cmdInput.offsetTop-body.offsetTop)+cmdInput.offsetHeight+52-body.clientHeight;
-    if(need>body.scrollTop) body.scrollTop=need;
+    cmdInput.scrollIntoView({behavior:reducedMotion?"auto":"smooth",block:"center"});
   },380);
 });
 cmdInput.addEventListener("keydown",function(ev){
@@ -4579,12 +4966,8 @@ FALLBACKS.forEach(function(f){
 /* Key / Base / 模型 / 后备选择只存在本页内存(输入框本身),
    刷新或关闭页面后重置,Key 需重新填写。 */
 function scrollPanelTo(el){
-  var panel=document.getElementById("apiSettings");
-  if(!panel||!el) return;
-  var pr=panel.getBoundingClientRect(), er=el.getBoundingClientRect();
-  if(er.top>=pr.top+8&&er.bottom<=pr.bottom-8) return; /* 已可见就不动 */
-  panel.scrollTo({top:panel.scrollTop+(er.top-pr.top)-panel.clientHeight/2+er.height/2,
-    behavior:reducedMotion?"auto":"smooth"});
+  if(!el) return;
+  el.scrollIntoView({behavior:reducedMotion?"auto":"smooth",block:"center"});
 }
 document.getElementById("apiSettings").addEventListener("focusin",function(ev){
   var el=ev.target;
@@ -4647,7 +5030,9 @@ function setApiMode(on,opts){
                 :"已是演示模式：人格模拟对话，无需 Key",false,1600);
     return;
   }
-  logNote.textContent=on?"API 模式 · 本人真身（真实模型）":"演示模式 · 人格模拟（非真实模型）";
+  logNote.textContent=on?"API 模式 · 真实模型":"演示模式 · 人格模拟";
+  var setMeta=document.getElementById("setMeta");
+  if(setMeta) setMeta.textContent=on?"API 模式":"演示模式";
   setHint(on?API_HINT:DEMO_HINT,"");
   setSettingsOpen(on); /* API 展开设置浮层;演示收起,指令框恢复原样 */
   showToast(on?"已切换到 API 模式：填好 Key 后与真实模型对话"
@@ -5099,79 +5484,72 @@ function runPipelineApi(text,done){
   next();
 }
 
-/* ===== 汇总表手势:底部上滑打开 / 拖标题区下滑关闭 / 点遮罩或 Esc 关闭 ===== */
+/* ===== 整页滚动版式初始化:成员卡详情 / 场景缩放键 / 员工工位 / 默认选中 CEO ===== */
+function expandCardDetail(on){
+  var wrap=document.getElementById("cardDetailWrap");
+  var btn=document.getElementById("btnCardDetail");
+  if(!wrap||!btn) return;
+  wrap.hidden=!on;
+  btn.textContent=on?"收起详情":"看详情";
+  btn.setAttribute("aria-expanded",on?"true":"false");
+}
 (function(){
-  var panel=document.getElementById("kpiPanel");
-  var head=panel?panel.querySelector(".kpiHead"):null;
-  var backdrop=document.getElementById("kpiBackdrop");
-  function closeSheet(){
-    setKpiPanelOpen(false);
-    showToast("汇总表已收起，回到办公室",false,1400);
-  }
-  if(backdrop) backdrop.addEventListener("click",function(){
-    if(Date.now()-kpiOpenedAt<500) return;
-    closeSheet();
+  var btnDetail=document.getElementById("btnCardDetail");
+  if(btnDetail) btnDetail.addEventListener("click",function(){
+    var wrap=document.getElementById("cardDetailWrap");
+    var on=wrap.hidden;
+    expandCardDetail(on);
+    showToast(on?"详情已展开：业绩、能力与职责都在这里":"详情已收起",false,1400);
   });
-  document.addEventListener("keydown",function(ev){
-    if(ev.key==="Escape"&&isKpiPanelOpen()) closeSheet();
+  /* 场景右上 +/- 缩放(与双指捏合共用 focalZoom,中心缩放) */
+  function zoomBy(f){
+    viewTouched=true;
+    cancelMotionKeepTarget();
+    focalZoom(tgt.sc*f,[wrapW/2,wrapH/2]);
+    ensureLoop();
+    showToast(f>1?"场景已放大，拖动查看细节":"场景已缩小",false,1200);
+  }
+  var zin=document.getElementById("btnZoomIn"), zout=document.getElementById("btnZoomOut");
+  if(zin) bindInstant(zin,function(){ zoomBy(1.3); });
+  if(zout) bindInstant(zout,function(){ zoomBy(1/1.3); });
+})();
+/* 员工工位列表:头像字+名字职位+状态+职责一句话,点开更新上方成员卡 */
+function renderDeskList(){
+  var list=document.getElementById("deskList");
+  if(!list) return;
+  var order=["muse","alex","doubao","deepseek","qianwen","gemini","github","workbuddy","altare","gpt"];
+  list.innerHTML=order.map(function(id){
+    var m=memberById(id); if(!m) return "";
+    var a=ABILITY[id], key=m.status||"working";
+    var avBg=m.hair
+      ? "linear-gradient(180deg,"+m.hair+" 0 46%,"+(m.skin||"#ffd9b8")+" 46% 72%,"+(m.shirt||"#e8dcc4")+" 72%)"
+      : a.color;
+    return '<button type="button" class="deskRow'+(current&&current.id===id?" selected":"")
+      +'" data-member="'+id+'" role="listitem" aria-label="查看 '+escHtml(m.name)+'（'+escHtml(a.role)+'）详情">'
+      +'<span class="deskAvatar" style="background:'+avBg+'">'+escHtml(m.name.charAt(0))+'</span>'
+      +'<span class="deskWho"><span class="nm">'+escHtml(m.name)
+      +'<span class="role">'+escHtml(a.role)+'</span></span>'
+      +'<span class="ds">'+escHtml(m.task||m.desc||"")+'</span></span>'
+      +'<span class="deskStatus '+(key!=="idle"?key:"")+'"><span class="d"></span>'
+      +escHtml(m.statusText||STATUS[key])+'</span></button>';
+  }).join("");
+  Array.prototype.forEach.call(list.querySelectorAll(".deskRow"),function(row){
+    row.addEventListener("click",function(){
+      var m=memberById(row.dataset.member);
+      if(!m) return;
+      openCard(m);
+      expandCardDetail(true);
+      var cardEl=document.getElementById("card");
+      if(cardEl) cardEl.scrollIntoView({behavior:reducedMotion?"auto":"smooth",block:"start"});
+      showToast("已打开 "+m.name+" 的详情");
+    });
   });
-  /* 下滑关闭:拖标题区/把手跟手下移,过阈值或快速下滑松手关闭,否则回弹 */
-  var drag=null;
-  if(head&&panel){
-    head.addEventListener("pointerdown",function(ev){
-      if(ev.target.closest&&ev.target.closest("#btnKpiClose")) return;
-      drag={id:ev.pointerId,y0:ev.clientY,dy:0,t0:Date.now()};
-      try{ head.setPointerCapture(ev.pointerId); }catch(e){}
-    });
-    head.addEventListener("pointermove",function(ev){
-      if(!drag||ev.pointerId!==drag.id) return;
-      drag.dy=Math.max(0,ev.clientY-drag.y0);
-      panel.classList.add("dragging");
-      panel.style.transform="translate(-50%,"+drag.dy+"px)";
-    });
-    var endDrag=function(ev){
-      if(!drag||ev.pointerId!==drag.id) return;
-      var dy=drag.dy, fast=dy>36&&(Date.now()-drag.t0)<280;
-      drag=null;
-      panel.classList.remove("dragging");
-      panel.style.transform="";
-      if(dy>90||fast) closeSheet();
-    };
-    head.addEventListener("pointerup",endDrag);
-    head.addEventListener("pointercancel",endDrag);
-  }
-  /* 上滑打开:在场景底部条带向上滑(避开按键与名牌);触发后视角恢复起手快照,
-     这一划不带偏旋转,与场景拖动互不打架 */
-  var wrap=document.getElementById("sceneWrap"), swipe=null;
-  if(wrap){
-    wrap.addEventListener("pointerdown",function(ev){
-      swipe=null;
-      if(isKpiPanelOpen()) return;
-      if(ev.target.closest&&ev.target.closest("#controls,#taskBoard,#card,#kpiPanel,#kpiBackdrop,.tag")) return;
-      var r=wrap.getBoundingClientRect();
-      if(ev.clientY<r.bottom-76) return;
-      swipe={id:ev.pointerId,x0:ev.clientX,y0:ev.clientY,hit:false,
-        snap:(typeof tgt!=="undefined")?{th:tgt.th,k:tgt.k,sc:tgt.sc,px:tgt.px,py:tgt.py}:null};
-    },{passive:true});
-    wrap.addEventListener("pointermove",function(ev){
-      if(!swipe||ev.pointerId!==swipe.id) return;
-      var dx=ev.clientX-swipe.x0, dy=ev.clientY-swipe.y0;
-      if(!swipe.hit&&dy<-54&&Math.abs(dy)>Math.abs(dx)*1.25){
-        swipe.hit=true;
-        setKpiPanelOpen(true);
-        showToast("汇总表已打开：KPI、业绩与统计都在这里",false,1800);
-      }
-      if(swipe.hit&&swipe.snap&&typeof tgt!=="undefined"){
-        tgt.th=swipe.snap.th; tgt.k=swipe.snap.k; tgt.sc=swipe.snap.sc;
-        tgt.px=swipe.snap.px; tgt.py=swipe.snap.py;
-        if(typeof velTh!=="undefined"){ velTh=0; velK=0; velPx=0; velPy=0; }
-        if(typeof ensureLoop==="function") ensureLoop();
-      }
-    },{passive:true});
-    var endSwipe=function(ev){ if(swipe&&ev.pointerId===swipe.id) swipe=null; };
-    wrap.addEventListener("pointerup",endSwipe,{passive:true});
-    wrap.addEventListener("pointercancel",endSwipe,{passive:true});
-  }
+}
+renderDeskList();
+/* 默认选中 CEO Muse,成员卡首屏即有内容 */
+(function(){
+  var ceo=memberById("muse");
+  if(ceo) openCard(ceo);
 })();
 
 /* 安全网:指令框/控制区内任何按钮被点,300ms 内必有可见反馈 */
@@ -5179,7 +5557,7 @@ document.addEventListener("click",function(ev){
   var b=ev.target&&ev.target.closest?ev.target.closest("button"):null;
   if(!b) return;
   if(b.classList.contains("tag")||b.classList.contains("chip")) return;
-  if(b.closest&&b.closest("#commandDock,#controls,#card,#taskBoard,#kpiPanel")){
+  if(b.closest&&b.closest("#app")){
     var clickT=Date.now(), label=(b.textContent||"按钮").trim().slice(0,24);
     setTimeout(function(){
       if((+toastEl.dataset.t||0)<clickT-100) showToast("已收到点击："+label);
