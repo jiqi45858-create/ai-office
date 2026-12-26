@@ -3778,7 +3778,7 @@ var KNOWLEDGE=[
  [/房价|买房/i,"房价由地段供给、人口流入、信贷成本和预期共同决定，短期看政策与情绪，长期看人口和收入。自住先算月供占收入比（建议不超 40%）和居住需求，投资则要算租售比和流动性，两者逻辑完全不同。"]
 ];
 var PLAYBOOKS=[
- {k:/赚钱|创业|开店|生意|客户|销售|变现|副业/,label:"赚钱/生意",
+ {k:/赚钱|创业|开店|生意|客户|销售|变现|副业|运营/,label:"赚钱/生意",
   direct:"赚钱的核心不是找风口，是找到一群人愿意持续付钱解决的问题，并且你能比别人更便宜或更好地交付。",
   points:["先选人群再选产品：谁最痛、最愿意付钱（比如忙碌的店主、焦虑的家长），比产品本身重要","最小验证：先用一周时间卖出第一单（预售、朋友圈、摆摊都行），卖不出去就换人群或话术，别先囤货装修","算清单位经济：一单赚多少、获客花多少，获客成本必须小于毛利，否则越卖越亏","交付后做复购和转介绍：老客户成本最低，口碑是小生意最便宜的流量"],
   pitfall:"最常见的坑是先投入大钱（装修、囤货、开发）再找客户，顺序反了，风险全在自己身上。",
@@ -4025,6 +4025,10 @@ function compareAnswer(id,A){
 }
 function coreAnswer(id,A,p){
   var t=A.text, topic=A.topic, pb=playbookFor(t);
+  /* 实质类问题一律走各人独立生成器,禁止共用推进模板正文 */
+  if(/^(analyze|decision|howto|task|qa|compare)$/.test(A.intent)&&typeof MEMBER_GEN!=="undefined"){
+    return (MEMBER_GEN[id]||MEMBER_GEN.workbuddy)(subjectPack(id,A,p),0);
+  }
   if(A.intent==="datetime"){
     var d=new Date(), wk=["日","一","二","三","四","五","六"][d.getDay()];
     return {direct:"现在是 "+d.getFullYear()+" 年 "+(d.getMonth()+1)+" 月 "+d.getDate()+" 日星期"+wk+"，"
@@ -4123,7 +4127,314 @@ function coreAnswer(id,A,p){
 }
 
 
-/* --- 各人思维渲染:同一核心,十种角度与腔调;反重复轮换开头/结构/结尾 --- */
+/* --- 独立思维生成器:每位成员自己的框架/关注点/产出格式/结论倾向 ---
+   同一指令全员回答时,每人产出自己的一套,不共用推进模板正文;
+   事实类(算术/时间/定义/办公室数据)保留事实本身,但角度与后续动作各不相同。 */
+function subjectOf(A){
+  var s=String((A&&A.topic)||"").trim();
+  s=s.replace(/^(都|每人|各自|大家|全员|所有人|每个人|全体)+/,"")
+    .replace(/^(请|麻烦|帮我|帮忙)+/,"")
+    .replace(/^(出|给|拿出|做|写|整理|汇总|制定|设计)+(?=自己|一套|一个|一份|一版|各自)/,"")
+    .replace(/^(自己的|自己|各自的|各自)+/,"")
+    .replace(/^(一套|一个|一份|一版)+/,"")
+    .replace(/^(自己的|自己)+/,"")
+    .replace(/^(分析一下|分析|看看|研究一下|研究|讨论一下|讨论|聊聊|说说)+/,"")
+    .replace(/(怎么办|怎么弄|怎么搞|如何是好|靠谱吗|行不行|好不好|吗|呢)+$/,"")
+    .replace(/^[\s，,。！!？?：:、；;]+|[\s，,。！!？?：:、；;]+$/g,"").trim();
+  var head=s.split(/[，,；;]/)[0].trim();
+  if(head.length>=3) s=head;
+  s=s.replace(/(靠谱吗|靠谱|行不行|好不好|吗|呢)+$/,"").trim();
+  if(!s||s.length<2) s="这件事";
+  return trunc(s,26);
+}
+function gistOf(s){
+  var g=String(s||"").split(/[：；]/)[0];
+  if(g.length>14) g=g.split(/[，,]/)[0];
+  g=g.trim();
+  if(g.length>4&&g.charAt(0)==="先") g=g.slice(1);
+  return trunc(g,14);
+}
+function subjectPack(id,A,p){
+  var pb=playbookFor(A.text);
+  var subj=subjectOf(A);
+  var cmp=null;
+  if(A.intent==="compare"){
+    var m=A.text.match(/(.+?)(?:和|与|vs|VS|还是)(.+?)(?:哪个好|哪种好|区别|怎么选|选哪个|$)/);
+    if(m){ cmp={left:topicOf(m[1]),right:topicOf(m[2])}; subj=cmp.left+" 和 "+cmp.right; }
+  }
+  var fallback=["目标口径定清","最小一步验证","中途检查点","复盘沉淀经验"];
+  var gists=pb?pb.points.map(gistOf):fallback.slice();
+  while(gists.length<4) gists.push(fallback[gists.length]);
+  var mem="";
+  try{ mem=relevantMemory(id,A)||""; }catch(e){ mem=""; }
+  return {subj:subj,pb:pb,gists:gists.slice(0,4),cmp:cmp,
+    kw:(A.keywords&&A.keywords[0])||subj,nums:A.numbers||[],
+    mem:mem?trunc(mem,30):"",material:A.material||A.quoted||"",
+    generic:/^(方案|汇总方案|计划|这件事|汇总|总结|报告|工作|任务|安排)$/.test(subj),
+    text:A.text,intent:A.intent};
+}
+function rot3(g,v){ return [g[v%4],g[(v+1)%4],g[(v+2)%4]]; }
+var MEMBER_GEN={
+gemini:function(S,v){
+  var r=rot3(S.gists,v);
+  var direct=v%2===0
+    ?"「"+S.subj+"」我不押注单一走法，给三条路线你挑味道：稳妥版先"+r[0]+"，快速版先"+r[1]+"，新奇版换个切口——"+r[2]+"。我推荐快速版打头阵，跑出真实反馈再决定要不要切稳妥版。"
+    :"我的方案是把「"+S.subj+"」做成可切换的三档：A档"+r[0]+"（稳），B档"+r[1]+"（快），C档"+r[2]+"（新）。先上B档试水，看几天数据，不行立刻切A档，不纠结。";
+  return {direct:direct,points:[
+    "稳妥版代价是慢，但翻车概率最低，适合不能出错的场合",
+    "快速版先拿到真实反馈，错了也只错一小步，换来的信息最值钱",
+    "新奇版负责打开上限，一旦「"+r[2]+"」跑通，就是别人抄不走的差异点"],
+    pitfall:"三条路线最忌同时全开，资源摊薄哪条都跑不出来；先选一条主攻，其余做备胎。",
+    next:S.generic?"你告诉我这份东西给谁看、想要稳还是想要快，我把推荐路线细化成带时间点的步骤。"
+      :"你选一条路线（稳/快/新），我把那条展开成完整方案，备选也留着随时切换。"};
+},
+deepseek:function(S,v){
+  var r=rot3(S.gists,v);
+  var direct=v%2===0
+    ?"「"+S.subj+"」成败不在执行多努力，而在一个前提——「"+r[0]+"」是否真的成立。前提没验，后面做得越多，沉没成本越高。"
+    :"我先把「"+S.subj+"」的因果链拆开：前提是「"+r[0]+"」，机制是「"+r[1]+"」，最后才轮到谈效果。链条里最薄弱的是第一环，我先验它。";
+  return {direct:direct,points:[
+    "验证方法：找一个一周内能观测的指标，专门检验「"+r[0]+"」，指标不动就说明前提有问题",
+    "证伪条件：如果「"+r[2]+"」这一步出现反常信号，说明路径走偏，要停下来改假设，而不是加码投入",
+    "风险排序：最大的风险不是慢，是方向错了还一路狂奔；资源不够只排第二"],
+    pitfall:"把相关当因果、把愿望当前提，是这类事最常见的自欺。",
+    next:S.generic?"你手上有没有能验证前提的数据或真实例子？给我一个，我把判断从推测升级成结论。"
+      :"把你最担心的一点告诉我（钱、时间还是人），我针对那一环深挖到底。"};
+},
+qianwen:function(S,v){
+  var r=rot3(S.gists,v);
+  var direct=v%2===0
+    ?"我把「"+S.subj+"」整理成一张四栏清单，照着勾就能推进：目标栏定口径，动作栏排顺序，负责人栏落到人，验收栏写清标准。"
+    :"「"+S.subj+"」我按表格化汇总来做：每一项都写清做什么、谁负责、什么算完成，不留口头约定。";
+  return {direct:direct,points:[
+    "①目标栏：围绕「"+r[0]+"」定一句可验收的标准，不写形容词，写交付物或数字",
+    "②动作栏：先做「"+r[1]+"」，再做「"+r[2]+"」，每步完成打勾，不跳步、不漏项",
+    "③负责人与验收栏：每项指定一人负责，交付时逐项核对，缺一项不算完成"],
+    pitfall:"清单最怕口径不一：同一项两个人理解不同，最后谁都以为对方做了。",
+    next:S.generic?"你补一句这份汇总的范围和口径（统计什么、算到哪天），我把清单填成可直接用的表格。"
+      :"你确认这四栏没漏项，我就把每一栏展开成具体条目发你。"};
+},
+doubao:function(S,v){
+  var r=rot3(S.gists,v), direct, points;
+  if(/拒绝/.test(S.text)){
+    direct="说法交给我，拒绝的话这样说不伤人：「谢谢你想到我，只是我这周手上已经排满了，硬接怕耽误你。要不下周我优先帮你，或者先做最要紧的那部分，你看行吗？」拒绝的是事，不是人。";
+    points=["先谢意、再说限制、最后给替代方案，对方有台阶下，关系不受伤",
+      "理由说事实（时间排满）不说评价（这事不重要），越具体越可信",
+      "结尾给选择不给死路：「下周」或「先做一部分」，让对方点头而不是被堵回去"];
+  }else if(/道歉/.test(S.text)){
+    direct="道歉的话我帮你写成能直接发的：「对不起，这次是我没做到位，给你添了麻烦。影响我清楚了，补救我这样做，以后我会提前确认、留好余量。你愿意的话，我们当面再聊聊。」";
+    points=["错在哪、怎么补、怎么防，三件套说全，诚意才立得住",
+      "别在道歉里夹带辩解，一辩解，诚意全被抵消",
+      "语气放软但不卑微，最后一句给对方回应空间"];
+  }else{
+    direct=v%2===0
+      ?"呈现版交给我。「"+S.subj+"」我这样开场，一句话抓住人：「先说结果——这件事我们已经想清楚了，接下来只差动手。」中间把「"+r[0]+"」讲成人话，结尾一句给行动号召。"
+      :"「"+S.subj+"」我先给一版能直接念的稿子：开头抛结果，中间用「"+r[0]+"」撑住说服力，结尾落在「"+r[1]+"」上，听的人立刻知道下一步做什么。";
+    points=["亲切版说法：「"+S.subj+"这事不难，咱们一步步来，先把最要紧的做了。」",
+      "要点说人话：先「"+r[1]+"」，再「"+r[2]+"」，顺序别反，反了就白忙",
+      "有力版说法：「"+S.subj+"，方向已定，今天就推进到第一步。」",
+      "收口句给台阶：「你看这样行不行，行的话我马上安排。」——让对方点头，而不是被通知"];
+  }
+  return {direct:direct,points:points,
+    pitfall:"话说得太满会显得吹，留三分余地反而更可信；汇报和朋友圈不是一种语气，别混用。",
+    next:S.generic?"这份说法用在哪、发给谁看？告诉我场合，我按对象把整稿写出来。"
+      :"告诉我用在哪（汇报/客户/朋友圈），我按场合把整稿写成能直接发的版本。"};
+},
+alex:function(S,v){
+  var r=rot3(S.gists,v);
+  var direct=v%2===0
+    ?"审批意见先给：「"+S.subj+"」有条件通过——方向可以，但补齐三样依据我才签字：目标口径、成本预算、风险兜底，缺一样我打回。"
+    :"「"+S.subj+"」我先挑细节再谈通过：依据够不够、预算超不超、风险有没有人担责，三关过了我干脆批准。";
+  return {direct:direct,points:[
+    "通过条件：验收标准写成可核对的条目，而不是「做好一点」这种形容词",
+    "否决项：如果「"+r[0]+"」没有依据、或者预算超了还没人担责，直接否决，不留情面",
+    "复审节点：做到一半送我看一次，偏了早纠正，别等交付才发现全错"],
+    pitfall:"最怕先斩后奏：做完了才送审，改的成本是事前的十倍。",
+    next:S.generic?"把预算上限和验收标准补给我，我当场给明确结论：过，还是改哪里。"
+      :"把依据和预算补齐送我，我明确回复通过或打回，不含糊。"};
+},
+github:function(S,v){
+  var r=rot3(S.gists,v);
+  var direct=v%2===0
+    ?"我按工程化拆「"+S.subj+"」：v0.1 先跑通最小闭环（"+r[0]+"），v0.2 补齐「"+r[1]+"」，v1.0 再做「"+r[2]+"」和文档。每版有验收标准，不过不进下一版。"
+    :"「"+S.subj+"」先查有没有现成轮子能复用，没有再自己写；拆成小版本推进，每步留提交记录。";
+  return {direct:direct,points:[
+    "文档先行：README 写清目标、用法和验收，别人接手不用猜",
+    "问题跟踪：每个卡点开一个 Issue，写清现象和复现步骤，不靠口头传",
+    "版本可回滚：每版留记录，出问题退回上一版，不全盘重来"],
+    pitfall:"一上来追求完美架构是工程大忌，先跑通再优化。",
+    next:"你确认 v0.1 的最小闭环包含什么，我把任务拆成可执行的清单逐个关。"};
+},
+workbuddy:function(S,v){
+  var r=rot3(S.gists,v);
+  var direct=v%2===0
+    ?"落地排期我来定：「"+S.subj+"」今天先启动「"+r[0]+"」，明天推进「"+r[1]+"」，交付前完成「"+r[2]+"」并逐项核对。每项有负责人和时间点，我盯到落地。"
+    :"「"+S.subj+"」我拆成待办排顺序：先「"+r[0]+"」，再「"+r[1]+"」，每项定时间点，进度我随时同步，漏一项算我的。";
+  return {direct:direct,points:[
+    "今天：把第一步做完并同步进度，卡点当天暴露、不过夜",
+    "明天：中途检查一次方向，偏了立刻纠，不等最后返工",
+    "交付前：按清单逐项核对，漏一项补一项，确认齐了再汇报"],
+    pitfall:"排期最怕只排开始不排检查点，问题全堆到交付那天爆发。",
+    next:S.generic?"你定个交付时间，我把排期细化到每半天，并标好谁负责哪项。"
+      :"你定交付时间，我把排期细化并逐项盯到完成。"};
+},
+altare:function(S,v){
+  var r=rot3(S.gists,v);
+  var direct=v%2===0
+    ?"稳定性角度看「"+S.subj+"」：先确认三个指标——当前状态是否正常、负载扛不扛得住、出问题能不能快速回滚，确认稳了再动「"+r[0]+"」。指标正常我放行，异常我先示警。"
+    :"「"+S.subj+"」先看状态再谈推进：温度、负载、告警、日志逐项排除，确认稳了再动「"+r[0]+"」。";
+  return {direct:direct,points:[
+    "监控项：关键状态实时盯，异常第一时间报，不等用户发现",
+    "兜底方案：预先备好回滚和降级路径，出事先止血再根治",
+    "变更纪律：一次只改一处，改完观察再改下一处，方便定位问题"],
+    pitfall:"没看日志就动手处理，现场证据全没了，同样的错会犯第二次。",
+    next:"告诉我这件事最怕哪种异常（中断/变慢/数据错），我把监控和兜底配齐。"};
+},
+gpt:function(S,v){
+  var r=rot3(S.gists,v);
+  var direct=v%2===0
+    ?"顾问式权衡一下「"+S.subj+"」：利在「"+r[0]+"」带来的确定性，弊在「"+r[1]+"」的成本和不确定性。我的倾向是小步试、快反馈，用真实结果代替争论。"
+    :"「"+S.subj+"」我用框架拆：目标、约束、选项、取舍四格填满再决策；目前看「"+r[0]+"」是关键变量。";
+  return {direct:direct,points:[
+    "不确定性标注：哪些是已知、哪些是假设，假设部分要用试验换答案",
+    "退出成本先算清：退得便宜，才敢试得大胆；退不起就先缩小规模",
+    "我还在见习期，框架供参考，最终拍板请老板和 Alex 把关"],
+    pitfall:"只看利好不看代价，或者被沉没成本绑架继续加码。",
+    next:"你最看重速度、成本还是稳妥？告诉我，我把权衡收窄成一个明确建议。"};
+},
+muse:function(S,v){
+  var r=rot3(S.gists,v);
+  var direct=v%2===0
+    ?"我拍板：「"+S.subj+"」按这个方向定版——先验证「"+r[0]+"」，再快速推进，最后验收复盘。分歧我来裁决，不让大家各干各的。"
+    :"「"+S.subj+"」方向我定：目标先行、分工到人、节点验收。谁有不同意见现在说，定了就全员执行。";
+  return {direct:direct,points:[
+    "分工：Gemini 出路线、DeepSeek 验前提、千问列清单、豆包管说法、WorkBuddy 盯排期、Alex 最后审批",
+    "节点：中途我检查一次方向，交付按验收标准过，不合格打回重做",
+    "风险：最大的坑我盯着，有卡点直接上报我，不许捂着"],
+    pitfall:"方向不定、验收不清，是团队返工的头号来源，所以我先定这两样。",
+    next:"你确认方向，我立刻派活开跑；想改方向现在说，成本最低。"};
+}
+};
+var FACT_PREFIX={
+ muse:["老板，结论先行：","我拍个板："],doubao:["老板，这个我直说哈：","来啦，大白话讲："],
+ deepseek:["先说结论：","数据和逻辑都对过，结论是："],qianwen:["老板，我核对完细节，逐点说：","我整理好了，先给要点："],
+ gemini:["我先把画面摆出来：","换个角度看，关键是："],gpt:["供老板参考，我的判断是：","框架拆完，初步结论是："],
+ alex:["我直说能不能做：","审批视角，判断是："],github:["结论：","查完思路，直接说："],
+ workbuddy:["老板，落地角度直说：","能直接照做的版本来了："],altare:["先报状态判断：","指标看完，结论是："]
+};
+var FACT_ANGLE={
+ muse:function(S){return ["分工我来排：需要深入哪一块，我点名派人，不让你自己协调","验收我盯着，有卡点第一时间向你汇报"];},
+ doubao:function(S){return ["换成大白话就是：先把最要紧的那句记住，其余都是展开","要对外说的话，我帮你把说法再润顺一版"];},
+ deepseek:function(S){return ["这个结论的前提我验过一遍，最薄弱的一环我标出来了","如果前提变了，结论要跟着改，别拿旧结论套新情况"];},
+ qianwen:function(S){return ["我把要点列成清单了，逐项核对不漏项","需要的话我把这块整理成表格发你"];},
+ gemini:function(S){return ["换个角度还有另一种看法，要不要我展开成备选","画面感版本我也能给，适合对外展示时用"];},
+ gpt:function(S){return ["利弊我权衡过了，这个倾向供参考","不确定性我标注了，假设部分建议再验证"];},
+ alex:function(S){return ["依据我核过了，这个结论我认可","风险红线我划出来了，越线我会打回"];},
+ github:function(S){return ["能落到工具和文档的我来跟，留记录可追溯","有现成方案就复用，不重复造轮子"];},
+ workbuddy:function(S){return ["落地待办我排好了，时间点我盯着","进度我随时同步，漏项算我的"];},
+ altare:function(S){return ["状态指标我盯着，异常立刻示警","兜底方案备好了，出事先止血"]}
+};
+function independentCore(id,A,p,ctx){
+  ctx=ctx||{};
+  var v=ctx.variant||0;
+  var S=subjectPack(id,A,p);
+  var factual=A.intent==="datetime"||A.intent==="office"||A.intent==="chat"
+    ||A.intent==="emotion"||A.intent==="knowledge"||!!mathAnswer(A.text)
+    ||(A.intent==="write"&&(/润色|改写|标题|口号|祝福|道歉|请假|诗|对联|翻译/.test(A.text)));
+  if(factual){
+    var base=coreAnswer(id,A,p);
+    var angle=(FACT_ANGLE[id]||FACT_ANGLE.workbuddy)(S);
+    if(v%2===1&&angle.length>1) angle.push(angle.shift());
+    return {direct:base.direct,opener:(FACT_PREFIX[id]||FACT_PREFIX.workbuddy)[v%2],
+      points:angle.concat((base.points||[]).slice(0,1)),
+      pitfall:base.pitfall||"",next:base.next||""};
+  }
+  var gen=MEMBER_GEN[id]||MEMBER_GEN.workbuddy;
+  return gen(S,v);
+}
+/* 同轮相似度守卫:共享长句或正文高度相似时,换变体角度重写,取最不相似的一版 */
+function normChars(s){
+  return String(s||"").toLowerCase()
+    .replace(/[\s，。！？、；：,.!?;:'"“”‘’「」『』（）()\[\]…—\-~～·①②③]/g,"");
+}
+function textSimilarity(a,b){
+  var na=normChars(a),nb=normChars(b);
+  if(na.length<2||nb.length<2) return 0;
+  var setA={},setB={},ca=0,cb=0,inter=0,i,g;
+  for(i=0;i<na.length-1;i++){ g=na.slice(i,i+2); if(!setA[g]){setA[g]=1;ca++;} }
+  for(i=0;i<nb.length-1;i++){ g=nb.slice(i,i+2); if(!setB[g]){setB[g]=1;cb++;} }
+  for(g in setA){ if(setB[g]) inter++; }
+  return inter/Math.max(1,ca+cb-inter);
+}
+function sharedLongClause(a,b){
+  var na=normChars(a);
+  var clauses=String(b||"").split(/[。！？\n；]/);
+  for(var i=0;i<clauses.length;i++){
+    var c=normChars(clauses[i]);
+    if(c.length>=18&&na.indexOf(c)>=0) return true;
+  }
+  return false;
+}
+function tooSimilar(a,b){
+  var j=textSimilarity(a,b);
+  return j>0.5||(j>0.35&&sharedLongClause(a,b));
+}
+function guardAgainstPeers(makeText,peerTexts){
+  var peers=(peerTexts||[]).map(function(x){ return typeof x==="string"?x:(x&&x.text)||""; })
+    .filter(function(x){ return x; });
+  if(!peers.length) return makeText(0);
+  var best=null,bestScore=9;
+  for(var v=0;v<3;v++){
+    var t=makeText(v),maxSim=0,bad=false;
+    for(var i=0;i<peers.length;i++){
+      var sim=textSimilarity(t,peers[i]);
+      if(sim>maxSim) maxSim=sim;
+      if(tooSimilar(t,peers[i])) bad=true;
+    }
+    if(!bad) return t;
+    if(maxSim<bestScore){ bestScore=maxSim; best=t; }
+  }
+  return best;
+}
+/* 引用记忆时每人自己的说法,不共用同一句 */
+function memPhrase(id,mem){
+  var m="「"+mem+"」";
+  return {
+    muse:"你之前定的方向"+m+"我记着，这次按那个口径裁决。",
+    doubao:"你上次说的"+m+"我还记着，说法上我照那个感觉走。",
+    deepseek:"结合你之前提的"+m+"，验前提时我把这条算进去。",
+    qianwen:"你之前提过"+m+"，我已列进口径栏逐项核对。",
+    gemini:"你上次说的"+m+"给了我灵感，路线里我留了这一笔。",
+    gpt:"你之前提的"+m+"我纳入权衡了，权重不低。",
+    alex:"你之前定的"+m+"我记着，审批时按这个标准卡。",
+    github:"你上次说的"+m+"我记进文档了，版本按这个走。",
+    workbuddy:"你之前交代的"+m+"我排进待办了，不会漏。",
+    altare:"你之前提的"+m+"我盯着，状态有变化立刻报。"
+  }[id]||("你之前提过"+m+"，我算进去了。");
+}
+/* CEO 汇总:裁决分歧并拍板,不复述各人原文 */
+function ceoDecision(A,peerReplies,ctxLabel){
+  var S=subjectPack("muse",A,null);
+  var stance={
+    gemini:"Gemini 要多路线并行试",deepseek:"DeepSeek 坚持先验前提再投入",
+    qianwen:"千问要求口径和清单先定清",doubao:"豆包管对外说法和呈现",
+    alex:"Alex 卡审批条件和预算",github:"GitHub 管版本、文档与验收",
+    workbuddy:"WorkBuddy 盯排期和时间点",altare:"Altare 盯稳定性和回滚兜底",
+    gpt:"ChatGPT 给利弊权衡供参考"
+  };
+  var ids=(peerReplies||[]).map(function(x){ return typeof x==="string"?"":(x&&x.id)||""; })
+    .filter(function(x){ return stance[x]; });
+  var div=ids.map(function(id){ return stance[id]; }).join("；");
+  var accept=S.pb?("「"+S.gists[0]+"」落到实处、交付物可核对")
+    :("「"+S.subj+"」有可核对的交付物和明确时间点");
+  return "老板，"+(ctxLabel?ctxLabel+"，":"")+"我汇总拍板，不复述各人原文。"
+    +(div?"分工与分歧很清楚："+div+"。这些不矛盾，是顺序问题。":"")
+    +"我的裁决：先验最关键的前提，再走快速路线推进；清单、说法、排期、稳定性同步跟上，审批中途预审、交付终审，不等最后才发现问题。"
+    +"验收我定一条硬标准："+accept+"。"
+    +"你点头就按这个开跑；想改哪一环，点名那个人，我重新派。";
+}
+
+/* --- 各人思维渲染:正文由各人独立生成器产出,这里只做腔调与记忆衔接 --- */
 var OPENERS={
  muse:["老板，结论先行：","我拍个板：","直接说判断：","这事我这样定："],
  doubao:["老板，这个我直说哈：","来啦，我用大白话讲：","嗯，我想了想，核心是这样：","不绕弯子啦："],
@@ -4142,13 +4453,13 @@ function firstSentence(s){
 }
 function personaRender(id,A,core){
   var b=brainOf(id), style=b.style;
-  var opener=pickFresh(id,"opener",OPENERS[id]||OPENERS.workbuddy);
+  var opener=core.opener||pickFresh(id,"opener",OPENERS[id]||OPENERS.workbuddy);
   var pts=core.points?core.points.slice():[];
   if(A.repeat>0&&pts.length>1){ pts.push(pts.shift()); }
   var memLine="";
   if(A.intent!=="chat"&&A.intent!=="feedback"&&A.intent!=="recall"){
     var rel=relevantMemory(id,A);
-    if(rel) memLine="你之前提过「"+trunc(rel,34)+"」，我把这点算进去了。";
+    if(rel) memLine=memPhrase(id,trunc(rel,30));
   }
   var head=(A.repeat>0?pickFresh(id,"repeatAck",
     ["这个问题你刚问过，我不原样复制，换个角度再补一点：",
@@ -4161,45 +4472,12 @@ function personaRender(id,A,core){
     if(core.next&&out.length<190) out+=" "+firstSentence(core.next);
     return out;
   }
-  var body="";
-  if(id==="doubao"){
-    body=pts.map(function(x,i){
-      var link=["你想啊，","具体说，","还有一点，","最后，"][Math.min(i,3)];
-      return link+x+"。";
-    }).join("");
-    if(core.pitfall) body+="不过提醒一句，"+core.pitfall;
-  }else if(id==="deepseek"){
-    body="为什么这么判断："+pts.map(function(x,i){ return (i+1)+"）"+x; }).join("；")+"。";
-    if(core.pitfall) body+="风险点："+core.pitfall;
-  }else if(id==="qianwen"){
-    body=pts.map(function(x,i){ return (i+1)+"）"+x; }).join("\n");
-    if(core.pitfall) body+="\n注意："+core.pitfall;
-  }else if(id==="gemini"){
-    var routes=["稳妥路线","快速路线","新角度"];
-    body=pts.slice(0,3).map(function(x,i){ return routes[i]+"："+x; }).join("\n");
-    if(pts.length>3) body+="\n再补一条："+pts[3];
-    if(core.pitfall) body+="\n避坑："+core.pitfall;
-  }else if(id==="alex"){
-    body="我批不批看三样："+pts.slice(0,3).map(function(x,i){ return (i+1)+"）"+x; }).join("；")+"。";
-    if(core.pitfall) body+="红线："+core.pitfall;
-  }else if(id==="github"){
-    body=pts.map(function(x,i){ return "v"+(i+1)+"："+x; }).join("\n");
-    if(core.pitfall) body+="\n已知坑："+core.pitfall;
-  }else if(id==="workbuddy"){
-    var when=["今天","明天","交付前","复盘时"];
-    body=pts.map(function(x,i){ return when[Math.min(i,3)]+"："+x; }).join("\n");
-    if(core.pitfall) body+="\n我会盯住这个坑："+core.pitfall;
-  }else if(id==="altare"){
-    body="监控项："+pts.map(function(x){ return "· "+x; }).join("\n");
-    if(core.pitfall) body+="\n兜底："+core.pitfall;
-  }else if(id==="gpt"){
-    body="利的一面："+pts.slice(0,2).join("；")+"。";
-    if(pts.length>2) body+="需要权衡的是："+pts.slice(2).join("；")+"。";
-    if(core.pitfall) body+="风险提示："+core.pitfall;
-  }else{ /* muse */
-    body="我这样安排："+pts.map(function(x,i){ return (i+1)+"）"+x; }).join("；")+"。";
-    if(core.pitfall) body+="风险我盯着："+core.pitfall;
-  }
+  /* 正文结构由各人独立生成器决定,这里不再套统一格式,只加各人自己的风险标签 */
+  var pitLabel={muse:"风险我盯着：",doubao:"不过提醒一句，",deepseek:"风险点：",
+    qianwen:"注意：",gemini:"避坑：",alex:"红线：",github:"已知坑：",
+    workbuddy:"我会盯住这个坑：",altare:"兜底：",gpt:"风险提示："}[id]||"注意：";
+  var body=pts.join("\n");
+  if(core.pitfall) body+=(body?"\n":"")+pitLabel+core.pitfall;
   var out2=head+(memLine?"\n"+memLine:"")+(body?"\n"+body:"");
   if(style.len==="long"&&core.next){
     out2+="\n再展开一句："+core.next;
@@ -4282,7 +4560,7 @@ function recallAnswer(id,A){
 function brainReply(id,p){
   var A=p.analysis&&p.analysis.text===p.text?p.analysis:analyzeInput(p.text,id,p);
   var reply;
-  if(A.intent==="feedback") reply=feedbackAnswer(id,A);
+  if(A.intent==="feedback"){ applyFeedback(id,A.feedback,A.text); reply=feedbackAnswer(id,A); }
   else if(A.intent==="bossFact"){
     reply=personaRender(id,A,{direct:"记住了：「"+trunc(A.text,52)+"」。已经存进我的记忆和全员共享记忆，其他同事也记得。",
       points:["以后聊到相关话题，我会自然把这点算进去，不用你重复说"],
@@ -4290,7 +4568,9 @@ function brainReply(id,p){
   }
   else if(A.intent==="recall") reply=recallAnswer(id,A);
   else if(A.intent==="followup") reply=followupAnswer(id,A);
-  else reply=personaRender(id,A,coreAnswer(id,A,p));
+  else reply=guardAgainstPeers(function(v){
+    return personaRender(id,A,independentCore(id,A,p,{variant:v}));
+  },(p&&p._peerTexts)||[]);
   noteExchange(id,A,reply);
   /* 完成一轮实质回答/任务后沉淀经验(同类经验合并计数,不刷屏) */
   if(A.intent!=="chat"&&A.intent!=="feedback"){
@@ -4300,29 +4580,39 @@ function brainReply(id,p){
   }
   return reply;
 }
-function brainShortReply(id,p){
+function brainShortReply(id,p,peers){
   var A=analyzeInput(p.text,id,p);
-  var core;
   if(A.intent==="feedback") return feedbackAnswer(id,A);
-  if(A.intent==="followup") return excerptLine(followupAnswer(id,A),120);
-  core=coreAnswer(id,A,p);
-  var angle={
-   muse:"我统筹拍板",doubao:"说法交给我",deepseek:"我先拆前提查风险",qianwen:"我列清单逐项确认",
-   gemini:"我给备选角度",gpt:"我权衡利弊供参考",alex:"我定标准把关",github:"我工程化拆解验收",
-   workbuddy:"我拆待办盯时间点",altare:"我盯状态和兜底"
-  }[id]||"我来处理";
-  var reply=angle+"——"+firstSentence(core.direct)
-    +(core.points&&core.points[0]?" 关键一步："+firstSentence(core.points[0]):"");
+  if(A.intent==="followup") return excerptLine(followupAnswer(id,A),160);
+  /* 全员同答时每人给自己的一套:正文由各人独立生成器产出,
+     并与本轮已答同事两两比对,太像就换角度重写 */
+  var reply=guardAgainstPeers(function(v){
+    var core=independentCore(id,A,p,{variant:v});
+    var out=core.direct;
+    function addPt(pt){ out+=" "+pt+(/[。！？」]$/.test(pt)?"":"。"); }
+    if(core.points&&core.points[0]) addPt(core.points[0]);
+    if(out.length<175&&core.points&&core.points[1]) addPt(core.points[1]);
+    var mem=relevantMemory(id,A);
+    if(mem&&A.intent!=="chat") out+=" "+memPhrase(id,trunc(mem,24));
+    return out;
+  },peers||[]);
   noteExchange(id,A,reply);
   return reply;
 }
-function brainPipelineStep(step,text,prevText){
+function brainPipelineStep(step,text,prevText,prevAll){
   var A=analyzeInput(text,step.id,null);
-  var core=coreAnswer(step.id,A,null);
-  var prevNote=prevText?("承接上一棒的产出（"+trunc(excerptLine(prevText,44),44)+"），我这一棒往前推进，不复述。\n"):"";
-  var stepCore={direct:core.direct,points:core.points,pitfall:core.pitfall,
-    next:"这一棒交付，下一棒接着往下走。"};
-  var reply=prevNote+personaRender(step.id,A,stepCore);
+  var lead={
+    gemini:"第 1 棒我先出方案，不等别人定调。",
+    deepseek:"承接 Gemini 的路线，我不复述方案，专挑前提和风险下手。",
+    qianwen:"承接前两棒，我把方案和风险转化成可勾选的执行清单。",
+    doubao:"承接清单，我把内容写成能直接对外发的成稿说法。",
+    alex:"最后一棒我审批：前面的产出我都看过，现在给明确结论。"
+  }[step.id]||"承接上一棒，我往前推进，不复述。";
+  var reply=guardAgainstPeers(function(v){
+    var core=independentCore(step.id,A,null,{variant:v,step:step.step});
+    core.next=step.id==="alex"?"审批结论如上，送 CEO 汇总向老板汇报。":"这一棒交付，下一棒接着往下走。";
+    return lead+"\n"+personaRender(step.id,A,core);
+  },prevAll||(prevText?[prevText]:[]));
   noteExchange(step.id,A,reply);
   learnNote(step.id,"流水线「"+step.step+"」要承接上一步产出推进，不复述上一棒","任务经验",1);
   return reply;
@@ -4988,6 +5278,7 @@ function handoffLine(fromId,toId){
   return pickTpl(persona(fromId).handoff,{to:memberById(toId).name});
 }
 function receiveLine(id){ return pick(persona(id).receive); }
+var lastPipelineReplies=[];
 /* 演示模式全员流水线:逐步开工 → 抱文件交接下一棒 → Alex 审批 → 向 CEO 汇报 */
 function demoPipelineChoreo(text){
   choreoActive++;
@@ -4996,6 +5287,8 @@ function demoPipelineChoreo(text){
   var chain=say(ceo,pick(["全员流水线，开跑！Gemini 先出方案。",
     "好，流水线走起来，各棒注意交接质量。"]),2300);
   var prevStepText="";
+  var stepReplies=[];
+  lastPipelineReplies=stepReplies;
   PIPELINE.forEach(function(step,i){
     chain=chain.then(function(){
       var m=memberById(step.id), tg=targetById(step.id);
@@ -5004,8 +5297,9 @@ function demoPipelineChoreo(text){
       renderTaskBoard();
       remember(step.id,"user",text);
       return sleep(Math.min(2600,thinkMsFor(text)+500)).then(function(){
-        var stepOut=brainPipelineStep(step,text,prevStepText);
+        var stepOut=brainPipelineStep(step,text,prevStepText,stepReplies);
         prevStepText=stepOut;
+        stepReplies.push({id:step.id,text:stepOut});
         remember(step.id,"assistant",stepOut);
         var r=addApiRow(m.name,step.step,tg.color,"演示模式 · 人格模拟（非真实模型）");
         setRowResult(r,stepOut);
@@ -5208,7 +5502,7 @@ function dialogueLines(p,actorId,destId,destName){
   var kw=trunc(A.keywords[0]||A.topic,16);
   var last=brainOf(actorId).last;
   var past=(refersToPast(p.text)&&last)?"接着刚才「"+trunc(last.topic,18)+"」说——":"";
-  var core=coreAnswer(actorId,A,p);
+  var core=independentCore(actorId,A,p,{});
   var openLine=past+destName+"，老板让我来跟你对一下「"+kw+"」。我的判断是："+firstSentence(core.direct);
   var concern={
     doubao:"说法我听着顺，不过结尾语气再收一点会更稳，我帮你润一版？",
@@ -5292,9 +5586,13 @@ function gatherAll(p,afterGather){
   }).then(function(){
     if(afterGather) return afterGather();
     var chain=Promise.resolve();
+    var gatherPeers=[];
+    p._peerReplies=gatherPeers;
     order.slice(1).forEach(function(id){
       chain=chain.then(function(){
-        showBubble(memberById(id),shortBubble(id,p),2600);
+        var line=brainShortReply(id,p,gatherPeers);
+        gatherPeers.push({id:id,text:line});
+        showBubble(memberById(id),excerptLine(line,72),2600);
         return sleep(820);
       });
     });
@@ -5311,16 +5609,16 @@ function gatherAll(p,afterGather){
 }
 
 /* ===== 演示答复生成(结构化、贴合指令,明确标注演示) ===== */
-function shortBubble(id,p){
-  return excerptLine(brainShortReply(id,p),72);
+function shortBubble(id,p,peers){
+  return excerptLine(brainShortReply(id,p,peers),72);
 }
 /* 演示答复走员工大脑:理解意图->扣住原话直接回答->各人思维展开->沉淀学习笔记。
    行头已标注「演示模式 · 人格模拟」,正文不再每条重复同一段免责套话。 */
 function demoReply(id,p){
   return brainReply(id,p);
 }
-function shortReply(id,p){
-  return brainShortReply(id,p);
+function shortReply(id,p,peers){
+  return brainShortReply(id,p,peers);
 }
 function showLogArea(){
   logWrap.hidden=false;
@@ -5428,13 +5726,15 @@ function ackCommand(cmd,queuePos){
 }
 function allReplyDemo(p){
   var order=["gemini","deepseek","qianwen","doubao","github","workbuddy","altare","gpt","alex"];
+  var peerReplies=[];
   var chain=Promise.resolve();
   order.forEach(function(id){
     chain=chain.then(function(){
       var m=memberById(id), t=targetById(id);
       activateMember(m,thinkLine(id,p.text),3000);
       return sleep(randPause(550,1150)).then(function(){
-        var reply=shortReply(id,p);
+        var reply=shortReply(id,p,peerReplies);
+        peerReplies.push({id:id,text:reply});
         remember(id,"user",p.text);
         remember(id,"assistant",reply);
         showBubble(m,excerptLine(reply,40),2800);
@@ -5446,11 +5746,7 @@ function allReplyDemo(p){
   });
   return chain.then(function(){
     var r=addApiRow("CEO Muse","汇总答复","#8a4fb8","演示模式 · 人格模拟汇总（非真实模型）");
-    var coreM=coreAnswer("muse",analyzeInput(p.text,"muse",p),p);
-    var summary="老板，全员都表态了，我给结论："+coreM.direct
-      +" 分工上 Gemini 出方案、DeepSeek 盯风险、千问列清单、豆包管说法、GitHub 跟代码、WorkBuddy 盯落地、Altare 保服务器、Alex 最后审批。"
-      +(coreM.pitfall?"要避开的坑："+coreM.pitfall+" ":"")
-      +"你想深入哪一块，点名就行，我都记得刚才聊了什么。";
+    var summary=ceoDecision(analyzeInput(p.text,"muse",p),peerReplies,"全员都表态了");
     setRowResult(r,summary);
     completeTask("muse",{text:p.text,domain:"coordinate",scale:0.85});
     remember("muse","assistant",summary);
@@ -5505,6 +5801,7 @@ function moveDemo(p){
   });
 }
 function singleDemo(p){
+  p._peerTexts=[];
   var chain=Promise.resolve();
   p.actors.forEach(function(id,idx){
     chain=chain.then(function(){
@@ -5517,6 +5814,7 @@ function singleDemo(p){
       activateMember(m,thinkLine(id,p.text),3800);
       return sleep(thinkMsFor(p.text)).then(function(){
         var reply=demoReply(id,p);
+        p._peerTexts.push({id:id,text:reply});
         remember(id,"assistant",reply);
         var r=addApiRow(m.name,t.role,t.color,"演示模式 · 人格模拟（非真实模型）");
         setRowResult(r,reply);
@@ -5549,9 +5847,7 @@ function runDemoCommand(cmd){
     boardNote="老板指令 · 全员集合 · 点开看分工"; renderTaskBoard();
     work=gatherAll(p,null).then(function(){
       var r=addApiRow("CEO Muse","会议汇总","#8a4fb8","演示模式 · 人格模拟会议（非真实模型）");
-      var coreMeet=coreAnswer("muse",analyzeInput(p.text,"muse",p),p);
-      var meetSummary="老板，会议开完了，我给结论："+coreMeet.direct
-        +" 各线都有人负责，DeepSeek 的风险提醒我记下了，Alex 审批后放行。我盯进度，有卡点第一时间向你汇报。";
+      var meetSummary=ceoDecision(analyzeInput(p.text,"muse",p),p._peerReplies||[],"会议开完了");
       setRowResult(r,meetSummary);
       members.forEach(function(m,i){
         completeTask(m.id,{text:cmd.text,domain:m.id==="muse"?"coordinate":ABILITY[m.id].main,
@@ -5571,10 +5867,7 @@ function runDemoCommand(cmd){
       "全员流水线开跑：Gemini 方案 → DeepSeek 分析 → 千问整理 → 豆包润色 → Alex 审批，每一步都会抱文件交接。");
     work=demoPipelineChoreo(cmd.text).then(function(){
       var r=addApiRow("CEO Muse","汇总答复","#8a4fb8","演示模式 · 人格模拟流水线（非真实模型）");
-      var corePipe=coreAnswer("muse",analyzeInput(cmd.text,"muse",p),p);
-      var pipeSummary="老板，流水线跑完了，我汇总结论："+corePipe.direct
-        +" Gemini 方案、DeepSeek 风险、千问清单、豆包润色、Alex 已审批，每一步都承接上一步推进。"
-        +(corePipe.next?"下一步："+corePipe.next:"");
+      var pipeSummary=ceoDecision(analyzeInput(cmd.text,"muse",p),lastPipelineReplies,"流水线五棒跑完了");
       setRowResult(r,pipeSummary);
       completeTask("muse",{text:cmd.text,domain:"coordinate",scale:0.85});
       remember("muse","assistant",pipeSummary);
@@ -6048,6 +6341,18 @@ function memorySummaryFor(mid,rawText){
   if(b.last) lines.push("【上一轮话题】老板问「"+trunc(b.last.q,80)+"」，我的结论摘要："+trunc(b.last.summary,90));
   return lines.join("\n");
 }
+var ROLE_DELIVERABLE={
+ muse:"你的独有产出:汇总各方分歧并拍板决策——给出裁决、派活分工、验收节点;不复述同事原文",
+ doubao:"你的独有产出:表达与呈现版——标题、开场白、能直接发的话术或润色成稿,给两种语气版本",
+ deepseek:"你的独有产出:拆前提与因果链、指出最薄弱一环和风险、给出可观测的验证指标与证伪条件",
+ qianwen:"你的独有产出:结构化清单/表格化汇总——分栏列目标、动作、负责人、验收,逐项可勾选",
+ gemini:"你的独有产出:多条路线创意方案(稳妥/快速/新奇)并说清各自取舍,最后推荐一条",
+ gpt:"你的独有产出:利弊权衡与顾问建议——框架拆解、不确定性标注、退出成本,给出倾向",
+ alex:"你的独有产出:审批结论——通过条件、否决项、预算与风险红线、复审节点,结论明确",
+ github:"你的独有产出:工程化拆分——分版本(v0.1/v0.2/v1.0)推进、文档与 Issue、每版验收标准",
+ workbuddy:"你的独有产出:执行排期——待办顺序、责任人、时间点(今天/明天/交付前)、检查点",
+ altare:"你的独有产出:稳定性方案——监控指标、告警阈值、回滚与降级兜底、变更纪律"
+};
 function systemFor(mid,rawText){
   var base=persona(mid).voice;
   var mode=((typeof executingMode!=="undefined"&&executingMode)||selectedMode);
@@ -6065,6 +6370,10 @@ function systemFor(mid,rawText){
     +"4）信息不足或没有把握时，诚实说明，并只问一个最关键的澄清问题，不要编造事实、数字和来源。"
     +"5）情绪类输入先共情再给办法；反馈类输入先确认记住了并说明以后怎么做。"
     +"6）像真人同事一样思考：有自己的判断，可以提问、反驳、确认、开玩笑，不要客服腔，不要机械复读指令。"
+    +"\n【独立思维铁律】全员可能同时回答同一条指令,你必须只从自己的角色视角给出自己的一套,"+(ROLE_DELIVERABLE[mid]||"")
+    +"。禁止复述或改写同事的原话,禁止套用「先定目标再拆步骤」这类所有人都能说的通用推进模板;"
+    +"你的框架、关注点、产出格式和结论倾向必须与同事明显不同;与同事判断不一致时,明说分歧在哪、你为什么这样判断。"
+    +"内容必须扣住老板指令里的具体对象生成;信息不足时,从你的角色角度指出缺什么,只问一个最关键的问题。"
     +"\n【风格】"+styleRule
     +(A?"\n【本轮意图分析】类型="+A.intent+"，主题=「"+A.topic+"」，关键词="+(A.keywords.join("、")||"无")
       +(A.numbers.length?"，涉及数字="+A.numbers.join("、"):"")
@@ -6133,7 +6442,10 @@ function allReplyApi(p){
     chain=chain.then(function(){
       var m=memberById(id);
       activateMember(m,thinkLine(id,p.text),API_TIMEOUT_MS);
-      return apiCallRow(id,p.text,null,0.8,p.text).then(function(res){
+      var soloPrompt="老板对全员下令:「"+p.text+"」\n所有同事都在各自回答同一条指令,你只负责你这一套:"
+        +(ROLE_DELIVERABLE[id]||"")+"。不要写其他同事负责的部分,不要复述任何人的原话,"
+        +"不要用通用模板句;给出你独有的框架、判断和结论。";
+      return apiCallRow(id,soloPrompt,null,0.8,p.text).then(function(res){
         results.push({id:id,ok:res.ok});
         if(res.ok) showBubble(m,excerptLine(res.out.text,42),3200);
       });
@@ -6146,10 +6458,10 @@ function allReplyApi(p){
       .map(function(r){return memberById(r.id).name;});
     var r=addApiRow("CEO Muse","汇总答复","#8a4fb8","API 模式 · 全员答复汇总（本地整理，不冒充模型）");
     if(okNames.length) completeTask("muse",{text:p.text,domain:"coordinate",scale:0.85});
-    setRowResult(r,"全员已逐个答复（见上方各条，可分别复制）。"
-      +(okNames.length?"成功："+okNames.join("、")+"。":"")
-      +(failNames.length?"失败："+failNames.join("、")+"（原因见各自记录，常见为未填 Key）。":"")
-      +"老板需要我深入汇总哪一块，再点名下令即可。");
+    var okReplies=results.filter(function(x){return x.ok;})
+      .map(function(x){return {id:x.id,text:""};});
+    setRowResult(r,ceoDecision(analyzeInput(p.text,"muse",p),okReplies,"全员已逐个给出自己的一套（见上方各条，可分别复制）")
+      +(failNames.length?"\n未答复："+failNames.join("、")+"（原因见各自记录，常见为未填 Key）。":""));
     showBubble(memberById("muse"),pick(persona("muse").done),3200);
     showLogArea();
     return okNames.length>0;
@@ -6291,7 +6603,15 @@ function runPipelineApi(text,done){
     var head=(((typeof executingMode!=="undefined"&&executingMode)||selectedMode)==="qa")
       ?"老板的问题是：「"+text+"」\n你在流水线中负责「"+step.step+"」，请在前序输出基础上完成你这一棒。"
       :"老板的任务是：「"+text+"」\n你在流水线中负责「"+step.step+"」，请在前序输出基础上完成你这一棒，直接交付成果。";
-    return head+prev+"\n要求：承接上一步产出往前推进，不要复述上一步内容；先直接交付你这一棒的成果。";
+    var push={
+      gemini:"你这一棒的推进方式:给出多条路线方案和取舍推荐,不要只给一条路。",
+      deepseek:"你这一棒的推进方式:不复述方案,专拆前提、因果与风险,给出验证指标和证伪条件。",
+      qianwen:"你这一棒的推进方式:把前面的方案与风险转化成结构化执行清单(目标/动作/负责人/验收),不照抄原文。",
+      doubao:"你这一棒的推进方式:把清单写成能直接对外发的成稿(标题/开场/正文/收口),给两种语气,不复述清单条目。",
+      alex:"你这一棒的推进方式:给出明确审批结论——通过条件、否决项、红线与复审节点,不复述前面内容。"
+    }[step.id]||"";
+    return head+prev+"\n要求：上一步输出只是你的输入,承接它往前推进,禁止复述或大段改写上一步内容;"
+      +"引用上一步最多一句话概括。"+push+"先直接交付你这一棒的独有成果。";
   }
   function askSkip(r,step){
     return new Promise(function(resolve){
@@ -6309,10 +6629,12 @@ function runPipelineApi(text,done){
   }
   function next(){
     if(idx>=PIPELINE.length){
-      var finalText=outputs.length?outputs[outputs.length-1].text:"（流水线没有产出）";
-      var fr=addApiRow("CEO Muse","汇总汇报","#8a4fb8","流水线最终结果");
+      var fr=addApiRow("CEO Muse","汇总汇报","#8a4fb8","流水线汇总(本地整理,不复述各棒原文)");
       if(outputs.length>=3) completeTask("muse",{text:text,domain:"coordinate",scale:0.85});
-      setRowResult(fr,finalText);
+      var doneIds=PIPELINE.slice(0,outputs.length).map(function(st){return {id:st.id,text:""};});
+      setRowResult(fr,outputs.length
+        ?ceoDecision(analyzeInput(text,"muse",null),doneIds,"流水线各棒已交付(成稿见上方各条,可分别复制)")
+        :"（流水线没有产出）");
       boardNote="API 模式 · 全员流水线完成 · 点开看分工";
       renderTaskBoard();
       setHint("全员流水线完成，最终结果在上方，可点「复制结果」。","ok");
