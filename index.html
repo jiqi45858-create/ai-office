@@ -136,18 +136,6 @@
   #legend .item{display:inline-flex;align-items:center;gap:5px;white-space:nowrap}
   #legend .d{width:8px;height:8px;border-radius:50%}
   #legend .hint{color:#a2947c;white-space:nowrap}
-  /* 视角操作提示:小号贴左下空白处(建筑菱形左下外侧),不压区域标签/按钮;
-     首次打开短暂显示,拖动或超时即消失 */
-  #viewHint{
-    position:absolute;left:12px;z-index:15;pointer-events:none;white-space:nowrap;
-    bottom:54px;
-    background:rgba(63,55,41,.78);color:#fdf6e3;border-radius:999px;
-    padding:5px 10px;font-size:11px;font-weight:600;letter-spacing:.02em;
-    box-shadow:0 4px 12px rgba(63,55,41,.25);
-    opacity:1;transition:opacity .5s ease,transform .5s ease;
-  }
-  #viewHint.hide{opacity:0;transform:translateY(6px)}
-  @media (prefers-reduced-motion:reduce){#viewHint{transition:none}}
   @media (max-width:640px),(max-aspect-ratio:4/5){
     .tag{font-size:8.5px;min-height:16px;padding:2px 5px;gap:3px}
     .tag .dot{width:5px;height:5px}
@@ -185,11 +173,6 @@
     .ctlRow{display:contents}
     #controls button{width:38px;height:38px}
     #controls button.pill{height:38px;padding:0 11px;font-size:12px}
-    #viewHint{
-      left:10px;font-size:10.5px;padding:5px 9px;max-width:calc(100vw - 20px);
-      white-space:nowrap;
-      bottom:56px;
-    }
   }
 
   /* 详情卡 */
@@ -825,7 +808,6 @@
     #controls{right:10px;bottom:10px;width:min(372px,calc(100vw - 20px))}
     .ctlRow{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:8px;width:100%}
     #controls button.pill{width:100%;height:40px;padding:0 6px;font-size:13px;justify-content:center}
-    #viewHint{bottom:58px;left:10px}
     /* 任务看板与右下按键同高节奏 */
     #taskBoard{left:10px;top:calc(10px + env(safe-area-inset-top,0px));width:min(252px,64vw)}
     #taskBoardHead{min-height:40px;padding:8px 12px}
@@ -866,12 +848,7 @@
     touch-action:none;overscroll-behavior:none;
   }
   @media (max-height:700px){#sceneWrap{height:66dvh;min-height:380px}}
-  /* 左上小提示常驻;右上只留旋转/全景两个小键 */
-  #viewHint{
-    left:12px;top:12px;bottom:auto;font-size:12px;padding:6px 11px;
-    background:rgba(63,55,41,.78);color:#fdf6e3;
-  }
-  #viewHint.hide{opacity:1;transform:none}
+  /* 场景上只留右上旋转/全景两个小键 */
   #controls{right:12px;top:12px;bottom:auto;width:auto;max-width:calc(100% - 24px)}
   .ctlRow{display:flex;flex-wrap:nowrap;gap:7px;justify-content:flex-end}
   #controls button.pill{
@@ -882,7 +859,6 @@
   #controls button.pill:hover{background:#fff}
   #btnMode[aria-pressed="true"]{background:#8a5f2a;color:#fff;box-shadow:0 4px 14px rgba(138,95,42,.45)}
   @media (max-width:430px){
-    #viewHint{font-size:12px;padding:6px 10px}
     #controls button.pill{height:36px;padding:0 10px;font-size:12.5px}
     #controls button.pill svg{width:14px;height:14px}
   }
@@ -1328,9 +1304,8 @@
 </head>
 <body>
 <div id="app">
- <!-- 首屏:大场景卡(浅色等距办公室),悬浮控件只留提示+旋转/全景 -->
+ <!-- 首屏:大场景卡(浅色等距办公室),悬浮控件只留旋转/全景 -->
  <div id="sceneWrap">
-  <div id="viewHint" aria-hidden="true">360° 拖动 · 双指/滚轮缩放</div>
   <div id="stage" tabindex="0" role="application"
        aria-label="AI办公室场景：左右拖动可360度旋转视角，上下拖动调整俯角，双指捏合或鼠标滚轮缩放，点击小人查看详情。键盘方向键也可旋转。"></div>
   <div id="controls">
@@ -3846,11 +3821,6 @@ function cancelMotionKeepTarget(){
 /* --- 手势 --- */
 var pointers=new Map(), pinch=null;
 var lastX=0,lastY=0,lastMoveT=0,moved=0,downT=0,hitMemberId=null,panDrag=false;
-var viewHint=document.getElementById("viewHint"), hintHidden=false;
-function hideHint(){
-  /* 左上小提示常驻(场景上仅剩的说明),不再自动消失 */
-}
-
 function wrapPoint(ev){
   var r=sceneWrap.getBoundingClientRect();
   return [ev.clientX-r.left,ev.clientY-r.top];
@@ -3876,7 +3846,6 @@ function isUiTarget(ev){
 sceneWrap.addEventListener("pointerdown",function(ev){
   if(isUiTarget(ev)) return;
   if(ev.button!==undefined&&ev.button>0&&ev.button!==2) return;
-  hideHint();
   freezeMotion();
   pointers.set(ev.pointerId,{x:ev.clientX,y:ev.clientY});
   /* 在名牌上起手时把捕获给名牌本身,点按的 click 仍落在名牌上 */
@@ -4017,7 +3986,6 @@ sceneWrap.addEventListener("pointercancel",function(ev){ endPointer(ev,true); },
    双指捏合在桌面浏览器同样以 ctrlKey 的 wheel 事件送达,一并生效。 */
 sceneWrap.addEventListener("wheel",function(ev){
   ev.preventDefault();
-  hideHint();
   var dy=ev.deltaY||ev.deltaX; /* 纯横向滚动也按同一方向缩放,不留死区 */
   if(!dy) return;
   viewTouched=true;
@@ -4046,7 +4014,6 @@ bindInstant(btnMode,function(){
   showToast(pan?"已切换为平移模式：拖动画面移动位置":"已切换为旋转模式：左右拖动旋转，上下拖动调整俯角",false,1800);
 });
 function resetView(){
-  hideHint();
   measure(); /* 先按当前可视区算默认视角,复位必回完整适配全景 */
   inertia=false; velTh=velK=velPx=velPy=0;
   viewTouched=false; /* 回到默认全景后,尺寸变化继续自动适配 */
@@ -4079,7 +4046,7 @@ stage.addEventListener("keydown",function(ev){
   else if(ev.key==="0"){ resetView(); }
   else handled=false;
   if(handled){
-    ev.preventDefault(); hideHint();
+    ev.preventDefault();
     if(ev.key!=="0"){ viewTouched=true; clampPan(tgt); }
     ensureLoop();
   }
