@@ -710,7 +710,7 @@
     <div class="kpiSummary" id="kpiSummary"></div>
     <div id="kpiList" role="list" aria-label="全员 KPI 排名"></div>
     <div class="kpiFoot">
-      <span class="note">算法：完成任务按「与擅长领域的匹配度 × 基础能力 × 完成质量 × 成长速度」涨 KPI，带随机波动；不擅长的任务涨得少甚至小跌，失败/被打回扣分，长期闲置缓慢下滑，自主活动小幅加分。数据存本浏览器，刷新恢复。</span>
+      <span class="note">算法：完成任务按「与擅长领域的匹配度 × 基础能力 × 完成质量 × 成长速度」涨 KPI，带随机波动；不擅长的任务涨得少甚至小跌，失败/被打回扣分，长期闲置缓慢下滑，自主活动小幅加分。数据只存本页内存，刷新或关闭后重置。</span>
       <button id="btnKpiReset" type="button">重置业绩</button>
     </div>
   </section>
@@ -765,7 +765,7 @@
     <div class="apiSetHead"><strong>API 设置</strong>
       <button id="btnApiClose" type="button" aria-label="关闭 API 设置">✕</button>
     </div>
-    <div class="apiWarn">🔑 Key 只存在你自己的浏览器里（localStorage），不会上传、不会进开源代码。调用会消耗你各服务商账户的额度；不用时点下方「清除全部 Key」。</div>
+    <div class="apiWarn">🔑 Key 只存在本页内存里，刷新或关闭页面后需重新填写，不会上传、不会进开源代码。调用会消耗你各服务商账户的额度；不用时点下方「清除全部 Key」。</div>
     <div class="provGrid" id="provGrid"></div>
     <div class="fbTitle">无专属 API 的员工 · 后备模型（复用上面已填的 Key）</div>
     <div class="fbGrid" id="fbGrid"></div>
@@ -839,10 +839,12 @@ window.addEventListener("unhandledrejection",function(ev){
 /* ===== 等距轨道投影 =====
    世界坐标:u 沿长边、v 沿短边、z 高度。方位角 theta 可连续转满 360°,
    俯仰由 K(俯角正弦)控制,约 3° 平视到约 76° 俯视无死角。
-   theta=0、K=K0 时与原画完全一致:
-   u 轴基向量 (820,220),v 轴基向量 (-260,150),地板中心 (600,400)。 */
-var LX=992.5, LY=461.4, K0=0.3934, A0=0.5986; /* A0≈34.3° */
-var EU=[820,220], EV=[-260,150], ZS=1;         /* 当前基向量与高度缩放 */
+   theta=0、K=K0 时为默认视角:
+   u 轴基向量 (968,260),v 轴基向量 (-369,213),地板中心 (600,400)。
+   公司扩建:平面长边 ×1.18、短边 ×1.42,面积约 ×1.68;人物精灵尺寸不变,
+   工位/过道相对人物真实变宽敞,适配逻辑仍把整栋建筑铺满可用场景区。 */
+var LX=1171, LY=655, K0=0.3934, A0=0.5986; /* A0≈34.3° */
+var EU=[968,260], EV=[-369,213], ZS=1;         /* 当前基向量与高度缩放 */
 function updateBasis(thetaDeg,k){
   var a=A0+thetaDeg*Math.PI/180, sa=Math.sin(a), ca=Math.cos(a);
   EU=[LX*ca, LX*k*sa];
@@ -858,8 +860,8 @@ function P(u,v,z){
    旋转时只用 transform 平移到新锚点,保持直立、不镜像、动画不断。 */
 function Pd(u,v,z){
   z=z||0;
-  return [600+(u-0.5)*820-(v-0.5)*260,
-          400+(u-0.5)*220+(v-0.5)*150-z];
+  return [600+(u-0.5)*968-(v-0.5)*369,
+          400+(u-0.5)*260+(v-0.5)*213-z];
 }
 function pts(a){ return a.map(function(p){return p[0].toFixed(1)+","+p[1].toFixed(1);}).join(" "); }
 function poly(a,fill,extra){ return '<polygon points="'+pts(a)+'" fill="'+fill+'" '+(extra||"")+'/>'; }
@@ -896,7 +898,7 @@ function box(u,v,du,dv,h,cTop,cL,cR,z0){
   return s;
 }
 function desk(u,v,du,dv){
-  du=du||0.095; dv=dv||0.115;
+  du=du||0.11; dv=dv||0.11;
   return box(u+0.004,v+0.006,0.01,dv-0.012,25,"#e2d2b2","#d3bf99","#c2a87f")
        + box(u+du-0.014,v+0.006,0.01,dv-0.012,25,"#e2d2b2","#d3bf99","#c2a87f")
        + box(u-0.004,v-0.004,du+0.008,dv+0.008,4.5,"#f8eed6","#e4d1ac","#d6bf94",25);
@@ -995,16 +997,16 @@ function glassU(u,v0,v1,h){
 /* ===== 成员 ===== */
 var STATUS={idle:"空闲",working:"工作中",pending:"待拍板"};
 var members=[
- {id:"alex",name:"Alex",tag:"总经理 Alex · 审批",cls:"boss",area:"总经理室",u:0.105,v:0.19,tagDy:-94,hair:"#2b2b33",style:"short",shirt:"#3d4350",skin:"#ffd9b8",desc:"负责日常经营与重要事项审批，与 CEO Muse 一起把关方向。"},
- {id:"muse",name:"Muse",tag:"CEO Muse",cls:"ceo",area:"CEO办公室",u:0.255,v:0.17,hair:"#8a4fb8",tagDy:-76,style:"long",shirt:"#f3e8fb",skin:"#ffe3c9",desc:"CEO，统筹全局、给全员分配任务并跟进进度，是团队的中枢，重要事项最后拍板。"},
- {id:"qianwen",name:"千问",tag:"千问",cls:"teal",area:"CEO办公室外 · 开放区",u:0.355,v:0.35,hair:"#35a7d9",tagDy:-80,style:"spiky",shirt:"#e0f4f1",skin:"#ffd9b8",desc:"反应快、点子多，负责快速答疑和头脑风暴。"},
- {id:"gemini",name:"Gemini",tag:"Gemini",area:"开放工位",u:0.30,v:0.585,hair:"#8a7be0",tagDy:-88,style:"long",shirt:"#e6e2fb",skin:"#ffe3c9",desc:"擅长多模态理解，图片、文档、代码都能一起看。"},
- {id:"workbuddy",name:"WorkBuddy",tag:"WorkBuddy",area:"开放工位",u:0.465,v:0.52,hair:"#4a7a44",tagDy:-58,style:"cap",shirt:"#e7f4e2",skin:"#ffd9b8",desc:"埋头干活型，负责把任务一项项落地推进。"},
- {id:"doubao",name:"豆包",tag:"豆包 · 润色",area:"靠窗工位",u:0.58,v:0.39,hair:"#e8873a",tagDy:-80,style:"bun",shirt:"#fdeeda",skin:"#ffe3c9",desc:"负责文字润色，让文案更通顺自然；亲和力满分，也负责沟通和日常陪聊。"},
- {id:"deepseek",name:"DeepSeek",tag:"DeepSeek",area:"靠窗工位",u:0.72,v:0.39,hair:"#2c3e70",tagDy:-64,style:"spiky",shirt:"#dfe8fb",skin:"#ffd9b8",desc:"深度推理担当，难题先过他这一关。"},
- {id:"gpt",name:"ChatGPT",tag:"ChatGPT · 见习顾问",area:"见习顾问（待充值上岗）· 开放工位",u:0.66,v:0.72,hair:"#7d8b99",tagDy:-66,style:"short",shirt:"#dff0ee",skin:"#ffd9b8",desc:"Key 已接通，但 OpenAI 账户还没充值，至今没有产出，先定为见习顾问观摩学习；等账户充值后重新考核，再定正式岗位。"},
- {id:"github",name:"GitHub",tag:"GitHub · 开源代码",cls:"github",area:"开放工位 · 新朋友",u:0.425,v:0.67,hair:"#24292f",tagDy:-97,style:"spiky",shirt:"#24292f",skin:"#ffd9b8",desc:"欢迎新朋友 GitHub 加入办公室！负责开源代码：维护开源仓库、跟进开源项目，把好用的代码和文档整理出来分享给大家。"},
- {id:"altare",name:"Altare",tag:"Altare",area:"服务器间",u:0.85,v:0.56,hair:"#ece7db",style:"spiky",shirt:"#f4f1ea",skin:"#ffe3c9",standing:true,desc:"守着服务器间，盯着机柜和副屏，保障系统稳定运行。"}
+ {id:"alex",name:"Alex",tag:"总经理 Alex · 审批",cls:"boss",area:"总经理室",u:0.09,v:0.11,tagDy:-94,hair:"#2b2b33",style:"short",shirt:"#3d4350",skin:"#ffd9b8",desc:"负责日常经营与重要事项审批，与 CEO Muse 一起把关方向。"},
+ {id:"muse",name:"Muse",tag:"CEO Muse",cls:"ceo",area:"CEO办公室",u:0.26,v:0.11,hair:"#8a4fb8",tagDy:-76,style:"long",shirt:"#f3e8fb",skin:"#ffe3c9",desc:"CEO，统筹全局、给全员分配任务并跟进进度，是团队的中枢，重要事项最后拍板。"},
+ {id:"qianwen",name:"千问",tag:"千问",cls:"teal",area:"开放工位",u:0.275,v:0.415,hair:"#35a7d9",tagDy:-80,style:"spiky",shirt:"#e0f4f1",skin:"#ffd9b8",desc:"反应快、点子多，负责快速答疑和头脑风暴。"},
+ {id:"gemini",name:"Gemini",tag:"Gemini",area:"开放工位",u:0.275,v:0.64,hair:"#8a7be0",tagDy:-88,style:"long",shirt:"#e6e2fb",skin:"#ffe3c9",desc:"擅长多模态理解，图片、文档、代码都能一起看。"},
+ {id:"workbuddy",name:"WorkBuddy",tag:"WorkBuddy",area:"开放工位",u:0.465,v:0.64,hair:"#4a7a44",tagDy:-58,style:"cap",shirt:"#e7f4e2",skin:"#ffd9b8",desc:"埋头干活型，负责把任务一项项落地推进。"},
+ {id:"doubao",name:"豆包",tag:"豆包 · 润色",area:"靠窗工位",u:0.465,v:0.415,hair:"#e8873a",tagDy:-80,style:"bun",shirt:"#fdeeda",skin:"#ffe3c9",desc:"负责文字润色，让文案更通顺自然；亲和力满分，也负责沟通和日常陪聊。"},
+ {id:"deepseek",name:"DeepSeek",tag:"DeepSeek",area:"靠窗工位",u:0.655,v:0.415,hair:"#2c3e70",tagDy:-64,style:"spiky",shirt:"#dfe8fb",skin:"#ffd9b8",desc:"深度推理担当，难题先过他这一关。"},
+ {id:"gpt",name:"ChatGPT",tag:"ChatGPT · 见习顾问",area:"见习顾问（待充值上岗）· 开放工位",u:0.465,v:0.865,hair:"#7d8b99",tagDy:-66,style:"short",shirt:"#dff0ee",skin:"#ffd9b8",desc:"Key 已接通，但 OpenAI 账户还没充值，至今没有产出，先定为见习顾问观摩学习；等账户充值后重新考核，再定正式岗位。"},
+ {id:"github",name:"GitHub",tag:"GitHub · 开源代码",cls:"github",area:"开放工位 · 新朋友",u:0.655,v:0.64,hair:"#24292f",tagDy:-97,style:"spiky",shirt:"#24292f",skin:"#ffd9b8",desc:"欢迎新朋友 GitHub 加入办公室！负责开源代码：维护开源仓库、跟进开源项目，把好用的代码和文档整理出来分享给大家。"},
+ {id:"altare",name:"Altare",tag:"Altare",area:"服务器间",u:0.85,v:0.6,hair:"#ece7db",style:"spiky",shirt:"#f4f1ea",skin:"#ffe3c9",standing:true,desc:"守着服务器间，盯着机柜和副屏，保障系统稳定运行。"}
 ];
 /* CEO Muse 分配的任务:每人一项,绝不闲着 */
 var TASK_POOL={
@@ -1031,7 +1033,7 @@ members.forEach(function(m){
 /* ===== 业绩 / KPI 系统 =====
    每人独立能力档案:基础能力、擅长领域、成长速度、稳定性。
    KPI 变动 = 匹配度 × 能力 × 完成质量 × 成长速度 + 受稳定性约束的随机波动;
-   任务完成量真实计数(接单/完成),历史走势与计数存 localStorage。 */
+   任务完成量真实计数(接单/完成),历史走势与计数只存本页内存,刷新或关闭后重置。 */
 var DOMAIN_LABEL={polish:"润色",analysis:"深度分析",qa:"答疑整理",design:"方案设计",
   code:"开源代码",execute:"执行跟进",patrol:"服务器巡检",approve:"审批把关",
   coordinate:"统筹协调",general:"综合任务"};
@@ -1067,7 +1069,6 @@ var ABILITY={
     tags:["巡检稳定","异常秒报"],main:"patrol",
     skills:{patrol:1,code:0.6,analysis:0.62,execute:0.66,general:0.62,qa:0.55,approve:0.5,coordinate:0.45,design:0.35,polish:0.32}}
 };
-var KPI_KEY="ai-office-kpi-v1";
 var kpiState=null, kpiDisplayed={}, kpiRenderTimer=null;
 function kpiSeedHistory(id){
   var a=ABILITY[id], seed=0, i;
@@ -1089,30 +1090,9 @@ function kpiFreshState(){
   });
   return st;
 }
-function kpiLoad(){
-  var data=null;
-  try{ data=JSON.parse(localStorage.getItem(KPI_KEY)||"null"); }catch(e){}
-  kpiState=kpiFreshState();
-  if(data&&data.members){
-    members.forEach(function(m){
-      var d=data.members[m.id];
-      if(!d) return;
-      var t=kpiState.members[m.id];
-      if(typeof d.kpi==="number"&&isFinite(d.kpi)) t.kpi=Math.max(0,Math.min(100,d.kpi));
-      if(typeof d.done==="number") t.done=Math.max(0,Math.floor(d.done));
-      if(typeof d.taken==="number") t.taken=Math.max(t.done,Math.floor(d.taken));
-      if(Array.isArray(d.history)&&d.history.length)
-        t.history=d.history.filter(function(x){return typeof x==="number"&&isFinite(x);}).slice(-30);
-      if(!t.history.length) t.history=[t.kpi];
-      if(typeof d.lastDelta==="number") t.lastDelta=d.lastDelta;
-      if(d.lastReason) t.lastReason=String(d.lastReason).slice(0,80);
-      if(typeof d.lastAt==="number") t.lastAt=d.lastAt;
-    });
-  }
-}
-function kpiSave(){
-  try{ kpiState.updated=Date.now(); localStorage.setItem(KPI_KEY,JSON.stringify(kpiState)); }catch(e){}
-}
+/* 业绩只存本页内存:打开页面从初始定级开始,刷新或关闭后重置 */
+function kpiLoad(){ kpiState=kpiFreshState(); }
+function kpiSave(){ if(kpiState) kpiState.updated=Date.now(); }
 kpiLoad();
 function kpiOf(id){ return kpiState.members[id]; }
 function classifyDomain(text,fallback){
@@ -1525,15 +1505,15 @@ function buildBase(){
   if(EU[1]>0) s+=poly([F,R,down(R,24),down(F,24)],"#dcc7a2");
   else        s+=poly([Bk,L,down(L,24),down(Bk,24)],"#e6d6b8");
   s+=poly([Bk,R,F,L],"#f6eeda");
-  for(i=1;i<10;i++){ v=i/10; s+=line(P(0,v),P(1,v),"rgba(190,165,120,.20)",1.2); }
-  for(i=1;i<16;i++){ u=i/16; s+=line(P(u,0),P(u,1),"rgba(190,165,120,.13)",1.1); }
-  /* 区域地毯/地坪 */
-  s+=poly([P(0.005,0.005),P(0.325,0.005),P(0.325,0.42),P(0.005,0.42)],"rgba(214,232,240,.5)");
-  s+=poly([P(0.33,0.36),P(0.815,0.36),P(0.815,0.9),P(0.33,0.9)],"rgba(243,234,214,.85)");
-  s+=poly([P(0.33,0.36),P(0.815,0.36),P(0.815,0.9),P(0.33,0.9)],"none",'stroke="rgba(190,165,120,.35)" stroke-width="1.5" stroke-dasharray="7 6"');
-  s+=ell(P(0.075,0.66),86,34*ZS,"rgba(214,232,240,.55)");
-  s+=poly([P(0.825,0.005),P(0.995,0.005),P(0.995,0.34),P(0.825,0.34)],"rgba(226,238,222,.55)");
-  s+=poly([P(0.78,0.36),P(0.995,0.36),P(0.995,0.74),P(0.78,0.74)],"rgba(222,228,238,.5)");
+  for(i=1;i<12;i++){ v=i/12; s+=line(P(0,v),P(1,v),"rgba(190,165,120,.20)",1.2); }
+  for(i=1;i<18;i++){ u=i/18; s+=line(P(u,0),P(u,1),"rgba(190,165,120,.13)",1.1); }
+  /* 区域地毯/地坪(随扩建平面重新划分) */
+  s+=poly([P(0.005,0.005),P(0.34,0.005),P(0.34,0.345),P(0.005,0.345)],"rgba(214,232,240,.5)");
+  s+=poly([P(0.20,0.36),P(0.775,0.36),P(0.775,0.985),P(0.20,0.985)],"rgba(243,234,214,.85)");
+  s+=poly([P(0.20,0.36),P(0.775,0.36),P(0.775,0.985),P(0.20,0.985)],"none",'stroke="rgba(190,165,120,.35)" stroke-width="1.5" stroke-dasharray="7 6"');
+  s+=ell(P(0.085,0.64),100,40*ZS,"rgba(214,232,240,.55)");
+  s+=poly([P(0.80,0.005),P(0.995,0.005),P(0.995,0.30),P(0.80,0.30)],"rgba(226,238,222,.55)");
+  s+=poly([P(0.79,0.34),P(0.995,0.34),P(0.995,0.80),P(0.79,0.80)],"rgba(222,228,238,.5)");
 
   /* 墙体:远侧不透明,转到近侧平滑淡出(娃娃屋式) */
   var WH=112;
@@ -1547,144 +1527,176 @@ function buildBase(){
   s+='<g opacity="'+opL.toFixed(3)+'">'+wl+'</g>';
 
   var wb=poly([P(0,0,WH),P(1,0,WH),P(1,0,0),P(0,0,0)],"#f3ecdb");
-  wb+=windowB(0.365,0.475)+windowB(0.575,0.68)+windowB(0.79,0.862);
-  wb+=wallB(0.50,0.552,52,90,"#ffffff");
-  wb+='<polyline points="'+pts([P(0.507,0,60),P(0.52,0,72),P(0.533,0,66),P(0.546,0,82)])+'" fill="none" stroke="#f0a13c" stroke-width="2.6" stroke-linecap="round"/>';
-  wb+=line(P(0.507,0,86),P(0.545,0,86),"#d8cbb2",2.4);
-  wb+=wallB(0.705,0.752,46,88,"#fdeeda");
-  wb+=circ(P(0.728,0,70),9,"#f6a83c")+poly([P(0.71,0,48),P(0.728,0,62),P(0.747,0,48)],"#8fca92");
-  var clock=P(0.775,0,94);
+  wb+=windowB(0.36,0.475)+windowB(0.56,0.675);
+  wb+=wallB(0.492,0.544,52,90,"#ffffff");
+  wb+='<polyline points="'+pts([P(0.499,0,60),P(0.512,0,72),P(0.525,0,66),P(0.538,0,82)])+'" fill="none" stroke="#f0a13c" stroke-width="2.6" stroke-linecap="round"/>';
+  wb+=line(P(0.499,0,86),P(0.537,0,86),"#d8cbb2",2.4);
+  wb+=wallB(0.69,0.74,46,88,"#fdeeda");
+  wb+=circ(P(0.715,0,70),9,"#f6a83c")+poly([P(0.697,0,48),P(0.715,0,62),P(0.733,0,48)],"#8fca92");
+  var clock=P(0.765,0,94);
   wb+=circ(clock,13.5,"#ffffff",'stroke="#c8a878" stroke-width="3"')
     +line(clock,[clock[0],clock[1]-8],"#6b6050",2.2)
     +line(clock,[clock[0]+6,clock[1]+3],"#6b6050",2.2)+circ(clock,2,"#6b6050");
-  wb+=wallB(0.878,0.988,36,96,"#ffffff");
-  var bars=[[0.89,20,"#5aa9e6"],[0.908,32,"#f0a13c"],[0.926,26,"#57b06e"],[0.944,40,"#e66a5a"],[0.962,34,"#8a7be0"]];
-  bars.forEach(function(b){ wb+=wallB(b[0],b[0]+0.013,44,44+b[1],b[2]); });
-  wb+=line(P(0.886,0,44),P(0.982,0,44),"#d8cbb2",2.2)+line(P(0.89,0,90),P(0.935,0,90),"#cbb894",3);
+  wb+=wallB(0.815,0.985,36,96,"#ffffff");
+  var bars=[[0.832,20,"#5aa9e6"],[0.858,32,"#f0a13c"],[0.884,26,"#57b06e"],[0.910,40,"#e66a5a"],[0.936,34,"#8a7be0"]];
+  bars.forEach(function(b){ wb+=wallB(b[0],b[0]+0.018,44,44+b[1],b[2]); });
+  wb+=line(P(0.825,0,44),P(0.975,0,44),"#d8cbb2",2.2)+line(P(0.832,0,90),P(0.90,0,90),"#cbb894",3);
   wb+=line(P(0,0,WH),P(1,0,WH),"#e2c896",6);
   s+='<g opacity="'+opB.toFixed(3)+'">'+wb+'</g>';
   s+=line(P(0,0,WH),P(0,0,0),"#d9bc8c",5,'opacity="'+Math.max(opL,opB).toFixed(3)+'"');
   return s;
 }
 
+/* 桌面小物:键盘/文件/水杯(默认视角精灵,锚在桌面上) */
+function deskProps(u,v){
+  var c=Pd(u,v,29), x=c[0], y=c[1];
+  return poly([[x-17,y+5],[x+13,y+11],[x+19,y+3],[x-11,y-3]],"#e9e2d2",'stroke="#cfc0a2" stroke-width="1"')
+    +line([x-12,y+3],[x+12,y+8],"#c9bda2",1.6)+line([x-9,y],[x+14,y+5],"#c9bda2",1.6)
+    +rect(x-36,y-5,18,13,1.5,"#ffffff",'transform="rotate(-9 '+(x-27)+' '+y+')" stroke="#ddd2ba"')
+    +line([x-33,y-1],[x-21,y+1],"#b9c9d4",1.6)
+    +rect(x+25,y-7,8,11,2,"#f2a7bb")+line([x+33,y-4],[x+37,y-2],"#e58aa5",2);
+}
+/* 宽敞工位:大桌面 + 双屏 + 键盘/文件/水杯 + 桌边绿植;su/sv 为座位中心,
+   椅子后退空间与工位间隔都留足,桌面有摆放余地 */
+function workstation(su,sv,o){
+  o=o||{};
+  var du=o.du||0.11, dv=o.dv||0.11, gap=(o.gap!==undefined?o.gap:0.04);
+  var du0=su-du/2, dv0=sv+gap;
+  add(su,dv0+0.02,function(){ return desk(du0,dv0,du,dv); });
+  add(su-0.027,sv+gap+0.032,monitor(su-0.027,sv+gap+0.032,true),-4,{z:29});
+  add(su+0.033,sv+gap+0.042,monitor(su+0.033,sv+gap+0.042,o.second!==false),-4,{z:29});
+  add(su,sv+gap+0.082,deskProps(su,sv+gap+0.082),-3,{z:29});
+  if(o.plant!==false) add(du0+0.015,dv0+dv-0.016,plant(du0+0.015,dv0+dv-0.016,0.42),-6,{z:29});
+}
+
 function buildObjects(){
   E.length=0;
-  /* 总经理室 */
-  add(0.07,0.24,function(){ return desk(0.065,0.235,0.10,0.115); });
-  add(0.125,0.27,monitor(0.135,0.27,true),-4,{z:29});
-  add(0.02,0.10,plant(0.022,0.10,0.9));
-  add(0.15,0.06,function(){ return box(0.145,0.02,0.028,0.09,52,"#e8dcc4","#d9c9a8","#c9b18a"); });
-  /* CEO办公室 */
-  add(0.22,0.215,function(){ return desk(0.215,0.215,0.095,0.115); });
-  add(0.285,0.26,monitor(0.292,0.26,true),-4,{z:29});
-  add(0.19,0.06,plant(0.19,0.055,0.8));
-  /* 玻璃隔断(总经理/CEO办公室) */
-  add(0.09,0.42,function(){ return glassV(0.42,0.0,0.175); },6);
-  add(0.25,0.42,function(){ return glassV(0.42,0.185,0.325); },6);
-  add(0.175,0.20,function(){ return glassU(0.175,0.0,0.26); },2);
-  add(0.325,0.20,function(){ return glassU(0.325,0.0,0.42); },2);
-  /* 休息区 */
-  add(0.035,0.60,function(){
-    return box(0.012,0.46,0.062,0.24,17,"#c3d9e8","#a9c6da","#93b4cb")
-      +box(0.0,0.455,0.026,0.25,36,"#b7d0e2","#9dbfd6","#87a9c2")
-      +box(0.012,0.445,0.062,0.03,27,"#b7d0e2","#9dbfd6","#87a9c2")
-      +box(0.012,0.675,0.062,0.03,27,"#b7d0e2","#9dbfd6","#87a9c2");
+  /* 总经理室 / CEO办公室(扩建后各占一间,大桌双屏 + 访客椅 + 书柜) */
+  workstation(0.09,0.11,{du:0.115,dv:0.13,gap:0.045});
+  workstation(0.26,0.11,{du:0.115,dv:0.13,gap:0.045});
+  add(0.02,0.055,plant(0.02,0.055,0.95));
+  add(0.322,0.05,plant(0.322,0.05,0.85));
+  add(0.155,0.055,function(){ return box(0.145,0.012,0.02,0.088,56,"#e8dcc4","#d9c9a8","#c9b18a"); });
+  add(0.19,0.055,function(){ return box(0.18,0.012,0.02,0.088,56,"#e8dcc4","#d9c9a8","#c9b18a"); });
+  add(0.07,0.315,chair(0.07,0.31,"#c9d6de"),-4);
+  add(0.24,0.315,chair(0.24,0.31,"#c9d6de"),-4);
+  /* 玻璃隔断(总经理/CEO办公室,门洞对齐走动出口) */
+  add(0.07,0.345,function(){ return glassV(0.345,0.0,0.14); },6);
+  add(0.24,0.345,function(){ return glassV(0.345,0.17,0.31); },6);
+  add(0.17,0.11,function(){ return glassU(0.17,0.0,0.22); },2);
+  add(0.34,0.17,function(){ return glassU(0.34,0.0,0.345); },2);
+  /* 休息区(沙发/茶几/坐垫拉开,电视柜 + 落地灯) */
+  add(0.04,0.61,function(){
+    return box(0.012,0.48,0.064,0.26,17,"#c3d9e8","#a9c6da","#93b4cb")
+      +box(0.0,0.475,0.026,0.27,38,"#b7d0e2","#9dbfd6","#87a9c2")
+      +box(0.012,0.465,0.064,0.032,28,"#b7d0e2","#9dbfd6","#87a9c2")
+      +box(0.012,0.725,0.064,0.032,28,"#b7d0e2","#9dbfd6","#87a9c2");
   });
-  var sofaP=Pd(0.045,0.55);
-  add(0.045,0.55,rect(sofaP[0]-8,sofaP[1]-34,17,17,5,"#f6c177",'transform="rotate(-14 '+sofaP[0]+' '+(sofaP[1]-26)+')"')
-      +rect(sofaP[0]+16,sofaP[1]-24,16,16,5,"#f2a7bb",'transform="rotate(12 '+(sofaP[0]+24)+' '+(sofaP[1]-16)+')"'),-2);
-  var ct=Pd(0.105,0.63);
-  add(0.105,0.63,ell([ct[0],ct[1]+9],36,15,"#e0cda6")+ell(ct,36,15,"#f8eed6")
-      +rect(ct[0]-12,ct[1]-8,17,11,2,"#b48ce0",'transform="rotate(-10 '+ct[0]+' '+ct[1]+')"')
-      +circ([ct[0]+16,ct[1]+1],5,"#f6c177"));
-  add(0.13,0.55,ell(Pd(0.135,0.545),30,17,"#f2d492")+ell([Pd(0.135,0.545)[0],Pd(0.135,0.545)[1]-7],29,16,"#f7e0aa"));
-  add(0.115,0.72,ell(Pd(0.115,0.725),30,17,"#eebd9a")+ell([Pd(0.115,0.725)[0],Pd(0.115,0.725)[1]-7],29,16,"#f6cfab"));
-  add(0.03,0.82,function(){ return box(0.005,0.78,0.075,0.13,24,"#f8eed6","#e4d1ac","#d6bf94"); });
-  var tv=Pd(0.035,0.845);
-  add(0.035,0.845,rect(tv[0]-17,tv[1]-52,34,26,3,"#333a45")+rect(tv[0]-14,tv[1]-49,28,20,2,"#7fc4de")
-      +circ([tv[0]+6,tv[1]-42],4,"#ffd968")+line([tv[0],tv[1]-26],[tv[0],tv[1]-18],"#333a45",4),-2);
-  var lamp=Pd(0.015,0.74);
-  add(0.015,0.74,line([lamp[0],lamp[1]],[lamp[0],lamp[1]-58],"#c8a878",3)
-      +poly([[lamp[0]-13,lamp[1]-56],[lamp[0]+13,lamp[1]-56],[lamp[0]+8,lamp[1]-76],[lamp[0]-8,lamp[1]-76]],"#f8eed6")
-      +circ([lamp[0],lamp[1]-54],4,"#ffd98a"));
-  /* 开放区工位 */
-  add(0.32,0.40,function(){ return desk(0.315,0.40,0.095,0.115); });
-  add(0.385,0.45,monitor(0.39,0.45,true),-4,{z:29});
-  add(0.27,0.635,function(){ return desk(0.265,0.635,0.095,0.115); });
-  add(0.335,0.685,monitor(0.34,0.685,false),-4,{z:29});
-  add(0.43,0.57,function(){ return desk(0.425,0.57,0.095,0.115); });
-  add(0.495,0.62,monitor(0.50,0.62,true),-4,{z:29});
-  /* 靠窗长桌(豆包/DeepSeek) */
-  add(0.52,0.445,function(){ return desk(0.515,0.445,0.285,0.115); });
-  add(0.625,0.49,monitor(0.63,0.49,true),-4,{z:29});
-  add(0.765,0.49,monitor(0.77,0.49,false),-4,{z:29});
-  add(0.665,0.50,plant(0.665,0.50,0.45),-6,{z:29});
-  /* ChatGPT 工位 + GitHub 工位 */
-  add(0.625,0.77,function(){ return desk(0.62,0.77,0.095,0.115); });
-  add(0.695,0.82,monitor(0.70,0.82,true),-4,{z:29});
-  add(0.395,0.72,function(){ return desk(0.39,0.72,0.085,0.105); });
-  add(0.455,0.765,monitor(0.46,0.765,true),-4,{z:29});
-  var ghSign=Pd(0.408,0.795,29);
-  add(0.408,0.795,rect(ghSign[0]-19,ghSign[1]-21,38,21,4,"#24292f")
+  var sofaP=Pd(0.045,0.57);
+  add(0.045,0.57,rect(sofaP[0]-9,sofaP[1]-38,20,20,6,"#f6c177",'transform="rotate(-14 '+sofaP[0]+' '+(sofaP[1]-29)+')"')
+      +rect(sofaP[0]+17,sofaP[1]-27,19,19,6,"#f2a7bb",'transform="rotate(12 '+(sofaP[0]+26)+' '+(sofaP[1]-18)+')"'),-2);
+  var ct=Pd(0.118,0.61);
+  add(0.118,0.61,ell([ct[0],ct[1]+10],46,19,"#e0cda6")+ell(ct,46,19,"#f8eed6")
+      +rect(ct[0]-16,ct[1]-10,20,13,2,"#b48ce0",'transform="rotate(-10 '+ct[0]+' '+ct[1]+')"')
+      +circ([ct[0]+20,ct[1]+2],6,"#f6c177"));
+  add(0.15,0.50,ell(Pd(0.15,0.50),37,21,"#f2d492")+ell([Pd(0.15,0.50)[0],Pd(0.15,0.50)[1]-8],36,20,"#f7e0aa"));
+  add(0.13,0.73,ell(Pd(0.13,0.73),37,21,"#eebd9a")+ell([Pd(0.13,0.73)[0],Pd(0.13,0.73)[1]-8],36,20,"#f6cfab"));
+  add(0.105,0.815,plant(0.105,0.815,0.85));
+  add(0.045,0.92,function(){ return box(0.005,0.865,0.09,0.11,24,"#f8eed6","#e4d1ac","#d6bf94"); });
+  var tv=Pd(0.045,0.92);
+  add(0.045,0.92,rect(tv[0]-21,tv[1]-60,42,32,3,"#333a45")+rect(tv[0]-18,tv[1]-57,36,26,2,"#7fc4de")
+      +circ([tv[0]+8,tv[1]-48],5,"#ffd968")+line([tv[0],tv[1]-28],[tv[0],tv[1]-19],"#333a45",4),-2);
+  var lamp=Pd(0.018,0.43);
+  add(0.018,0.43,line([lamp[0],lamp[1]],[lamp[0],lamp[1]-64],"#c8a878",3)
+      +poly([[lamp[0]-14,lamp[1]-62],[lamp[0]+14,lamp[1]-62],[lamp[0]+9,lamp[1]-84],[lamp[0]-9,lamp[1]-84]],"#f8eed6")
+      +circ([lamp[0],lamp[1]-60],4.5,"#ffd98a"));
+  /* 开放工位:两排宽距大桌(列距 0.19u、排间宽过道),前排 ChatGPT + 圆桌 */
+  workstation(0.275,0.415);   /* 千问 */
+  workstation(0.465,0.415);   /* 豆包 */
+  workstation(0.655,0.415);   /* DeepSeek */
+  workstation(0.275,0.64);    /* Gemini */
+  workstation(0.465,0.64);    /* WorkBuddy */
+  workstation(0.655,0.64);    /* GitHub */
+  workstation(0.465,0.865,{dv:0.095,second:false}); /* ChatGPT 见习:单屏亮着、副屏待充值 */
+  var ghSign=Pd(0.695,0.765,29);
+  add(0.695,0.765,rect(ghSign[0]-20,ghSign[1]-22,40,22,4,"#24292f")
       +'<text x="'+ghSign[0].toFixed(1)+'" y="'+(ghSign[1]-7).toFixed(1)+'" text-anchor="middle" font-family="ui-monospace,Menlo,monospace" font-size="11" font-weight="700" fill="#ffffff">&lt;/&gt;</text>',-4,{z:29});
-  /* 圆桌 */
-  var rt=Pd(0.475,0.845);
-  add(0.475,0.845,line([rt[0],rt[1]+4],[rt[0],rt[1]+26],"#c9b18a",7)
-      +ell([rt[0],rt[1]+28],24,8,"#d9c9a8")
-      +ell([rt[0],rt[1]+7],56,25,"#e0cda6")+ell(rt,56,25,"#fbf3df"));
-  add(0.475,0.845,plant(0.475,0.845,0.5),-30,{z:20});
-  add(0.415,0.80,chair(0.415,0.79,"#aebfca"),-6);
-  add(0.545,0.82,chair(0.545,0.81,"#aebfca"),-6);
-  add(0.44,0.93,chair(0.44,0.925,"#b9c6cf"),4);
-  add(0.52,0.94,chair(0.52,0.935,"#b9c6cf"),4);
-  /* 会议室 */
-  var mt=Pd(0.915,0.20);
-  add(0.915,0.20,ell([mt[0],mt[1]+6],52,23,"#e0cda6")+ell(mt,52,23,"#fbf3df")
-      +line([mt[0],mt[1]+6],[mt[0],mt[1]+24],"#c9b18a",6));
-  add(0.865,0.16,chair(0.865,0.15,"#b9c6cf"),-6);
-  add(0.965,0.18,chair(0.965,0.17,"#b9c6cf"),-6);
-  add(0.915,0.34,function(){ return glassV(0.34,0.825,1.0); },6);
-  add(0.825,0.17,function(){ return glassU(0.825,0.0,0.34); },2);
+  /* 圆桌(加大,四椅) */
+  var rt=Pd(0.26,0.89);
+  add(0.26,0.89,line([rt[0],rt[1]+5],[rt[0],rt[1]+30],"#c9b18a",8)
+      +ell([rt[0],rt[1]+32],28,9,"#d9c9a8")
+      +ell([rt[0],rt[1]+8],64,29,"#e0cda6")+ell(rt,64,29,"#fbf3df"));
+  add(0.26,0.89,plant(0.26,0.89,0.55),-32,{z:20});
+  add(0.175,0.885,chair(0.175,0.88,"#aebfca"),-6);
+  add(0.345,0.885,chair(0.345,0.88,"#aebfca"),-6);
+  add(0.33,0.84,chair(0.33,0.835,"#b9c6cf"),-6);
+  add(0.26,0.96,chair(0.26,0.955,"#b9c6cf"),4);
+  /* 会议室(大桌围坐十人,门洞在南侧玻璃) */
+  var mt=Pd(0.90,0.15);
+  add(0.90,0.15,ell([mt[0],mt[1]+7],70,31,"#e0cda6")+ell(mt,70,31,"#fbf3df")
+      +line([mt[0],mt[1]+7],[mt[0],mt[1]+28],"#c9b18a",7)
+      +rect(mt[0]-30,mt[1]-8,18,12,2,"#ffffff",'transform="rotate(-8 '+(mt[0]-21)+' '+mt[1]+')" stroke="#ddd2ba"')
+      +rect(mt[0]+14,mt[1]+2,18,12,2,"#ffffff",'transform="rotate(7 '+(mt[0]+23)+' '+(mt[1]+8)+')" stroke="#ddd2ba"'));
+  add(0.90,0.15,plant(0.90,0.15,0.5),-30,{z:20});
+  [[0.832,0.05],[0.877,0.045],[0.922,0.045],[0.967,0.05],
+   [0.832,0.25],[0.877,0.255],[0.922,0.255],[0.967,0.25],
+   [0.812,0.15],[0.988,0.15]].forEach(function(cp){
+    add(cp[0],cp[1],chair(cp[0],cp[1]-0.005,"#b9c6cf"),cp[1]>0.2?4:-6);
+  });
+  add(0.90,0.30,function(){ return glassV(0.30,0.80,0.835); },6);
+  add(0.94,0.30,function(){ return glassV(0.30,0.875,1.0); },6);
+  add(0.80,0.15,function(){ return glassU(0.80,0.0,0.30); },2);
   /* MacBook 小桌 */
-  add(0.815,0.40,function(){ return desk(0.81,0.40,0.07,0.10); });
-  add(0.845,0.445,laptop(0.848,0.445),-4,{z:29});
-  /* 服务器机柜(指示灯只在正面朝向观察者时画) */
-  [0.885,0.928,0.971].forEach(function(ru){
-    add(ru,0.57,function(){
-      var rack=box(ru,0.40,0.038,0.17,94,"#3d4557","#262d3b","#1a2029");
+  add(0.845,0.415,function(){ return desk(0.81,0.365,0.075,0.10); });
+  add(0.848,0.41,laptop(0.848,0.41),-4,{z:29});
+  add(0.822,0.45,plant(0.822,0.45,0.42),-6,{z:29});
+  /* 服务器机柜(排开加高,指示灯只在正面朝向观察者时画) */
+  [0.888,0.932,0.976].forEach(function(ru){
+    add(ru,0.70,function(){
+      var rack=box(ru,0.50,0.036,0.20,102,"#3d4557","#262d3b","#1a2029");
       if(EV[1]>0){
-        for(var r=0;r<6;r++){
-          var z=16+r*13;
-          rack+=line(P(ru+0.004,0.57,z),P(ru+0.034,0.57,z),"rgba(255,255,255,.14)",2);
-          rack+=circ(P(ru+0.009,0.57,z+5),2.2,r%2?"#57e6a9":"#5ac8fa",'opacity="0.9"');
-          rack+=circ(P(ru+0.02,0.57,z+5),1.8,"rgba(255,255,255,.5)");
+        for(var r=0;r<7;r++){
+          var z=16+r*12.5;
+          rack+=line(P(ru+0.004,0.70,z),P(ru+0.032,0.70,z),"rgba(255,255,255,.14)",2);
+          rack+=circ(P(ru+0.009,0.70,z+5),2.2,r%2?"#57e6a9":"#5ac8fa",'opacity="0.9"');
+          rack+=circ(P(ru+0.02,0.70,z+5),1.8,"rgba(255,255,255,.5)");
         }
       }
       return rack;
     },2);
   });
   /* 手机副屏立屏(屏幕面朝 -u,转过去后不画屏幕) */
-  add(0.79,0.68,function(){
-    var s=box(0.782,0.63,0.016,0.10,58,"#4c5866","#333a45","#262d3b");
+  add(0.80,0.735,function(){
+    var s=box(0.795,0.68,0.017,0.11,62,"#4c5866","#333a45","#262d3b");
     if(EU[1]<0){
-      s+=poly([P(0.782,0.63,54),P(0.782,0.73,54),P(0.782,0.73,8),P(0.782,0.63,8)],"#a8dcf2")
-        +line(P(0.782,0.655,44),P(0.782,0.71,44),"#ffffff",3)
-        +line(P(0.782,0.655,34),P(0.782,0.695,34),"#f2b879",3)
-        +line(P(0.782,0.655,24),P(0.782,0.71,24),"#ffffff",3);
+      s+=poly([P(0.795,0.68,58),P(0.795,0.79,58),P(0.795,0.79,8),P(0.795,0.68,8)],"#a8dcf2")
+        +line(P(0.795,0.705,47),P(0.795,0.765,47),"#ffffff",3)
+        +line(P(0.795,0.705,36),P(0.795,0.75,36),"#f2b879",3)
+        +line(P(0.795,0.705,25),P(0.795,0.765,25),"#ffffff",3);
     }
     return s;
   });
-  /* 服务器区矮栏 */
-  add(0.89,0.74,function(){ return glassV(0.74,0.78,0.995,34); },6);
-  add(0.78,0.65,function(){ return glassU(0.78,0.56,0.74,34); },2);
-  /* 绿植点缀 */
-  [[0.345,0.30,0.95],[0.20,0.52,1.0],[0.185,0.78,1.05],[0.075,0.40,0.9],[0.03,0.94,0.85],
-   [0.555,0.82,0.8],[0.70,0.86,0.95],[0.755,0.62,0.7],[0.40,0.47,0.6],[0.975,0.30,0.95],
-   [0.635,0.90,0.75],[0.255,0.88,0.8]].forEach(function(pl){ add(pl[0],pl[1],plant(pl[0],pl[1],pl[2])); });
+  /* 服务器区矮栏(西侧留门洞,Altare 与访客由此进出) */
+  add(0.89,0.80,function(){ return glassV(0.80,0.79,0.995,34); },6);
+  add(0.79,0.50,function(){ return glassU(0.79,0.44,0.565,34); },2);
+  add(0.79,0.72,function(){ return glassU(0.79,0.635,0.80,34); },2);
+  /* 右下储物柜 + 纸箱 */
+  add(0.915,0.91,function(){
+    return box(0.85,0.86,0.13,0.10,38,"#e8dcc4","#d9c9a8","#c9b18a")
+      +box(0.87,0.875,0.04,0.06,20,"#f0dfbc","#e0cda6","#d0b98e",38)
+      +box(0.93,0.88,0.035,0.055,16,"#e6d3ae","#d6bf94","#c6ab7c",38);
+  });
+  /* 绿植点缀(角落与桌边,不挡过道) */
+  [[0.06,0.975,0.8],[0.155,0.93,0.75],[0.565,0.93,0.85],[0.72,0.93,0.9],
+   [0.815,0.92,0.85],[0.975,0.265,0.8],[0.755,0.90,0.7]].forEach(function(pl){
+    add(pl[0],pl[1],plant(pl[0],pl[1],pl[2]));
+  });
   /* 吊灯 */
-  add(0.45,0.50,pendant(0.45,0.50),-140,{z:112});
-  add(0.66,0.50,pendant(0.66,0.50),-140,{z:112});
-  add(0.07,0.58,pendant(0.07,0.58),-140,{z:112});
+  add(0.37,0.52,pendant(0.37,0.52),-140,{z:112});
+  add(0.56,0.52,pendant(0.56,0.52),-140,{z:112});
+  add(0.465,0.75,pendant(0.465,0.75),-140,{z:112});
+  add(0.085,0.61,pendant(0.085,0.61),-140,{z:112});
+  add(0.90,0.15,pendant(0.90,0.15),-140,{z:112});
   /* 人物 */
   members.forEach(function(m,idx){
     var it=add(m.u,m.v,character(m,idx),1);
@@ -1715,13 +1727,13 @@ baseG.innerHTML=buildBase();
 
 var zones=[
  {id:"z-boss",tag:"总经理室",u:0.01,v:0.02,dy:-105,area:"办公区 · 左上",desc:"总经理 Alex 的办公室，玻璃隔断，采光很好。",statusText:"区域"},
- {id:"z-lead",tag:"CEO办公室",u:0.22,v:0.02,dy:-138,area:"办公区 · 左上",desc:"CEO Muse 的办公室，紧挨着总经理室。",statusText:"区域"},
+ {id:"z-lead",tag:"CEO办公室",u:0.245,v:0.02,dy:-138,area:"办公区 · 左上",desc:"CEO Muse 的办公室，紧挨着总经理室。",statusText:"区域"},
  {id:"z-rest",tag:"休息区",u:0.02,v:0.44,dy:-70,area:"办公区 · 左侧",desc:"浅蓝沙发、坐垫和茶几，累了就来这里躺一会儿。",statusText:"区域"},
- {id:"z-open",tag:"开放工位",u:0.40,v:0.97,dy:-6,area:"办公区 · 中部",desc:"圆桌加开放工位，方便随时凑一起讨论。",statusText:"区域"},
- {id:"z-meet",tag:"会议室",u:0.95,v:0.05,dy:-128,area:"办公区 · 右侧",desc:"玻璃会议室，白板上是本季度的柱状图。",statusText:"区域"},
- {id:"z-mac",tag:"MacBook",u:0.89,v:0.32,dy:-128,area:"服务器区旁",desc:"常开的 MacBook，跑着日常的自动化任务。",status:"working"},
- {id:"z-server",tag:"服务器间",u:0.90,v:0.66,dy:-54,area:"办公区 · 右下",desc:"三台黑色机柜，Altare 在这里值守。",status:"working"},
- {id:"z-phone",tag:"手机副屏",u:0.75,v:0.74,dy:-30,area:"服务器区",desc:"手机投屏的副屏，实时显示运行状态。",status:"working"}
+ {id:"z-open",tag:"开放工位",u:0.70,v:0.96,dy:-6,area:"办公区 · 中部",desc:"圆桌加开放工位，方便随时凑一起讨论。",statusText:"区域"},
+ {id:"z-meet",tag:"会议室",u:0.95,v:0.03,dy:-128,area:"办公区 · 右侧",desc:"玻璃会议室，大桌能围坐十人，白板上是本季度的柱状图。",statusText:"区域"},
+ {id:"z-mac",tag:"MacBook",u:0.845,v:0.335,dy:-118,area:"服务器区旁",desc:"常开的 MacBook，跑着日常的自动化任务。",status:"working"},
+ {id:"z-server",tag:"服务器间",u:0.90,v:0.72,dy:-54,area:"办公区 · 右下",desc:"三台黑色机柜，Altare 在这里值守。",status:"working"},
+ {id:"z-phone",tag:"手机副屏",u:0.76,v:0.815,dy:-20,area:"服务器区",desc:"手机投屏的副屏，实时显示运行状态。",status:"working"}
 ];
 var tagEls={};
 var tagItems=[]; /* {el,u,v,dy,zone,lastZ} 旋转时逐帧更新位置,名牌始终直立可读 */
@@ -2662,19 +2674,13 @@ function excerptLine(text,n){
   return trunc(s,n||46);
 }
 
-/* ===== 上下文记忆:每位成员记住与老板/同事的对话,刷新可恢复 ===== */
-var MEM_KEY="ai-office-memory-v1";
+/* ===== 上下文记忆:每位成员记住与老板/同事的对话,只存本页内存,刷新或关闭后重置 ===== */
 var memberMemory={};
-try{ memberMemory=JSON.parse(localStorage.getItem(MEM_KEY)||"{}")||{}; }catch(e){ memberMemory={}; }
-function saveMemory(){
-  try{ localStorage.setItem(MEM_KEY,JSON.stringify(memberMemory)); }catch(e){}
-}
 function remember(id,role,content){
   if(!id||!content) return;
   var arr=memberMemory[id]||(memberMemory[id]=[]);
   arr.push({r:role,c:String(content).slice(0,900),t:Date.now()});
   if(arr.length>24) memberMemory[id]=arr.slice(-24);
-  saveMemory();
 }
 function historyFor(id){
   var arr=(memberMemory[id]||[]).slice(-8);
@@ -2835,19 +2841,21 @@ function clearDispatchState(){
    位置 cu/cv 由 renderScene 实时重投影,与旋转/俯仰/缩放完全兼容;
    深度排序、名牌、气泡都跟随当前位置。 */
 var NODES={
-  IN2:[0.105,0.38],IN1:[0.18,0.38],IN3:[0.255,0.38],D1:[0.18,0.48],
-  W1:[0.225,0.48],WN:[0.225,0.615],W2:[0.225,0.72],W3:[0.225,0.92],
-  S1:[0.36,0.92],S2:[0.56,0.92],S3:[0.72,0.92],CS:[0.38,0.80],RT:[0.56,0.86],
-  M1:[0.56,0.72],M2:[0.56,0.605],M3:[0.72,0.605],CM:[0.50,0.54],C1:[0.395,0.60],
-  NA1:[0.44,0.35],NA2:[0.58,0.345],NA3:[0.72,0.345],NA4:[0.795,0.345],
-  NE:[0.795,0.36],E1:[0.80,0.605]
+  IN2:[0.155,0.40],IN1:[0.24,0.39],IN3:[0.325,0.40],
+  NA1:[0.275,0.375],A1:[0.37,0.375],NA2:[0.465,0.375],B1:[0.56,0.375],
+  NA3:[0.655,0.375],NA4:[0.755,0.375],
+  W1:[0.20,0.44],WN:[0.20,0.605],W2:[0.20,0.83],
+  C1:[0.275,0.605],A2:[0.37,0.605],CM:[0.465,0.605],B2:[0.56,0.605],
+  M3:[0.655,0.605],E1:[0.755,0.605],
+  S1:[0.275,0.83],A3:[0.37,0.83],B3:[0.56,0.83],S3:[0.755,0.83]
 };
 var EDGES=[
-  ["IN2","IN1"],["IN1","IN3"],["IN1","D1"],["D1","W1"],["W1","WN"],["WN","W2"],
-  ["W2","W3"],["W3","S1"],["S1","S2"],["S2","S3"],["S1","CS"],["CS","RT"],
-  ["RT","S2"],["RT","M1"],["M1","M2"],["M2","M3"],["M3","E1"],["M3","S3"],
-  ["M2","CM"],["CM","C1"],["C1","WN"],["CM","NA1"],["NA1","NA2"],["NA2","NA3"],
-  ["NA3","NA4"],["NA4","NE"],["NE","E1"]
+  ["IN2","IN1"],["IN1","IN3"],["IN3","NA1"],["NA1","A1"],["A1","NA2"],
+  ["NA2","B1"],["B1","NA3"],["NA3","NA4"],["IN2","W1"],
+  ["W1","WN"],["WN","W2"],
+  ["WN","C1"],["C1","A2"],["A2","CM"],["CM","B2"],["B2","M3"],["M3","E1"],
+  ["A1","A2"],["B1","B2"],["NA4","E1"],["E1","S3"],["A2","A3"],["B2","B3"],
+  ["W2","S1"],["S1","A3"],["A3","B3"],["B3","S3"]
 ];
 var ADJ={};
 Object.keys(NODES).forEach(function(k){ ADJ[k]=[]; });
@@ -2880,25 +2888,25 @@ function graphPath(from,to){
 }
 /* 每位成员的工位出口、接入走廊节点、访客站位(接收者工位旁) */
 var SEAT={
-  alex:{exit:[[0.04,0.19],[0.04,0.38]],node:"IN2",visit:[0.105,0.38],visitNode:"IN2"},
-  muse:{exit:[[0.19,0.17],[0.19,0.38]],node:"IN1",visit:[0.255,0.38],visitNode:"IN3"},
-  qianwen:{exit:[],node:"NA1",visit:[0.355,0.555],visitNode:"C1"},
-  gemini:{exit:[],node:"C1",visit:[0.30,0.80],visitNode:"CS"},
-  workbuddy:{exit:[],node:"CM",visit:[0.545,0.605],visitNode:"M2"},
-  doubao:{exit:[],node:"NA2",visit:[0.58,0.62],visitNode:"M2"},
-  deepseek:{exit:[],node:"NA3",visit:[0.72,0.62],visitNode:"M3"},
-  gpt:{exit:[[0.66,0.64]],node:"M3",visit:[0.66,0.675],visitNode:"M3"},
-  github:{exit:[],node:"M1",visit:[0.51,0.76],visitNode:"M1"},
-  altare:{exit:[],node:"E1",visit:[0.815,0.605],visitNode:"E1"}
+  alex:{exit:[[0.155,0.11],[0.155,0.40]],node:"IN2",visit:[0.155,0.425],visitNode:"IN2"},
+  muse:{exit:[[0.325,0.11],[0.325,0.40]],node:"IN3",visit:[0.325,0.425],visitNode:"IN3"},
+  qianwen:{exit:[],node:"NA1",visit:[0.275,0.585],visitNode:"C1"},
+  gemini:{exit:[],node:"C1",visit:[0.275,0.81],visitNode:"S1"},
+  workbuddy:{exit:[],node:"CM",visit:[0.465,0.81],visitNode:"B3"},
+  doubao:{exit:[],node:"NA2",visit:[0.465,0.585],visitNode:"CM"},
+  deepseek:{exit:[],node:"NA3",visit:[0.655,0.585],visitNode:"M3"},
+  gpt:{exit:[[0.40,0.83]],node:"A3",visit:[0.465,0.815],visitNode:"A3"},
+  github:{exit:[],node:"M3",visit:[0.655,0.81],visitNode:"S3"},
+  altare:{exit:[[0.80,0.62]],node:"E1",visit:[0.82,0.64],visitNode:"E1"}
 };
 var SPOTS={
-  rest:{node:"WN",pt:[0.135,0.58]},
-  meeting:{node:"NE",pt:[0.915,0.27],via:[[0.845,0.315]]},
-  server:{node:"E1",pt:[0.815,0.605]},
-  phone:{node:"E1",pt:[0.805,0.68]},
-  window:{node:"NA4",pt:[0.795,0.345]},
-  round:{node:"S1",pt:[0.475,0.915]},
-  ceoDoor:{node:"W1",pt:[0.225,0.48]}
+  rest:{node:"WN",pt:[0.175,0.61]},
+  meeting:{node:"NA4",pt:[0.90,0.255],via:[[0.855,0.335],[0.855,0.26]]},
+  server:{node:"E1",pt:[0.82,0.64]},
+  phone:{node:"E1",pt:[0.835,0.735],via:[[0.815,0.605]]},
+  window:{node:"NA4",pt:[0.755,0.36]},
+  round:{node:"A3",pt:[0.375,0.89]},
+  ceoDoor:{node:"IN3",pt:[0.325,0.435]}
 };
 function dedupePts(pts){
   var out=[];
@@ -2938,7 +2946,7 @@ function say(member,text,holdMs){
 
 /* --- 走动引擎:rAF 推进所有在走的人,每帧只更新精灵/名牌/气泡 --- */
 var walkers=[], walkRaf=null, walkLastT=0;
-var WALK_SPEED=155; /* SVG 坐标 px/秒 */
+var WALK_SPEED=185; /* SVG 坐标 px/秒 */
 function segLenPx(a,b){
   var pa=Pd(a[0],a[1]), pb=Pd(b[0],b[1]);
   return Math.max(1,Math.hypot(pa[0]-pb[0],pa[1]-pb[1]));
@@ -3628,8 +3636,8 @@ function goSpotDialogue(m,spotName,lines,host){
   return enqueue(m,task);
 }
 var GATHER_POINTS={
-  meeting:{node:"NE",via:[[0.845,0.315]],pts:[[0.915,0.27],[0.865,0.15],[0.965,0.17],[0.875,0.285],[0.955,0.285],[0.845,0.20],[0.98,0.23],[0.90,0.11],[0.94,0.10],[0.86,0.24]]},
-  ceo:{node:"W1",via:null,pts:[[0.225,0.48],[0.18,0.54],[0.27,0.54],[0.16,0.62],[0.29,0.62],[0.20,0.68],[0.26,0.68],[0.14,0.48],[0.31,0.48],[0.225,0.74]]}
+  meeting:{node:"NA4",via:[[0.855,0.335],[0.855,0.26]],pts:[[0.90,0.26],[0.845,0.25],[0.955,0.25],[0.82,0.16],[0.98,0.16],[0.845,0.055],[0.955,0.055],[0.90,0.045],[0.82,0.245],[0.98,0.245]]},
+  ceo:{node:"W1",via:null,pts:[[0.215,0.44],[0.175,0.495],[0.215,0.55],[0.175,0.605],[0.215,0.66],[0.175,0.715],[0.215,0.77],[0.175,0.825],[0.30,0.375],[0.37,0.49]]}
 };
 function gatherAll(p,afterGather){
   abortAutonomous();
@@ -4164,8 +4172,10 @@ btnCopy.addEventListener("click",function(){
 });
 
 /* ===== API 模式:BYOK 真实调用(全员接入) =====
-   Key 只保存在用户自己浏览器的 localStorage 里,不写入代码、不上传任何服务器。 */
+   Key 只存在本页内存里,刷新或关闭页面后需重新填写;不写入代码,
+   调用时由浏览器直连各服务商接口。 */
 var apiMode=false;
+var autoSwitchedToApi=false; /* 本页内首次填好 Key 时自动切到 API 模式 */
 var PROVIDERS=[
  {id:"doubao",label:"豆包",color:"#e8873a",kind:"openai",
   base:"https://ark.cn-beijing.volces.com/api/v3",model:"doubao-seed-2-2-turbo-261215"},
@@ -4212,6 +4222,10 @@ PROVIDERS.forEach(function(p){
     var on=!!this.value.trim();
     st.textContent=on?"已填 Key ✓":"未填 Key";
     st.className="keyState"+(on?" on":"");
+    if(on&&!apiMode&&!autoSwitchedToApi){
+      autoSwitchedToApi=true;
+      setApiMode(true); /* 本页内首次填好 Key:自动切 API 本人真身 */
+    }
   });
 });
 var fbGrid=document.getElementById("fbGrid");
@@ -4223,69 +4237,8 @@ FALLBACKS.forEach(function(f){
   row.innerHTML="<span>"+escHtml(f.label)+'</span><select id="fb-'+f.id+'" aria-label="'+escHtml(f.label)+' 的后备模型">'+opts+"</select>";
   fbGrid.appendChild(row);
 });
-/* 本地保存:Key / Base / 模型 / 后备选择存 localStorage,刷新自动恢复 */
-var LS_KEY="ai-office-api-settings-v1";
-function saveApiSettings(){
-  try{
-    var data={providers:{},fallbacks:{}};
-    PROVIDERS.forEach(function(p){
-      data.providers[p.id]={
-        key:provInput(p.id,"key").value,
-        base:provInput(p.id,"base").value,
-        model:provInput(p.id,"model").value
-      };
-    });
-    FALLBACKS.forEach(function(f){
-      var sel=document.getElementById("fb-"+f.id);
-      if(sel) data.fallbacks[f.id]=sel.value;
-    });
-    localStorage.setItem(LS_KEY,JSON.stringify(data));
-  }catch(e){}
-}
-function restoreApiSettings(){
-  var data=null;
-  try{ data=JSON.parse(localStorage.getItem(LS_KEY)||"null"); }catch(e){}
-  if(!data) return;
-  PROVIDERS.forEach(function(p){
-    var d=data.providers&&data.providers[p.id];
-    if(!d) return;
-    if(d.key) provInput(p.id,"key").value=d.key;
-    if(d.base) provInput(p.id,"base").value=d.base;
-    if(d.model) provInput(p.id,"model").value=d.model;
-    var st=document.getElementById("keyState-"+p.id);
-    var on=!!provInput(p.id,"key").value.trim();
-    st.textContent=on?"已填 Key ✓":"未填 Key";
-    st.className="keyState"+(on?" on":"");
-  });
-  FALLBACKS.forEach(function(f){
-    var sel=document.getElementById("fb-"+f.id);
-    var v=data.fallbacks&&data.fallbacks[f.id];
-    if(sel&&v&&providerById(v)) sel.value=v;
-  });
-}
-restoreApiSettings();
-/* 输入时防抖保存:逐字同步写 localStorage 会卡主线程;切后台/关页面时补写 */
-var saveTimer=null;
-function scheduleSaveApiSettings(){
-  if(saveTimer) clearTimeout(saveTimer);
-  saveTimer=setTimeout(function(){ saveTimer=null; saveApiSettings(); },300);
-}
-function flushSaveApiSettings(){
-  if(saveTimer){ clearTimeout(saveTimer); saveTimer=null; saveApiSettings(); }
-}
-window.addEventListener("pagehide",flushSaveApiSettings);
-document.addEventListener("visibilitychange",function(){
-  if(document.visibilityState==="hidden") flushSaveApiSettings();
-});
-PROVIDERS.forEach(function(p){
-  ["key","base","model"].forEach(function(field){
-    provInput(p.id,field).addEventListener("input",scheduleSaveApiSettings);
-  });
-});
-FALLBACKS.forEach(function(f){
-  var sel=document.getElementById("fb-"+f.id);
-  if(sel) sel.addEventListener("change",scheduleSaveApiSettings);
-});
+/* Key / Base / 模型 / 后备选择只存在本页内存(输入框本身),
+   刷新或关闭页面后重置,Key 需重新填写。 */
 function scrollPanelTo(el){
   var panel=document.getElementById("apiSettings");
   if(!panel||!el) return;
@@ -4314,7 +4267,7 @@ bindInstant(btnApiSettings,function(){
   setDockCollapsed(false);
   var open=!isSettingsOpen();
   setSettingsOpen(open);
-  showToast(open?"API 设置已展开：填好 Key（星星遮罩）自动保存":"API 设置已收起",false,1800);
+  showToast(open?"API 设置已展开：填好 Key（星星遮罩）即可，Key 只存本页内存":"API 设置已收起",false,1800);
 });
 bindInstant(document.getElementById("btnApiClose"),function(){
   setSettingsOpen(false);
@@ -4326,8 +4279,7 @@ document.getElementById("btnClearKeys").addEventListener("click",function(){
     var st=document.getElementById("keyState-"+p.id);
     st.textContent="未填 Key"; st.className="keyState";
   });
-  saveApiSettings();
-  setHint("已清除全部 Key（浏览器本地存储里的也一并清除了）。","ok");
+  setHint("已清除全部 Key（本页内存里的 Key 已清空）。","ok");
   showToast("已清除全部 Key");
 });
 
@@ -4339,15 +4291,7 @@ var segDemo=document.getElementById("segDemo"), segApi=document.getElementById("
 var apiSegEl=document.getElementById("apiSeg");
 var logNote=document.getElementById("logNote");
 var DEMO_HINT="演示模式为模拟对话（人格模拟，非真实模型），填 Key 切 API 模式可与真实模型对话。直接点名下令即可，如「豆包去一趟CEO办公室谈方案」。Enter 发送 · Shift+Enter 换行。";
-var API_HINT="API 模式 · 本人真身：豆包用豆包模型、DeepSeek 用 DeepSeek、千问用千问、Gemini 用 Gemini、ChatGPT 用 ChatGPT，答复原样显示并标注实际模型。Enter 发送 · Shift+Enter 换行。";
-var MODE_KEY="ai-office-mode-v1", modeSaveTimer=null;
-function scheduleSaveMode(){
-  if(modeSaveTimer) clearTimeout(modeSaveTimer);
-  modeSaveTimer=setTimeout(function(){
-    modeSaveTimer=null;
-    try{ localStorage.setItem(MODE_KEY,apiMode?"api":"demo"); }catch(e){}
-  },300);
-}
+var API_HINT="API 模式 · 本人真身：豆包用豆包模型、DeepSeek 用 DeepSeek、千问用千问、Gemini 用 Gemini、ChatGPT 用 ChatGPT，答复原样显示并标注实际模型。Key 只存本页内存，刷新后需重填。Enter 发送 · Shift+Enter 换行。";
 function setApiMode(on,opts){
   opts=opts||{};
   var changed=apiMode!==on;
@@ -4357,7 +4301,7 @@ function setApiMode(on,opts){
   segApi.classList.toggle("active",on);
   segDemo.setAttribute("aria-pressed",on?"false":"true");
   segApi.setAttribute("aria-pressed",on?"true":"false");
-  if(!changed&&!opts.fromRestore){
+  if(!changed){
     /* 点已选中的一边:面板状态对齐到该模式,并给一句明确回音,不装死 */
     setSettingsOpen(on);
     showToast(on?"已是 API 模式：设置面板已展开，填好 Key 即可对话"
@@ -4366,49 +4310,14 @@ function setApiMode(on,opts){
   }
   logNote.textContent=on?"API 模式 · 本人真身（真实模型）":"演示模式 · 人格模拟（非真实模型）";
   setHint(on?API_HINT:DEMO_HINT,"");
-  if(!opts.fromRestore){
-    setSettingsOpen(on); /* API 展开设置浮层;演示收起,指令框恢复原样 */
-    scheduleSaveMode();
-  }
-  if(opts.fromRestore){
-    showToast(opts.hasKey?"已连接真实模型：检测到已保存 Key，默认 API 模式"
-                         :"已恢复 API 模式：填好 Key 后与真实模型对话");
-  }else{
-    showToast(on?"已切换到 API 模式：填好 Key 后与真实模型对话"
-                :"已切换到演示模式：人格模拟对话，无需 Key",false,1800);
-  }
+  setSettingsOpen(on); /* API 展开设置浮层;演示收起,指令框恢复原样 */
+  showToast(on?"已切换到 API 模式：填好 Key 后与真实模型对话"
+              :"已切换到演示模式：人格模拟对话，无需 Key",false,1800);
 }
 bindInstant(segDemo,function(){ setApiMode(false); });
 bindInstant(segApi,function(){ setApiMode(true); });
-/* 打开页面:记住上次选的模式;没记过则有 Key 默认 API 本人真身;恢复最近对话记录 */
-(function initModeAndMemory(){
-  var savedMode=null;
-  try{ savedMode=localStorage.getItem(MODE_KEY); }catch(e){}
-  var hasKey=PROVIDERS.some(function(p){ return !!providerKey(p.id); });
-  if(savedMode==="api"||(savedMode!=="demo"&&hasKey)) setApiMode(true,{fromRestore:true,hasKey:hasKey});
-  var entries=[];
-  Object.keys(memberMemory).forEach(function(id){
-    (memberMemory[id]||[]).forEach(function(x){
-      entries.push({id:id,r:x.r,c:x.c,t:x.t||0});
-    });
-  });
-  entries.sort(function(a,b){ return a.t-b.t; });
-  entries=entries.filter(function(x,i){
-    var prev=entries[i-1];
-    return !(prev&&prev.r===x.r&&prev.c===x.c&&Math.abs(prev.t-x.t)<3000);
-  });
-  var recent=entries.slice(-6);
-  if(recent.length){
-    logWrap.hidden=false;
-    addLogGroupHead("上次对话记录（已恢复，成员记得前文）");
-    recent.forEach(function(x){
-      var m=memberById(x.id), t=targetById(x.id);
-      if(!m) return;
-      if(x.r==="user") addLogRow("老板","指令","#8a5f2a",trunc(x.c,160));
-      else addLogRow(m.name,t?t.role:"",t?t.color:"#8a7be0",trunc(x.c,220));
-    });
-  }
-})();
+/* 打开页面默认演示模式;本页内首次填好 Key 会自动切到 API 模式。
+   模式选择、对话记忆、业绩都只存本页内存,刷新或关闭后重置。 */
 
 /* 结果区行:进度 → 真实回复 / 错误,带复制按钮 */
 function addApiRow(name,role,color,meta){
