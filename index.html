@@ -48,6 +48,11 @@
   #stage.dragging{cursor:grabbing}
   #stage.panmode{cursor:move}
   #stage svg{position:absolute;inset:0;width:100%;height:100%;display:block;overflow:visible}
+  /* 会议室墙面汇总大屏:可点按跳到下方汇总表 */
+  #stage [data-wallboard]{cursor:pointer}
+  #kpiPanel.wallFlash{animation:wallFlash 1.6s ease}
+  @keyframes wallFlash{0%,55%{box-shadow:0 0 0 3px rgba(240,161,60,.85),0 12px 30px rgba(110,90,50,.16)}100%{box-shadow:0 12px 30px rgba(110,90,50,.16)}}
+  @media (prefers-reduced-motion:reduce){#kpiPanel.wallFlash{animation:none;outline:3px solid rgba(240,161,60,.85);outline-offset:2px}}
   .bob{animation:bob 2.6s ease-in-out infinite;transform-box:fill-box;transform-origin:50% 100%}
   @keyframes bob{0%,100%{transform:translateY(0)}50%{transform:translateY(-3.5px)}}
   .blink{animation:blink 3.4s infinite}
@@ -3012,6 +3017,8 @@ function renderKpiPanel(){
   });
   updateKpiTags();
   if(typeof current!=="undefined"&&current&&ABILITY[current.id]) refreshCardKpi(current);
+  /* 会议室墙面汇总大屏与下方汇总表/销售榜同一份数据,同步刷新 */
+  if(typeof refreshWallBoard==="function") refreshWallBoard();
 }
 function scheduleKpiRender(){
   if(kpiRenderTimer) return;
@@ -3332,6 +3339,106 @@ function workstation(su,sv,o){
   if(o.plant!==false) add(du0+0.015,dv0+dv-0.016,plant(du0+0.015,dv0+dv-0.016,0.42),-6,{z:29});
 }
 
+/* ===== 会议室墙面团队汇总表(大屏) =====
+   贴在会议室西侧玻璃墙内侧(u=0.802 平面,v 0.018~0.292,z 30~172),
+   面朝会议桌与默认视角。整块屏用与建筑同一投影 P()/EU/EV/ZS 的仿射
+   矩阵贴墙绘制:旋转/俯仰/缩放时与墙体严丝合缝,不飘、不脱节;
+   转到背面时只画深色屏背,不出现镜像字。数据与下方汇总表/销售榜
+   同源(kpiRanking/salesRanking/salesTotals),renderKpiPanel 时同步。
+   字号按「默认视角标题与前三名可辨、放大后逐行读清」定:标题与
+   前三行加大加粗,其余行高对比深字白底。点按跳到下方汇总表。 */
+var wallBoardItem=null;
+var wallBoardSig="";
+function wallBoardSigNow(){
+  return kpiRanking().map(function(m){
+    return m.id+":"+kpiOf(m.id).kpi+":"+salesOf(m.id).cycleAmount;
+  }).join("|")+"#"+salesState.cycleAmount+"/"+salesState.target;
+}
+function refreshWallBoard(){
+  if(!wallBoardItem||!wallBoardItem.el) return;
+  if(wallBoardSigNow()===wallBoardSig) return; /* 数据没变不重绘 */
+  wallBoardItem.el.innerHTML=wallBoardSvg();
+}
+function wallBoardSvg(){
+  wallBoardSig=wallBoardSigNow();
+  var sinA=-EV[0]/LY;
+  /* 落地支架:两根立柱贴玻璃墙,屏体再高也不悬空 */
+  var poles=line(P(0.802,0.030,2),P(0.802,0.030,166),"#46505c",5)
+    +line(P(0.802,0.280,2),P(0.802,0.280,166),"#46505c",5)
+    +ell(P(0.802,0.030,2),13,4.5,"rgba(70,80,92,.45)")
+    +ell(P(0.802,0.280,2),13,4.5,"rgba(70,80,92,.45)");
+  if(sinA<0.02){
+    /* 背面朝向观察者:只露屏背与支架,绝不镜像文字 */
+    return poles+poly([P(0.802,0.292,172),P(0.802,0.018,172),P(0.802,0.018,30),P(0.802,0.292,30)],"#39424e",
+      'stroke="#2b333d" stroke-width="2"');
+  }
+  var ranked=kpiRanking();
+  var salesRank={};
+  salesRanking().forEach(function(m,i){ salesRank[m.id]=i+1; });
+  var tot=salesTotals();
+  var W=640,H=478;
+  var O=P(0.802,0.292,172);
+  var ax=-EV[0]*(0.274/W), ay=-EV[1]*(0.274/W), by=ZS*(142/H);
+  var FONT='"PingFang SC","Hiragino Sans GB","Microsoft YaHei",system-ui,sans-serif';
+  function T(x,y,str,size,fill,weight,anchor){
+    return '<text x="'+x+'" y="'+y+'" font-family=\''+FONT+'\' font-size="'+size
+      +'" font-weight="'+(weight||700)+'" fill="'+fill+'"'
+      +(anchor?' text-anchor="'+anchor+'"':"")
+      +' style="font-variant-numeric:tabular-nums">'+str+'</text>';
+  }
+  var s='<g data-wallboard="1" role="button" aria-label="会议室墙面团队汇总表，点按打开下方完整汇总表">'
+    +'<title>团队汇总表（点按打开下方完整汇总表）</title>'
+    +poles
+    +'<g transform="matrix('+ax.toFixed(5)+' '+ay.toFixed(5)+' 0 '+by.toFixed(5)+' '
+    +O[0].toFixed(1)+' '+O[1].toFixed(1)+')">';
+  /* 屏体:深色边框 + 白底高对比屏面 */
+  s+=rect(-7,-7,W+14,H+14,22,"rgba(90,180,220,.20)")
+    +rect(0,0,W,H,16,"#232d38")
+    +rect(9,9,W-18,H-18,11,"#ffffff");
+  /* 标题带 */
+  s+='<path d="M9,20 Q9,9 20,9 L620,9 Q631,9 631,20 L631,80 L9,80 Z" fill="#14365c"/>'
+    +T(28,48,"团队汇总表",44,"#ffffff",800)
+    +T(29,71,"灵犀智销 AI · 十一人实时排名 · 点按看完整表",20,"#bcd6ea",600)
+    +T(612,44,fmtMoneyShort(tot.cycleAmount),38,"#ffd166",800,"end")
+    +T(612,70,"本周期销售额 / 目标 "+fmtMoneyShort(tot.target),19,"#bcd6ea",600,"end");
+  /* 表头 */
+  var hy=80, hh=30;
+  s+=rect(9,hy,W-18,hh,0,"#e8eff5")
+    +T(40,hy+21,"名次",21,"#47617a",800,"middle")
+    +T(80,hy+21,"成员",21,"#47617a",800)
+    +T(252,hy+21,"职位",21,"#47617a",800)
+    +T(468,hy+21,"KPI",21,"#47617a",800,"end")
+    +T(612,hy+21,"销售额（销名次）",21,"#47617a",800,"end");
+  /* 十一行:前三名行高字大,其余紧凑但字号不缩水 */
+  var y=hy+hh;
+  var rankFill=["#e8a812","#8fa3b5","#c47a3d"];
+  ranked.forEach(function(m,i){
+    var top=i<3, rh=top?39:28;
+    var a=ABILITY[m.id], st=kpiOf(m.id);
+    var base=y+rh/2+(top?11:9);
+    if(i===0) s+=rect(9,y,W-18,rh,0,"#fff3cf");
+    else if(i%2===1) s+=rect(9,y,W-18,rh,0,"#f2f7fb");
+    s+=circ([40,y+rh/2],top?16:13,rankFill[i]||"#5b7d99")
+      +T(40,y+rh/2+(top?9:7),String(i+1),top?24:19,"#ffffff",800,"middle")
+      +T(80,base,escHtml(m.name),top?31:25,"#14263c",800)
+      +T(252,base,escHtml(a.role),top?24:22,"#43586c",600)
+      +T(468,base,st.kpi.toFixed(1),top?31:25,"#14263c",800,"end")
+      +'<text x="612" y="'+base+'" font-family=\''+FONT+'\' text-anchor="end"'
+      +' style="font-variant-numeric:tabular-nums">'
+      +'<tspan font-size="'+(top?20:18)+'" font-weight="600" fill="#7a8fa3">销'+salesRank[m.id]+' </tspan>'
+      +'<tspan font-size="'+(top?29:24)+'" font-weight="800" fill="#0b7a6c">'
+      +fmtMoneyShort(salesOf(m.id).cycleAmount)+'</tspan></text>';
+    if(i<ranked.length-1) s+=line([16,y+rh],[624,y+rh],"#dbe5ee",1.6);
+    y+=rh;
+  });
+  /* 底部目标进度条 */
+  var rate=Math.max(0,Math.min(1,tot.rate));
+  s+=rect(28,H-20,W-56,7,3.5,"#e2ebf2")
+    +rect(28,H-20,Math.max(7,(W-56)*rate),7,3.5,"#f0a13c");
+  s+='</g></g>';
+  return s;
+}
+
 function buildObjects(){
   E.length=0;
   /* 总经理室 / CEO办公室(扩建后各占一间,大桌双屏 + 访客椅 + 书柜) */
@@ -3410,6 +3517,8 @@ function buildObjects(){
   add(0.90,0.30,function(){ return glassV(0.30,0.80,0.835); },6);
   add(0.94,0.30,function(){ return glassV(0.30,0.875,1.0); },6);
   add(0.80,0.15,function(){ return glassU(0.80,0.0,0.30); },2);
+  /* 会议室西墙团队汇总大屏(结构件:随投影贴墙重绘,数据与下方汇总表联动) */
+  wallBoardItem=add(0.802,0.155,function(){ return wallBoardSvg(); },3);
   /* MacBook 小桌 */
   add(0.845,0.415,function(){ return desk(0.81,0.365,0.075,0.10); });
   add(0.848,0.41,laptop(0.848,0.41),-4,{z:29});
@@ -3460,7 +3569,7 @@ function buildObjects(){
   add(0.56,0.52,pendant(0.56,0.52),-140,{z:112});
   add(0.465,0.75,pendant(0.465,0.75),-140,{z:112});
   add(0.085,0.61,pendant(0.085,0.61),-140,{z:112});
-  add(0.90,0.15,pendant(0.90,0.15),-140,{z:112});
+  add(0.95,0.23,pendant(0.95,0.23),-140,{z:112}); /* 避开西墙汇总大屏,不挡字 */
   /* 人物 */
   members.forEach(function(m,idx){
     var it=add(m.u,m.v,character(m,idx),14); /* 深度+14:坐在桌后也压过桌面/显示器下沿,人不被自己的桌子吞掉 */
@@ -3496,8 +3605,8 @@ var zones=[
  {id:"z-lead",tag:"CEO办公室",u:0.255,v:0.05,dy:-102,area:"办公区 · 左上",desc:"CEO Muse 的办公室，紧挨着总经理室。",statusText:"区域"},
  {id:"z-rest",tag:"休息区",u:0.085,v:0.47,dy:-66,area:"办公区 · 左侧",desc:"浅蓝沙发、坐垫和茶几。员工会轮流来这里小憩：坐沙发喝口水、看会儿手机，充好电再回工位。",statusText:"区域"},
  {id:"z-open",tag:"开放工位",u:0.60,v:0.95,dy:-14,area:"办公区 · 中部",desc:"圆桌加开放工位。员工会轮流来这里临时办公、摊开方案讨论，聊完再回自己工位落地。",statusText:"区域"},
- {id:"z-meet",tag:"会议室",u:0.90,v:0.05,dy:-102,area:"办公区 · 右侧",desc:"玻璃会议室，大桌能围坐十一人，白板上是本季度的柱状图。",statusText:"区域"},
- {id:"z-mac",tag:"MacBook",u:0.848,v:0.39,dy:-80,area:"服务器区旁",desc:"常开的 MacBook，跑着日常的自动化任务。",status:"working"},
+ {id:"z-meet",tag:"会议室",u:0.90,v:0.05,dy:-86,area:"办公区 · 右侧",desc:"玻璃会议室，大桌能围坐十一人。西墙大屏是团队汇总表：十一人姓名、职位、KPI 与销售额排名实时更新，点按大屏可打开下方完整汇总表。",statusText:"区域"},
+ {id:"z-mac",tag:"MacBook",u:0.848,v:0.445,dy:-62,area:"服务器区旁",desc:"常开的 MacBook，跑着日常的自动化任务。",status:"working"},
  {id:"z-server",tag:"服务器间",u:0.935,v:0.60,dy:-110,area:"办公区 · 右下",desc:"三台黑色机柜，Altare 在这里值守。",status:"working"},
  {id:"z-phone",tag:"手机副屏",u:0.80,v:0.735,dy:-80,area:"服务器区",desc:"手机投屏的副屏，实时显示运行状态。",status:"working"}
 ];
@@ -4033,7 +4142,19 @@ function cancelMotionKeepTarget(){
 
 /* --- 手势 --- */
 var pointers=new Map(), pinch=null;
-var lastX=0,lastY=0,lastMoveT=0,moved=0,downT=0,hitMemberId=null,panDrag=false;
+var lastX=0,lastY=0,lastMoveT=0,moved=0,downT=0,hitMemberId=null,hitWallBoard=false,panDrag=false;
+/* 点按会议室墙面汇总大屏:滚到下方汇总表并高亮(同一份实时数据) */
+function openWallBoardTarget(){
+  renderKpiPanel();
+  if(kpiPanelEl){
+    kpiPanelEl.scrollIntoView({behavior:reducedMotion?"auto":"smooth",block:"start"});
+    kpiPanelEl.classList.remove("wallFlash");
+    void kpiPanelEl.offsetWidth;
+    kpiPanelEl.classList.add("wallFlash");
+    setTimeout(function(){ kpiPanelEl.classList.remove("wallFlash"); },1700);
+  }
+  showToast("已打开下方汇总表，与会议室墙面大屏同一份实时数据",false,2200);
+}
 function wrapPoint(ev){
   var r=sceneWrap.getBoundingClientRect();
   return [ev.clientX-r.left,ev.clientY-r.top];
@@ -4070,6 +4191,7 @@ sceneWrap.addEventListener("pointerdown",function(ev){
     panDrag=dragMode==="pan"||ev.shiftKey||ev.button===2;
     var g=ev.target.closest?ev.target.closest("[data-member]"):null;
     hitMemberId=g?g.dataset.member:null;
+    hitWallBoard=!hitMemberId&&!!(ev.target.closest&&ev.target.closest("[data-wallboard]"));
     stage.classList.add("dragging");
     stage.classList.toggle("panmode",panDrag);
   }else if(pointers.size===2){
@@ -4160,6 +4282,8 @@ function endPointer(ev,cancelled){
     if(hitMemberId){
       var m=members.filter(function(x){ return x.id===hitMemberId; })[0];
       if(m){ openCard(m); showToast("已打开 "+m.name+" 的详情"); }
+    }else if(hitWallBoard){
+      openWallBoardTarget();
     }else{
       closeCard();
     }
