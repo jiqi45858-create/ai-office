@@ -60,14 +60,17 @@
     transform:translate3d(var(--tx,0px),var(--ty,0px),0) translate(-50%,-100%) scale(calc(var(--ts,1)*var(--hs,1)));
     transform-origin:50% 100%;
     display:inline-flex;align-items:center;gap:4px;white-space:nowrap;
-    min-height:22px;padding:3px 8px;border:0;border-radius:999px;
+    width:max-content;max-width:none;overflow:visible;
+    min-height:22px;padding:3px 10px;border:0;border-radius:999px;
     background:rgba(255,255,255,.94);color:#4c4436;
-    font:600 clamp(10px,1.02vw,13px)/1.25 inherit;
+    font-family:inherit;font-weight:600;font-size:clamp(10px,1.02vw,13px);line-height:1.25;
     box-shadow:0 2px 7px rgba(120,100,60,.22),inset 0 0 0 1px rgba(160,140,100,.14);
     cursor:pointer;transition:box-shadow .15s ease;
   }
   .tag:hover{--hs:1.12;box-shadow:0 4px 12px rgba(120,100,60,.3)}
   .tag .dot{width:7px;height:7px;border-radius:50%;background:#35c759;flex:none;box-shadow:0 0 0 2px rgba(53,199,89,.18)}
+  /* 文字不许被 flex 收缩截断(CEO Muse 名牌曾差约 4px):整段按自然宽排布 */
+  .tag .tagText{flex:none;white-space:nowrap}
   .tag[data-status="working"] .dot{background:#f5a623;box-shadow:0 0 0 2px rgba(245,166,35,.2)}
   .tag[data-status="pending"] .dot{background:#f04438;box-shadow:0 0 0 2px rgba(240,68,56,.2)}
   .tag.boss{background:#b98a52;color:#fff}
@@ -3456,9 +3459,9 @@ function makeTag(item,dy,isZone){
   if(item.status||!isZone){
     b.dataset.status=item.status||"working";
     /* 名牌只留状态点+名字/职位,业绩数字统一收进底部汇总表 */
-    b.innerHTML='<span class="dot"></span>'+item.tag;
+    b.innerHTML='<span class="dot"></span><span class="tagText">'+item.tag+'</span>';
   }else{
-    b.textContent=item.tag;
+    b.innerHTML='<span class="tagText">'+item.tag+'</span>';
   }
   b.setAttribute("aria-label",item.tag);
   /* 名牌上也能起手拖动旋转(事件冒泡到 sceneWrap 手势处理);
@@ -3805,9 +3808,10 @@ function renderScene(forceStruct){
   }
   /* 名牌:锚点与人物脚底共用同一投影 P(),名牌底边落在头顶正上方
      固定偏移(TAG_DY×spriteHF),本身始终直立、不旋转不镜像。
-     成员名牌横向永不偏移(中心与头顶严格对齐),相撞时只向下小幅
-     错开(≤36px)且同帧生效、不做平滑拖尾;区域标签只在小范围内
-     避让,并钳制在建筑包围盒内,绝不飘到建筑外。 */
+     成员名牌横向永不偏移(中心与头顶严格对齐),相撞时上下逐行
+     错开找空位(大幅旋转时多人挤成一排也不重叠),同帧生效、不做
+     平滑拖尾;区域标签在成员名牌之后选位,按钳制进建筑轮廓后的
+     最终位置判重叠,绝不被钳制推回成员名牌底下遮住点不到。 */
   var zoneDyF=clampN(0.25+0.75*ZS,0.3,1.08);
   var effNow=cur.sc*fitCur;
   var tsNow=clampN(1/Math.pow(effNow,0.42),0.66,1.2);
@@ -3826,53 +3830,16 @@ function renderScene(forceStruct){
     if(a.zone!==b.zone) return a.zone?1:-1; /* 成员名牌优先占位,区域标签让行 */
     return a._ty-b._ty;
   });
-  for(i=0;i<order.length;i++){
-    var tg=order[i];
-    var w=(tg.w||70)*tsNow, h=(tg.h||18)*tsNow;
-    var off=0, offX=0, pass, j;
-    if(tg.zone){
-      var cands=[], dxs=[0,-30,30,-60,60], dys=[0,-1,1,-2,2], di, dj;
-      for(di=0;di<dxs.length;di++) for(dj=0;dj<dys.length;dj++)
-        cands.push([dxs[di],dys[dj]*(h+3)]);
-      cands.sort(function(a,b){
-        return (Math.abs(a[0])*0.8+Math.abs(a[1]))-(Math.abs(b[0])*0.8+Math.abs(b[1]));
-      });
-      off=cands[cands.length-1][1]; offX=cands[cands.length-1][0];
-      for(var ci2=0;ci2<cands.length;ci2++){
-        var cand=cands[ci2], hit=false;
-        for(j=0;j<placed.length;j++){
-          var pz=placed[j];
-          if(Math.abs(tg._tx+cand[0]-pz.cx)<(w+pz.w)/2-4 &&
-             tg._ty+cand[1]-h<pz.bottom+2 && tg._ty+cand[1]>pz.top){ hit=true; break; }
-        }
-        if(!hit){ offX=cand[0]; off=cand[1]; break; }
-      }
-      off=clampN(off,-34,34); offX=clampN(offX,-60,60);
-    }else{
-      for(pass=0;pass<3;pass++){
-        var changed=false;
-        for(j=0;j<placed.length;j++){
-          var p=placed[j];
-          if(Math.abs(tg._tx-p.cx)<(w+p.w)/2-4 &&
-             tg._ty+off-h<p.bottom+2 && tg._ty+off>p.top){
-            off=p.bottom+2+h-tg._ty;
-            changed=true;
-          }
-        }
-        if(!changed) break;
-      }
-      off=clampN(off,0,36); /* 只向下错开且有上限,名牌不离开本人 */
-    }
-    tg.offY=off; tg.offX=offX; /* 同帧生效:旋转时名牌不拖尾、不脱节 */
-    var fx=tg._tx+offX, fy=tg._ty+off;
+  /* 候选偏移的最终落点:区域标签先钳进建筑轮廓再判重叠——旧版先避让
+     再钳制,钳制会把「总经理室」推回 Alex 名牌底下,整块被遮住点不到 */
+  function tagFinalPos(tg,dx,dy,w,h){
+    var fx=tg._tx+dx, fy=tg._ty+dy;
     if(tg.zone){
       fx=clampN(fx,bbL+w/2-6,bbR-w/2+6);
       fy=clampN(fy,bbT+h-2,bbB);
       /* 再按标签实际宽高钳进建筑投影凸包:整块标签都在建筑轮廓内,
          不越出左右地板边、不飘到建筑上边缘之外 */
       for(var hi2=0;hi2<3;hi2++){
-        /* 按标签上/下两条边与凸包的交段钳横向,按左/右两条边钳纵向:
-           斜边处整块标签(含四角)都在建筑轮廓内 */
         var loX=-1e9,hiX=1e9,loY=-1e9,hiY=1e9,rx,ry;
         rx=rangeAtY(hull,fy-h+2); if(rx){ loX=Math.max(loX,rx[0]+w/2-4); hiX=Math.min(hiX,rx[1]-w/2+4); }
         rx=rangeAtY(hull,fy-2);   if(rx){ loX=Math.max(loX,rx[0]+w/2-4); hiX=Math.min(hiX,rx[1]-w/2+4); }
@@ -3884,6 +3851,45 @@ function renderScene(forceStruct){
     }else{
       fy=clampN(fy,bbT+4,bbB);           /* 横向与头顶对齐不动,只防冲出建筑顶部 */
     }
+    return [fx,fy];
+  }
+  function tagOverlap(fx,fy,w,h){ /* 与已放名牌的重叠面积(四周留 2px 间隙) */
+    var area=0;
+    for(var j=0;j<placed.length;j++){
+      var p=placed[j];
+      var ow=(w+p.w)/2+2-Math.abs(fx-p.cx);
+      var oh=Math.min(fy+1,p.bottom+1)-Math.max(fy-h-1,p.top-1);
+      if(ow>0&&oh>0) area+=ow*oh;
+    }
+    return area;
+  }
+  for(i=0;i<order.length;i++){
+    var tg=order[i];
+    /* 宽高各留几 px 余量:量测取整、选中描边与 CEO 光圈都不挤进相邻名牌 */
+    var w=((tg.w||70)+4)*tsNow, h=((tg.h||18)+2)*tsNow;
+    var cands=[], di, dj;
+    if(tg.zone){
+      var dxs=[0,-30,30,-60,60,-90,90], dys=[0,-1,1,-2,2,-3,3];
+      for(di=0;di<dxs.length;di++) for(dj=0;dj<dys.length;dj++)
+        cands.push([dxs[di],dys[dj]*(h+3)]);
+      cands.sort(function(a,b){
+        return (Math.abs(a[0])*0.8+Math.abs(a[1]))-(Math.abs(b[0])*0.8+Math.abs(b[1]));
+      });
+    }else{
+      /* 只上下逐行错开(先下后上、由近及远),横向始终与头顶对齐;
+         旧版只向下且上限 36px,大幅旋转时三人以上挤一排必然重叠 */
+      var rows=[0,1,-1,2,-2,3,-3,4,-4];
+      for(di=0;di<rows.length;di++) cands.push([0,rows[di]*(h+3)]);
+    }
+    var best=null, bestArea=Infinity;
+    for(var ci2=0;ci2<cands.length;ci2++){
+      var pos=tagFinalPos(tg,cands[ci2][0],cands[ci2][1],w,h);
+      var area=tagOverlap(pos[0],pos[1],w,h);
+      if(area<bestArea){ bestArea=area; best=pos; }
+      if(area<=0) break; /* 找到不重叠的最近空位就停 */
+    }
+    var fx=best[0], fy=best[1];
+    tg.offX=fx-tg._tx; tg.offY=fy-tg._ty; /* 同帧生效:旋转时名牌不拖尾、不脱节 */
     placed.push({cx:fx,w:w,top:fy-h,bottom:fy});
     var txv=fx.toFixed(1), tyv=fy.toFixed(1);
     if(txv!==tg._ltx){ tg._ltx=txv; tg.el.style.setProperty("--tx",txv+"px"); }
