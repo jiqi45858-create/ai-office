@@ -866,7 +866,7 @@
     touch-action:none;overscroll-behavior:none;
   }
   @media (max-height:700px){#sceneWrap{height:66dvh;min-height:380px}}
-  /* 左上小提示常驻;右上只留旋转/全景/缩放四个小键 */
+  /* 左上小提示常驻;右上只留旋转/全景两个小键 */
   #viewHint{
     left:12px;top:12px;bottom:auto;font-size:12px;padding:6px 11px;
     background:rgba(63,55,41,.78);color:#fdf6e3;
@@ -880,20 +880,10 @@
     box-shadow:0 4px 14px rgba(120,100,60,.2),inset 0 0 0 1px rgba(160,140,100,.45);
   }
   #controls button.pill:hover{background:#fff}
-  #zoomCtl{position:absolute;right:12px;bottom:14px;z-index:20;display:flex;flex-direction:column;gap:7px}
-  #zoomCtl button.pill{
-    width:38px;height:38px;padding:0;border-radius:50%;border:0;cursor:pointer;
-    font-size:17px;font-weight:700;
-    background:rgba(255,255,255,.95);color:#6b6050;
-    display:flex;align-items:center;justify-content:center;
-    box-shadow:0 4px 14px rgba(120,100,60,.2),inset 0 0 0 1px rgba(160,140,100,.45);
-  }
-  #zoomCtl button.pill:active{transform:scale(.94)}
   #btnMode[aria-pressed="true"]{background:#8a5f2a;color:#fff;box-shadow:0 4px 14px rgba(138,95,42,.45)}
   @media (max-width:430px){
     #viewHint{font-size:12px;padding:6px 10px}
     #controls button.pill{height:36px;padding:0 10px;font-size:12.5px}
-    #zoomCtl button.pill{width:36px;height:36px}
     #controls button.pill svg{width:14px;height:14px}
   }
 
@@ -1207,7 +1197,7 @@
 </head>
 <body>
 <div id="app">
- <!-- 首屏:大场景卡(浅色等距办公室),悬浮控件只留提示+旋转/全景/缩放 -->
+ <!-- 首屏:大场景卡(浅色等距办公室),悬浮控件只留提示+旋转/全景 -->
  <div id="sceneWrap">
   <div id="viewHint" aria-hidden="true">360° 拖动 · 双指缩放</div>
   <div id="stage" tabindex="0" role="application"
@@ -1224,10 +1214,6 @@
         <span>全景</span>
       </button>
     </div>
-  </div>
-  <div id="zoomCtl">
-    <button id="btnZoomIn" class="pill zoom" type="button" aria-label="放大场景" title="放大">＋</button>
-    <button id="btnZoomOut" class="pill zoom" type="button" aria-label="缩小场景" title="缩小">－</button>
   </div>
  </div>
 
@@ -2970,7 +2956,7 @@ function focalZoom(newScale,focal){
 }
 function isUiTarget(ev){
   /* 名牌不算 UI 障碍:在名牌上起手也能拖动旋转,点按仍打开详情 */
-  return ev.target.closest&&ev.target.closest("#controls,#zoomCtl");
+  return ev.target.closest&&ev.target.closest("#controls");
 }
 
 sceneWrap.addEventListener("pointerdown",function(ev){
@@ -6372,7 +6358,7 @@ function runPipelineApi(text,done){
   next();
 }
 
-/* ===== 整页滚动版式初始化:成员卡详情 / 场景缩放键 / 员工工位 / 默认选中 CEO ===== */
+/* ===== 整页滚动版式初始化:成员卡详情 / 员工工位 / 默认选中 CEO ===== */
 function expandCardDetail(on){
   var wrap=document.getElementById("cardDetailWrap");
   var btn=document.getElementById("btnCardDetail");
@@ -6390,17 +6376,6 @@ function expandCardDetail(on){
     if(on&&typeof current!=="undefined"&&current&&typeof refreshCardBrain==="function") refreshCardBrain(current);
     showToast(on?"详情已展开：业绩、能力与职责都在这里":"详情已收起",false,1400);
   });
-  /* 场景右上 +/- 缩放(与双指捏合共用 focalZoom,中心缩放) */
-  function zoomBy(f){
-    viewTouched=true;
-    cancelMotionKeepTarget();
-    focalZoom(tgt.sc*f,[wrapW/2,wrapH/2]);
-    ensureLoop();
-    showToast(f>1?"场景已放大，拖动查看细节":"场景已缩小",false,1200);
-  }
-  var zin=document.getElementById("btnZoomIn"), zout=document.getElementById("btnZoomOut");
-  if(zin) bindInstant(zin,function(){ zoomBy(1.3); });
-  if(zout) bindInstant(zout,function(){ zoomBy(1/1.3); });
 })();
 /* 员工工位列表:头像字+名字职位+状态+职责一句话,点开更新上方成员卡 */
 function renderDeskList(){
