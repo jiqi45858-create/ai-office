@@ -2,7 +2,7 @@
 
 ## 下载体验
 
-- 网页版（国内直连，免安装不用 VPN）：https://gicp.fun/s/x4n3ej
+- 网页版（国内直连，免安装不用 VPN）：https://gicp.fun/s/buy1nu
 - 网页版（GitHub Pages）：https://jiqi45858-create.github.io/ai-office/
 - Android 安装包：在 [Releases](https://github.com/jiqi45858-create/ai-office/releases/tag/apk-latest) 下载 `AI-Office.apk` 安装即可（每次更新自动打包发布）。演示模式开箱可用；API 模式需在应用内填写自己的模型 Key（只存本机内存）。
 
