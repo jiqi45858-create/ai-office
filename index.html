@@ -42,8 +42,13 @@
     touch-action:none;cursor:grab;user-select:none;-webkit-user-select:none;
     outline:none;
   }
-  /* 拖动旋转期间暂停待机小动画,把帧预算留给场景重绘,松手自动恢复 */
+  /* 拖动旋转期间暂停待机小动画,把帧预算留给场景重绘,松手自动恢复;
+     拖住时走动位移也暂停,步态必须一起停,否则原地踏步像卡住 */
   #stage.dragging .bob,#stage.dragging .blink,#stage.moving .bob,#stage.moving .blink{animation-play-state:paused}
+  #stage.dragging .legL,#stage.dragging .legR,#stage.dragging .armL,#stage.dragging .armR,
+  #stage.dragging .shadowEll{animation-play-state:paused}
+  /* lite 下有人走动时,没在走的人的待机浮动先停,把帧预算全给走动的人 */
+  html.lite #stage.walking-active [data-member]:not(.walking) .bob{animation-play-state:paused}
   #stage:focus-visible{box-shadow:inset 0 0 0 2px rgba(185,138,82,.55);border-radius:18px}
   #stage.dragging{cursor:grabbing}
   #stage.panmode{cursor:move}
@@ -61,7 +66,7 @@
 
   /* 名牌 */
   .tag{
-    position:absolute;left:0;top:0;z-index:6;touch-action:none;
+    position:absolute;left:0;top:0;z-index:6;touch-action:none;will-change:transform;
     transform:translate3d(var(--tx,0px),var(--ty,0px),0) translate(-50%,-100%) scale(calc(var(--ts,1)*var(--hs,1)));
     transform-origin:50% 100%;
     display:inline-flex;align-items:center;gap:4px;white-space:nowrap;
@@ -235,9 +240,11 @@
   #cardDispatch.show{display:block}
   #cardDispatch:active{transform:scale(.98)}
 
-  /* 调度气泡与工作动画 */
+  /* 调度气泡与工作动画:位置走 transform(--bx/--by,由渲染同帧写入),
+     不用 left/top——那会让气泡跟随走动时逐帧触发整页布局 */
   .bubble{
-    position:absolute;z-index:9;transform:translate(-50%,-100%);pointer-events:none;
+    position:absolute;left:0;top:0;z-index:9;pointer-events:none;will-change:transform,opacity;
+    transform:translate3d(var(--bx,0px),var(--by,0px),0) translate(-50%,-100%);
     max-width:calc(178px*var(--bs,1));padding:calc(6px*var(--bs,1)) calc(10px*var(--bs,1));border-radius:12px;white-space:nowrap;
     background:#fff;color:#5c4a26;font:700 clamp(10px,1.05vw,12.5px)/1.35 inherit;
     font-size:calc(clamp(10px,1.05vw,12.5px)*var(--bs,1));
@@ -250,8 +257,8 @@
     box-shadow:inset -1.5px -1.5px 0 rgba(240,161,60,.65);
   }
   .bubble.fade{opacity:0;transition:opacity .5s ease}
-  @keyframes bubbleIn{from{transform:translate(-50%,-70%) scale(.6);opacity:0}to{transform:translate(-50%,-100%) scale(1);opacity:1}}
-  @keyframes bubbleFloat{0%,100%{transform:translate(-50%,-100%) translateY(0)}50%{transform:translate(-50%,-100%) translateY(-4px)}}
+  @keyframes bubbleIn{from{transform:translate3d(var(--bx,0px),var(--by,0px),0) translate(-50%,-70%) scale(.6);opacity:0}to{transform:translate3d(var(--bx,0px),var(--by,0px),0) translate(-50%,-100%) scale(1);opacity:1}}
+  @keyframes bubbleFloat{0%,100%{transform:translate3d(var(--bx,0px),var(--by,0px),0) translate(-50%,-100%) translateY(0)}50%{transform:translate3d(var(--bx,0px),var(--by,0px),0) translate(-50%,-100%) translateY(-4px)}}
   .bob.fast{animation-duration:.62s}
   .tag.dispatching{outline:2px solid #f0a13c;outline-offset:1px}
   #taskBoard.flash{animation:boardFlash 1s ease}
@@ -265,17 +272,20 @@
   [data-member].carrying .filePart{display:block}
   [data-member].walking .seatPart{display:none}
   [data-member]:not(.walking) .walkPart{display:none}
-  [data-member].walking .bob{animation-duration:.36s}
+  /* 步态与位移速度匹配:每步 .25s、身体起伏与迈腿同周期同相位
+     (bob 的待机错峰 delay 走路时必须清零,否则起伏和腿各走各的) */
+  [data-member].walking .bob{animation:walkBob .25s ease-in-out infinite;animation-delay:0s!important}
+  @keyframes walkBob{0%,100%{transform:translateY(0)}50%{transform:translateY(-2.4px)}}
   .legL,.legR,.armL,.armR{transform-box:fill-box;transform-origin:50% 0%}
-  [data-member].walking .legL{animation:legSwing .36s ease-in-out infinite alternate}
-  [data-member].walking .legR{animation:legSwing .36s ease-in-out infinite alternate-reverse}
-  [data-member].walking .armL{animation:armSwing .36s ease-in-out infinite alternate-reverse}
-  [data-member].walking .armR{animation:armSwing .36s ease-in-out infinite alternate}
+  [data-member].walking .legL{animation:legSwing .25s ease-in-out infinite alternate}
+  [data-member].walking .legR{animation:legSwing .25s ease-in-out infinite alternate-reverse}
+  [data-member].walking .armL{animation:armSwing .25s ease-in-out infinite alternate-reverse}
+  [data-member].walking .armR{animation:armSwing .25s ease-in-out infinite alternate}
   [data-member].carrying .armR{animation:none}
-  @keyframes legSwing{from{transform:rotate(17deg)}to{transform:rotate(-17deg)}}
-  @keyframes armSwing{from{transform:rotate(13deg)}to{transform:rotate(-13deg)}}
+  @keyframes legSwing{from{transform:rotate(23deg)}to{transform:rotate(-23deg)}}
+  @keyframes armSwing{from{transform:rotate(16deg)}to{transform:rotate(-16deg)}}
   .shadowEll{transform-box:fill-box;transform-origin:50% 50%}
-  [data-member].walking .shadowEll{animation:shadowPulse .36s ease-in-out infinite alternate}
+  [data-member].walking .shadowEll{animation:shadowPulse .25s ease-in-out infinite alternate}
   @keyframes shadowPulse{from{transform:scaleX(.9)}to{transform:scaleX(1.07)}}
   /* 生活化行为:休息区喝水/看手机、开放工位笔记本办公,道具只在对应状态露出;
      life-pose 藏起自带椅背、露出双腿,坐在沙发/坐垫/圆桌椅上不穿帮 */
@@ -292,6 +302,7 @@
   @media (prefers-reduced-motion:reduce){
     [data-member].walking .legL,[data-member].walking .legR,
     [data-member].walking .armL,[data-member].walking .armR,
+    [data-member].walking .bob,
     [data-member].walking .shadowEll{animation:none}
   }
   /* 任务看板操作按钮 */
@@ -756,6 +767,8 @@
   html.lite #stage{will-change:auto}
   html.lite #stage.dragging,html.lite #stage.moving{will-change:transform}
   html.lite .tag{box-shadow:0 1px 3px rgba(120,100,60,.18)}
+  /* 走动中名牌/气泡逐帧移动,投影逐帧重绘最贵:运动中先去掉,停下恢复 */
+  html.lite #stage.walking-active .tag,html.lite #stage.walking-active .bubble{box-shadow:none}
   html.lite .tag.ceo,html.lite .tag.github{box-shadow:0 1px 4px rgba(90,70,30,.3)}
   html.lite .tag.ceo::after{animation:none;opacity:.2}
   html.lite .blink{animation:none;opacity:.25}
@@ -3853,10 +3866,13 @@ function clampPan(s,slack){
    适配缩放并重新居中——sc=1 时整栋建筑始终完整在画面内且尽量铺满,
    旋转时平滑跟随,不缩成一团也不冲出画面;sc>1 才是用户放大。
    spriteHF/spriteWF:精灵随俯角变矮变窄,俯视时像从上方看下去。 */
-var lastTh=NaN,lastK=NaN,lastSc=NaN,lastPx=NaN,lastPy=NaN,lastOrderKey="";
+var lastTh=NaN,lastK=NaN,lastSc=NaN,lastPx=NaN,lastPy=NaN,lastOrderArr=null;
 var lastStructTh=1e9,lastStructK=1e9; /* 结构件上次绘制时的相机参数 */
 var fitCur=1,offXCur=0,offYCur=0,spriteHF=1,spriteWF=1;
-function renderScene(forceStruct){
+/* walkOnly=走动帧轻量通道:相机没动时包围盒/适配/静止物件几何全都不变,
+   只更新在走的人、名牌避让与气泡——走动才能跑满刷新率不掉帧。
+   相机一动(viewChanged)自动退回全量同帧绘制,旋转手感与名牌锚定不变。 */
+function renderScene(forceStruct,walkOnly){
   updateBasis(cur.th,cur.k);
   /* 单一投影、同帧绘制(旋转时人物/模型跟着绕圈、名牌脱节的根治):
      地板/墙/家具(结构件)与人物/名牌/气泡必须用同一相机参数在同一帧里
@@ -3872,6 +3888,8 @@ function renderScene(forceStruct){
     baseG.innerHTML=buildBase();
     lastStructTh=cur.th; lastStructK=cur.k;
   }
+  var fast=!!walkOnly&&!viewChanged;
+  if(!fast){
   var corners=[[0,0,0],[1,0,0],[1,1,0],[0,1,0],[0,0,118],[1,0,118],[1,1,118],[0,1,118]];
   var minX=1e9,maxX=-1e9,minY=1e9,maxY=-1e9,ci,cp;
   for(ci=0;ci<corners.length;ci++){
@@ -3904,35 +3922,45 @@ function renderScene(forceStruct){
   }
   spriteHF=clampN(0.55+0.45*ZS,0.6,1.06);
   spriteWF=clampN(0.82+0.18*ZS,0.86,1.02);
+  }
   var i,item,a,d;
   for(i=0;i<E.length;i++){
     item=E[i];
+    if(fast&&!(item.member&&item.member.walking)) continue; /* 静止物件几何不变 */
     if(item.struct){
       if(viewChanged) item.el.innerHTML=item.s();
-      item.depth=P(item.u,item.v)[1]+item.dy;
+      item.depth=400+(item.u-0.5)*EU[1]+(item.v-0.5)*EV[1]+item.dy;
     }else if(item.member){
       var mm=item.member;
-      a=P(mm.cu,mm.cv,item.z); d=Pd(item.bu,item.bv,item.z);
-      var tfm="translate("+a[0].toFixed(1)+" "+a[1].toFixed(1)+")"
+      var ax=600+(mm.cu-0.5)*EU[0]+(mm.cv-0.5)*EV[0];
+      var ay=400+(mm.cu-0.5)*EU[1]+(mm.cv-0.5)*EV[1]-item.z*ZS;
+      if(item._pdx===undefined){ d=Pd(item.bu,item.bv,item.z); item._pdx=-d[0]; item._pdy=-d[1]; }
+      var tfm="translate("+ax.toFixed(1)+" "+ay.toFixed(1)+")"
         +" scale("+(spriteWF*mm.face).toFixed(3)+" "+spriteHF.toFixed(3)+")"
-        +" translate("+(-d[0]).toFixed(1)+" "+(-d[1]).toFixed(1)+")";
+        +" translate("+item._pdx.toFixed(1)+" "+item._pdy.toFixed(1)+")";
       if(tfm!==item._tf){ item._tf=tfm; item.el.setAttribute("transform",tfm); }
-      item.depth=a[1]+item.dy;
+      item.depth=ay+item.dy;
     }else{
-      a=P(item.u,item.v,item.z); d=Pd(item.u,item.v,item.z);
+      a=P(item.u,item.v,item.z);
+      if(item._pdx===undefined){ d=Pd(item.u,item.v,item.z); item._pdx=-d[0]; item._pdy=-d[1]; }
       var tfs="translate("+a[0].toFixed(1)+" "+a[1].toFixed(1)+")"
         +" scale("+spriteWF.toFixed(3)+" "+spriteHF.toFixed(3)+")"
-        +" translate("+(-d[0]).toFixed(1)+" "+(-d[1]).toFixed(1)+")";
+        +" translate("+item._pdx.toFixed(1)+" "+item._pdy.toFixed(1)+")";
       if(tfs!==item._tf){ item._tf=tfs; item.el.setAttribute("transform",tfs); }
-      item.depth=P(item.u,item.v)[1]+item.dy;
+      item.depth=400+(item.u-0.5)*EU[1]+(item.v-0.5)*EV[1]+item.dy;
     }
   }
   /* 深度排序每帧都做(约百个物件,排序开销可忽略;DOM 只在顺序真变时搬移):
      转到背面时人物/家具遮挡关系与视角同帧更新,不滞后、不穿帮 */
   var sorted=E.slice().sort(function(x,y){ return x.depth-y.depth; });
-  var key=sorted.map(function(x){ return x.idx; }).join(",");
-  if(key!==lastOrderKey){
-    lastOrderKey=key;
+  var orderSame=!!lastOrderArr&&lastOrderArr.length===sorted.length;
+  if(orderSame){
+    for(i=0;i<sorted.length;i++){
+      if(lastOrderArr[i]!==sorted[i]){ orderSame=false; break; }
+    }
+  }
+  if(!orderSame){
+    lastOrderArr=sorted;
     for(i=0;i<sorted.length;i++){
       if(objG.children[i]!==sorted[i].el){
         objG.insertBefore(sorted[i].el,objG.children[i]||null);
@@ -3949,7 +3977,9 @@ function renderScene(forceStruct){
   var effNow=cur.sc*fitCur;
   var tsNow=clampN(1/Math.pow(effNow,0.42),0.66,1.2);
   for(i=0;i<tagItems.length;i++){
-    var t=tagItems[i], an=t.member?P(t.member.cu,t.member.cv):P(t.u,t.v);
+    var t=tagItems[i];
+    if(fast&&!(t.member&&t.member.walking)&&t._tx!==undefined) continue;
+    var an=t.member?P(t.member.cu,t.member.cv):P(t.u,t.v);
     var dyEff=t.dy*(t.zone?zoneDyF:spriteHF);
     t._tx=(an[0]-40)/1120*stageW;
     t._ty=(an[1]+dyEff-85)/575*stageH;
@@ -4000,8 +4030,16 @@ function renderScene(forceStruct){
       if(area<bestArea){ bestArea=area; best=pos; }
       if(area<=0) break; /* 找到不重叠的最近空位就停 */
     }
-    var fx=best[0], fy=best[1];
-    tg.offX=fx-tg._tx; tg.offY=fy-tg._ty; /* 同帧生效:旋转时名牌不拖尾、不脱节 */
+    /* 避让微调平滑过渡:走动中路过他人时目标档位会翻转,直接跳档名牌会
+       一跳一跳;锚点本身仍同帧跟随人物,只有≤16/24px的微调量做插值 */
+    var tox=best[0]-tg._tx, toy=best[1]-tg._ty;
+    if(tg.offX===undefined||!isFinite(tg.offX)){ tg.offX=tox; tg.offY=toy; }
+    else{
+      tg.offX+=(tox-tg.offX)*0.4; tg.offY+=(toy-tg.offY)*0.4;
+      if(Math.abs(tox-tg.offX)<0.05) tg.offX=tox;
+      if(Math.abs(toy-tg.offY)<0.05) tg.offY=toy;
+    }
+    var fx=tg._tx+tg.offX, fy=tg._ty+tg.offY;
     placed.push({cx:fx,w:w,top:fy-h,bottom:fy});
     var txv=fx.toFixed(1), tyv=fy.toFixed(1);
     if(txv!==tg._ltx){ tg._ltx=txv; tg.el.style.setProperty("--tx",txv+"px"); }
@@ -4017,11 +4055,12 @@ function renderScene(forceStruct){
     for(i=0;i<bubbles.length;i++){
       var m=renderScene._mmap[bubbles[i].dataset.for];
       if(!m) continue;
+      if(fast&&!m.walking&&bubbles[i]._lbx!==undefined) continue;
       var c=P(m.cu,m.cv);
-      var bl=((c[0]-40)/1120*100).toFixed(2)+"%";
-      var bt=((c[1]+(TAG_DY-30)*spriteHF-85)/575*100).toFixed(2)+"%";
-      if(bubbles[i].style.left!==bl) bubbles[i].style.left=bl;
-      if(bubbles[i].style.top!==bt) bubbles[i].style.top=bt;
+      var bl=(((c[0]-40)/1120)*stageW).toFixed(1)+"px";
+      var bt=(((c[1]+(TAG_DY-30)*spriteHF-85)/575)*stageH).toFixed(1)+"px";
+      if(bubbles[i]._lbx!==bl){ bubbles[i]._lbx=bl; bubbles[i].style.setProperty("--bx",bl); }
+      if(bubbles[i]._lby!==bt){ bubbles[i]._lby=bt; bubbles[i].style.setProperty("--by",bt); }
     }
   }
 }
@@ -5993,8 +6032,10 @@ function showBubble(member,text,holdMs){
      避免同一成员看起来有两块名牌;用左侧色条区分是谁在说话 */
   b.innerHTML='<span class="btext"></span>';
   b.style.borderLeft="3px solid "+(tg?tg.color:member.hair);
-  b.style.left=((c[0]-40)/1120*100)+"%";
-  b.style.top=((c[1]+(TAG_DY-30)*spriteHF-85)/575*100)+"%";
+  b._lbx=(((c[0]-40)/1120)*stageW).toFixed(1)+"px";
+  b._lby=(((c[1]+(TAG_DY-30)*spriteHF-85)/575)*stageH).toFixed(1)+"px";
+  b.style.setProperty("--bx",b._lbx);
+  b.style.setProperty("--by",b._lby);
   stage.appendChild(b);
   var span=b.querySelector(".btext"), full=String(text||"");
   var typeMs=0;
@@ -6140,67 +6181,82 @@ function say(member,text,holdMs){
   return sleep(Math.round((holdMs||3000)*0.82));
 }
 
-/* --- 走动引擎:rAF 推进所有在走的人,每帧只更新精灵/名牌/气泡 --- */
+/* --- 走动引擎:rAF 满刷新率推进所有在走的人,位移按真实帧时间插值 ---
+   旧版 lite 把走动封顶约 30fps:位置每 33ms 跳一格(实测中位 33ms、
+   掉帧时 66ms+),腿的 CSS 动画却按刷新率平滑摆,身体一卡一卡。
+   现在走动帧走 renderScene 轻量通道(只更新在走的人/名牌/气泡),
+   满帧率也跑得动,不再靠砍帧率省性能。 */
 var walkers=[], walkRaf=null, walkLastT=0;
-var WALK_SPEED=185; /* SVG 坐标 px/秒 */
+var WALK_SPEED=162; /* SVG 坐标 px/秒,与 .25s/步的步态匹配 */
 function segLenPx(a,b){
   var pa=Pd(a[0],a[1]), pb=Pd(b[0],b[1]);
   return Math.max(1,Math.hypot(pa[0]-pb[0],pa[1]-pb[1]));
 }
+function walkerLens(w){
+  if(!w.lens||w.lens.length!==w.pts.length-1){
+    w.lens=[];
+    for(var i=0;i<w.pts.length-1;i++) w.lens.push(segLenPx(w.pts[i],w.pts[i+1]));
+  }
+  return w.lens;
+}
 function ensureWalkLoop(){
+  stage.classList.add("walking-active");
   if(walkRaf===null){ walkLastT=0; walkRaf=requestAnimationFrame(walkFrame); }
 }
+document.addEventListener("visibilitychange",function(){
+  if(!document.hidden) walkLastT=0; /* 回前台首帧不按离开时长窜一步 */
+});
 function walkFrame(now){
-  /* lite 下走动封顶约 30fps:步态仍连贯,场景重绘次数减半 */
-  if(LITE&&walkFrame._lr&&now-walkFrame._lr<30){
-    walkRaf=requestAnimationFrame(walkFrame);
-    return;
-  }
-  walkFrame._lr=now;
-  var dt=walkLastT?Math.min(50,now-walkLastT):16;
+  var dt=walkLastT?Math.min(64,now-walkLastT):16;
   walkLastT=now;
-  /* 旋转期间(拖动/惯性/复位动画)暂停走动推进:人物锚定在路径点上
-     随视角一起转,不边走边转造成视觉混乱;视角停稳后原地续走,不跳变 */
-  if(dragging||inertia||tween||Math.abs(tgt.th-cur.th)>0.5||Math.abs(tgt.k-cur.k)>0.005){
-    walkRaf=requestAnimationFrame(walkFrame); return; } /* 键盘转角未停稳时同样暂停 */
+  /* 手指拖住旋转时暂停推进(步态动画同步暂停,见 CSS),松手立刻续走;
+     惯性/复位/键盘转角期间照常走——相机循环同帧全量绘制,人物与建筑
+     共用同一投影不会脱节,旧版这段时间冻结走动、腿还在摆,像卡住 */
+  if(dragging){ walkRaf=requestAnimationFrame(walkFrame); return; }
+  var camMoving=!!(inertia||tween
+    ||Math.abs(tgt.th-cur.th)>0.5||Math.abs(tgt.k-cur.k)>0.005);
   var finished=[];
   walkers.forEach(function(w){
+    var lens=walkerLens(w);
     var remain=WALK_SPEED*dt/1000;
     while(remain>0&&w.seg<w.pts.length-1){
-      var a=w.pts[w.seg], b=w.pts[w.seg+1];
-      var len=segLenPx(a,b), left=len-w.segDist;
+      var left=lens[w.seg]-w.segDist;
       if(remain<left){
         w.segDist+=remain; remain=0;
       }else{
         remain-=left; w.seg++; w.segDist=0;
       }
-      var a2=w.pts[w.seg], b2=w.pts[Math.min(w.seg+1,w.pts.length-1)];
-      var len2=segLenPx(a2,b2), t=w.seg>=w.pts.length-1?1:clampN(w.segDist/len2,0,1);
-      w.m.cu=a2[0]+(b2[0]-a2[0])*t;
-      w.m.cv=a2[1]+(b2[1]-a2[1])*t;
-      var dx=P(b2[0],b2[1])[0]-P(a2[0],a2[1])[0]; /* 朝向按当前视角算,转到背面也不反着走 */
-      if(Math.abs(dx)>4) w.m.face=dx<0?-1:1;
     }
+    var a2=w.pts[w.seg], b2=w.pts[Math.min(w.seg+1,w.pts.length-1)];
+    var t=w.seg>=w.pts.length-1?1:clampN(w.segDist/lens[w.seg],0,1);
+    w.m.cu=a2[0]+(b2[0]-a2[0])*t;
+    w.m.cv=a2[1]+(b2[1]-a2[1])*t;
+    var dx=(b2[0]-a2[0])*EU[0]+(b2[1]-a2[1])*EV[0]; /* 朝向按当前视角算,转到背面也不反着走 */
+    if(Math.abs(dx)>4) w.m.face=dx<0?-1:1;
     if(w.seg>=w.pts.length-1) finished.push(w);
   });
-  renderScene();
-  finished.forEach(function(w){
-    walkers.splice(walkers.indexOf(w),1);
-    var m=w.m, last=w.pts[w.pts.length-1];
-    m.cu=last[0]; m.cv=last[1];
-    m.walking=false;
-    if(m.el){
-      m.el.classList.remove("walking");
-      if(!w.keepCarry) m.el.classList.remove("carrying");
-    }
-    if(Math.abs(last[0]-m.homeU)<0.002&&Math.abs(last[1]-m.homeV)<0.002) m.face=1;
-    renderScene();
-    w.resolve(!!w.aborted);
-  });
+  /* 相机在动时由相机循环同帧绘制,不重复渲染;相机静止走轻量通道 */
+  if(!camMoving||rafId===null) renderScene(false,true);
+  if(finished.length){
+    finished.forEach(function(w){
+      walkers.splice(walkers.indexOf(w),1);
+      var m=w.m, last=w.pts[w.pts.length-1];
+      m.cu=last[0]; m.cv=last[1];
+      m.walking=false;
+      if(m.el){
+        m.el.classList.remove("walking");
+        if(!w.keepCarry) m.el.classList.remove("carrying");
+      }
+      if(Math.abs(last[0]-m.homeU)<0.002&&Math.abs(last[1]-m.homeV)<0.002) m.face=1;
+    });
+    if(!camMoving||rafId===null) renderScene(false,true);
+    finished.forEach(function(w){ w.resolve(!!w.aborted); });
+  }
   if(walkers.length){
     walkRaf=requestAnimationFrame(walkFrame);
   }else{
     walkRaf=null;
+    stage.classList.remove("walking-active");
   }
 }
 function walkPath(m,pts,opts){
@@ -6259,7 +6315,7 @@ function abortAutonomous(){
       w.aborted=true; w.outbound=false;
       var curPt=[w.m.cu,w.m.cv];
       w.pts=[curPt].concat(w.pts.slice(0,w.seg+1).reverse());
-      w.seg=0; w.segDist=0;
+      w.seg=0; w.segDist=0; w.lens=null;
     }
   });
   members.forEach(function(m){
