@@ -80,6 +80,7 @@
   .tag[data-status="pending"] .dot{background:#f04438;box-shadow:0 0 0 2px rgba(240,68,56,.2)}
   .tag[data-status="resting"] .dot{background:#35c759;box-shadow:0 0 0 2px rgba(53,199,89,.25)}
   .tag[data-status="open"] .dot{background:#2f7fc4;box-shadow:0 0 0 2px rgba(47,127,196,.22)}
+  .tag[data-status="meeting"] .dot{background:#8a4fb8;box-shadow:0 0 0 2px rgba(138,79,184,.25)}
   .tag.boss{background:#b98a52;color:#fff}
   .tag.ceo{background:linear-gradient(135deg,#a97c3f,#8a5f2a);color:#fff;font-weight:700;box-shadow:0 3px 10px rgba(138,95,42,.45),inset 0 0 0 1px rgba(255,225,170,.55)}
   .tag.teal{background:#0e9b8a;color:#fff}
@@ -905,6 +906,7 @@
   #card .status.pending{background:rgba(240,68,56,.16);color:#d92d20}
   #card .status.resting{background:rgba(53,199,89,.16);color:#1d9e4b}
   #card .status.open{background:rgba(47,127,196,.15);color:#2470ae}
+  #card .status.meeting{background:rgba(138,79,184,.15);color:#7438a3}
   #cardTask{background:rgba(160,140,100,.12);color:#7a551f;box-shadow:inset 0 0 0 1px rgba(160,140,100,.35)}
   #cardTask b{color:#8a5f2a}
   #card p{color:#6b6050}
@@ -1123,6 +1125,8 @@
   .deskStatus.resting .d{background:#35c759}
   .deskStatus.open{background:rgba(47,127,196,.14);color:#2470ae}
   .deskStatus.open .d{background:#2f7fc4}
+  .deskStatus.meeting{background:rgba(138,79,184,.14);color:#7438a3}
+  .deskStatus.meeting .d{background:#8a4fb8}
 
   /* ⑥ 设置 */
   .setRow{display:flex;gap:10px;align-items:stretch}
@@ -1786,7 +1790,7 @@ function glassU(u,v0,v1,h){
 }
 
 /* ===== 成员 ===== */
-var STATUS={idle:"空闲",working:"工作中",pending:"待拍板",resting:"休息中",open:"开放工位办公"};
+var STATUS={idle:"空闲",working:"工作中",pending:"待拍板",resting:"休息中",open:"开放工位办公",meeting:"开会中"};
 var members=[
  {id:"alex",name:"Alex",tag:"总经理 Alex · 审批",cls:"boss",area:"总经理室",u:0.09,v:0.11,tagDy:-94,hair:"#2b2b33",style:"short",shirt:"#3d4350",skin:"#ffd9b8",desc:"负责日常经营与重要事项审批，与 CEO Muse 一起把关方向。"},
  {id:"muse",name:"Muse",tag:"CEO Muse",cls:"ceo",area:"CEO办公室",u:0.26,v:0.11,hair:"#8a4fb8",tagDy:-76,style:"long",shirt:"#f3e8fb",skin:"#ffe3c9",desc:"CEO，统筹全局、给全员分配任务并跟进进度，是团队的中枢，重要事项最后拍板。"},
@@ -3605,7 +3609,7 @@ var zones=[
  {id:"z-lead",tag:"CEO办公室",u:0.255,v:0.05,dy:-102,area:"办公区 · 左上",desc:"CEO Muse 的办公室，紧挨着总经理室。",statusText:"区域"},
  {id:"z-rest",tag:"休息区",u:0.085,v:0.47,dy:-66,area:"办公区 · 左侧",desc:"浅蓝沙发、坐垫和茶几。员工会轮流来这里小憩：坐沙发喝口水、看会儿手机，充好电再回工位。",statusText:"区域"},
  {id:"z-open",tag:"开放工位",u:0.60,v:0.95,dy:-14,area:"办公区 · 中部",desc:"圆桌加开放工位。员工会轮流来这里临时办公、摊开方案讨论，聊完再回自己工位落地。",statusText:"区域"},
- {id:"z-meet",tag:"会议室",u:0.90,v:0.05,dy:-86,area:"办公区 · 右侧",desc:"玻璃会议室，大桌能围坐十一人。西墙大屏是团队汇总表：十一人姓名、职位、KPI 与销售额排名实时更新，点按大屏可打开下方完整汇总表。",statusText:"区域"},
+ {id:"z-meet",tag:"会议室",u:0.90,v:0.05,dy:-86,area:"办公区 · 右侧",desc:"玻璃会议室，大桌能围坐十一人。西墙大屏是团队汇总表：十一人姓名、职位、KPI 与销售额排名实时更新，点按大屏可打开下方完整汇总表。自动运营中全员偶尔来这里开会：CEO 主持总结汇报本周期工作，复盘没谈成的客户及原因，业绩靠后的向榜首请教打法，散会各自回工位。",statusText:"区域"},
  {id:"z-mac",tag:"MacBook",u:0.848,v:0.445,dy:-62,area:"服务器区旁",desc:"常开的 MacBook，跑着日常的自动化任务。",status:"working"},
  {id:"z-server",tag:"服务器间",u:0.935,v:0.60,dy:-110,area:"办公区 · 右下",desc:"三台黑色机柜，Altare 在这里值守。",status:"working"},
  {id:"z-phone",tag:"手机副屏",u:0.80,v:0.735,dy:-80,area:"服务器区",desc:"手机投屏的副屏，实时显示运行状态。",status:"working"}
@@ -6262,6 +6266,8 @@ function abortAutonomous(){
     if(m.autoWalking) m.autoAbort=true;
     if(m.lifeState) m.lifeAbort=true; /* 老板指令/暂停插队:小憩立刻结束,回工位接活 */
   });
+  /* 老板指令/暂停/今日任务插队:会议立刻散会,全员回工位接活 */
+  if(typeof meetingAbortNow==="function") meetingAbortNow();
 }
 /* 走过去交接:抱文件走到对方工位旁 → 对话 → 文件转移 → 走回工位 */
 function goVisit(from,to,fromLine,toLine,opts){
@@ -6600,7 +6606,7 @@ function setMemberStatus(m,status,statusText){
     }
     var ct=document.getElementById("cardTask");
     if(ct&&m.task){
-      ct.innerHTML="<b>"+(status==="resting"||status==="open"?"当前状态："
+      ct.innerHTML="<b>"+(status==="resting"||status==="open"||status==="meeting"?"当前状态："
         :m.id==="muse"?"CEO当前工作：":"CEO分配：")+"</b>"+escHtml(m.task);
       ct.classList.add("show");
     }
@@ -6809,6 +6815,9 @@ function setAutonomous(on){
     showBubble(memberById("muse"),"自动运营已暂停，营业额先停在这里，暂停期间退出也不会补算。老板恢复后我们立刻继续自己冲。",4200);
   }else{
     if(typeof autoOpsResume==="function") autoOpsResume();
+    /* 恢复后先卖一阵再开会,不与 CEO 恢复播报撞车 */
+    if(typeof meetingNextAt!=="undefined"&&meetingNextAt<Date.now()+30000)
+      meetingNextAt=Date.now()+45000;
     scheduleDaily(3500); /* CEO 恢复播报 + 重新派活 */
     if(typeof renderAutoOps==="function") renderAutoOps();
   }
@@ -7143,6 +7152,356 @@ if(salesState.pendingCelebrations.length)
   setTimeout(flushCelebrations,1800); /* 上次达成未播的庆祝补播,新周期已在冲 */
 scheduleDaily(LITE?4200:2200);
 autoOpsScheduleTick(LITE?9000:6500);
+
+/* ===== 偶尔开会:会议室总结汇报 + 复盘丢单 + 后进向榜首学习 =====
+   自动运营中每隔约 4.5-6.5 分钟(开页后约 1 分钟先开第一次),
+   CEO 召集全员走去会议室围坐开会:主持总结汇报本周期工作情况
+   (营业额进度/成交单数/榜首,引用墙面汇总大屏排名),复盘销售
+   动态里没谈成的客户——点名具体单、负责人与原因(价格/预算、
+   竞品、跟进节奏、需求匹配等),负责人当场说改进打法并记笔记;
+   业绩靠后的两位向榜首请教,气泡对话后记学习笔记、经验与 KPI
+   小幅提升(经验真实抬高后续成交概率),散会各自回工位,销售
+   漏斗随即继续。会议期间漏斗/派活/小憩自动顺延(choreoActive);
+   老板指令、暂停自动运营、发布今日任务都会立刻打断会议散会,
+   成员先回工位,指令排在会议任务之后执行,不瞬移、不冲突。
+   首次开会等至少一单未成交记录出现再开,保证复盘与销售动态
+   对应;久等不到(全谈成了)也照常开,复盘环节如实说明。 */
+var MEET_BOARD_NOTE="会议中 · 全员在会议室总结汇报、复盘没谈成的客户、后进向榜首请教 · 点开看分工";
+var MEET_SEATS={
+  muse:{pt:[0.90,0.27],via:[[0.855,0.335],[0.855,0.27]]},
+  alex:{pt:[0.832,0.25],via:[[0.855,0.335],[0.855,0.26]]},
+  doubao:{pt:[0.877,0.255],via:[[0.855,0.335],[0.855,0.27]]},
+  qianwen:{pt:[0.922,0.255],via:[[0.855,0.335],[0.855,0.27],[0.905,0.29]]},
+  gemini:{pt:[0.967,0.25],via:[[0.855,0.335],[0.855,0.27],[0.905,0.29],[0.955,0.285]]},
+  workbuddy:{pt:[0.832,0.05],via:[[0.855,0.335],[0.855,0.26],[0.822,0.20],[0.822,0.06]]},
+  deepseek:{pt:[0.877,0.045],via:[[0.855,0.335],[0.855,0.26],[0.822,0.20],[0.822,0.06],[0.85,0.05]]},
+  github:{pt:[0.922,0.045],via:[[0.855,0.335],[0.855,0.27],[0.905,0.29],[0.978,0.24],[0.978,0.06],[0.945,0.05]]},
+  keenable:{pt:[0.967,0.05],via:[[0.855,0.335],[0.855,0.27],[0.905,0.29],[0.978,0.24],[0.978,0.06]]},
+  gpt:{pt:[0.812,0.15],via:[[0.855,0.335],[0.855,0.26],[0.822,0.20]]},
+  altare:{pt:[0.988,0.15],via:[[0.855,0.335],[0.855,0.27],[0.905,0.29],[0.978,0.24]]}
+};
+var MEET_ORDER=["muse","alex","doubao","qianwen","gemini","workbuddy",
+  "deepseek","github","keenable","gpt","altare"];
+var MEET_TIPS={
+  muse:"先对齐对方的增长目标，再把灵犀智销放进他们的年度预算里谈",
+  alex:"先把条款、预算和风险说清，依据齐了再收口，客户签得干脆",
+  doubao:"先给一版能直接发的文案钩子，效果看得见就好谈",
+  deepseek:"先拆对方的获客成本，拿 ROI 测算证明能压下来多少",
+  qianwen:"把客户疑问逐条列成清单答清，顾虑没了转化自然上来",
+  gemini:"给客户三条营销路线让他挑，每条里灵犀智销都是发动机",
+  github:"先给开发者好用的接入示例，团队用顺了就采购",
+  workbuddy:"上门演示、逐家跟进，待办盯到签单为止，不让意向客户凉掉",
+  altare:"把稳定性、SLA 和兜底方案摆在桌上，客户放心续",
+  gpt:"用顾问框架帮客户权衡利弊，每一单都复盘",
+  keenable:"先查清竞品价格和市场动态，带实时数据去谈"
+};
+var meetingActive=false, meetingState=null, meetingCount=0;
+var meetingLoadAt=Date.now();
+var meetingNextAt=Date.now()+(LITE?65000:50000);
+var meetingReviewed={}; /* 已复盘过的未成交单,下次优先复盘新单 */
+function meetDeferred(){
+  var d={};
+  d.promise=new Promise(function(r){ d.resolve=r; });
+  return d;
+}
+function meetingAbortNow(){
+  if(!meetingActive||!meetingState||meetingState.abort) return;
+  meetingState.abort=true;
+  meetingState.abortD.resolve(true);
+}
+function meetingFailAdvice(reason){
+  var r=String(reason||"");
+  if(/预算|价格|活动期/.test(r)) return {cat:"价格/预算",
+    fix:"下次先摸清预算周期和决策人再报价，价格拆开讲 ROI，必要时先推基础版试点，别一上来报高档"};
+  if(/竞品|对比/.test(r)) return {cat:"竞品对比",
+    fix:"下次带上竞品价格和效果对比数据再去，Keenable 先把情报查清摆在桌上"};
+  if(/决策人|评审|出差/.test(r)) return {cat:"跟进节奏",
+    fix:"下次提前约准决策人的时间，材料先发过去，别等评审排期把热度凉掉"};
+  if(/验证|试点|效果/.test(r)) return {cat:"效果验证",
+    fix:"下次先给小试点加明确指标，效果达标再谈正式档位，让客户自己算账"};
+  if(/对接|排期|上线/.test(r)) return {cat:"需求匹配",
+    fix:"下次把对接排期表和上线节点写进方案，帮客户把内部排期一起排掉"};
+  if(/续费|到期/.test(r)) return {cat:"跟进时机",
+    fix:"下次在续费窗口打开前就提醒，提前把续费方案和保障条款备齐"};
+  if(/案例|同行/.test(r)) return {cat:"信任案例",
+    fix:"下次带同行案例去，先让客户看到别人怎么用出效果，再谈价格"};
+  return {cat:"需求匹配",
+    fix:"下次先摸清预算、决策人和真实需求再报价，跟进别断档"};
+}
+/* 复盘选单:与销售动态(feed)里的未成交记录一一对应,优先没复盘过的新单 */
+function meetingFailPicks(){
+  var fails=salesState.feed.filter(function(f){ return f.kind==="fail"; });
+  var fresh=fails.filter(function(f){
+    return !meetingReviewed[f.id+"|"+f.client+"|"+f.t];
+  });
+  var pool=fresh.length?fresh:fails, out=[], seen={};
+  pool.forEach(function(f){
+    if(out.length>=2) return;
+    var k=f.id+"|"+f.client;
+    if(seen[k]) return;
+    seen[k]=1; out.push(f);
+  });
+  return {list:out,reused:!fresh.length&&fails.length>0};
+}
+/* 业绩靠后的两位(不含 CEO 与榜首本人)向榜首请教 */
+function meetingLearners(teacherId){
+  var asc=members.slice().sort(function(x,y){
+    var a=salesOf(x.id), b=salesOf(y.id);
+    if(a.cycleAmount!==b.cycleAmount) return a.cycleAmount-b.cycleAmount;
+    if(a.cycleOrders!==b.cycleOrders) return a.cycleOrders-b.cycleOrders;
+    if(a.cycleAttempts!==b.cycleAttempts) return b.cycleAttempts-a.cycleAttempts;
+    return a.totalAmount-b.totalAmount;
+  });
+  var out=[];
+  asc.forEach(function(m){
+    if(out.length<2&&m.id!==teacherId&&m.id!=="muse") out.push(m);
+  });
+  return out;
+}
+function meetSay(state,member,text,holdMs){
+  if(state.abort) return Promise.resolve(false);
+  return Promise.race([say(member,text,holdMs||3800),state.abortD.promise])
+    .then(function(){ return !state.abort; });
+}
+function meetingMemberReturn(m,dest,prevTask,meetTask){
+  if(m.el) m.el.classList.remove("life-pose","life-laptop","carrying");
+  if(m.task===meetTask) m.task=prevTask;
+  setMemberStatus(m,"working","");
+  renderTaskBoard();
+  if(reducedMotion){
+    m.cu=m.homeU; m.cv=m.homeV; m.face=1; renderScene();
+    return null;
+  }
+  if(Math.abs(m.cu-m.homeU)>0.002||Math.abs(m.cv-m.homeV)>0.002)
+    return walkReturn(m,dest,true);
+  return null;
+}
+/* 每位成员的会议任务占住本人队列:走进会议室→围坐到散会→走回工位;
+   老板指令排在它后面,散会回位后才执行,人不会瞬移 */
+function meetingMemberTask(state,id,idx){
+  var m=memberById(id), seat=MEET_SEATS[id];
+  var dest={node:"NA4",pt:seat.pt,via:seat.via};
+  state.seatedD[id]=meetDeferred();
+  var prevTask=m.task;
+  var meetTask=id==="muse"
+    ?"会议室开会：CEO 主持总结汇报、复盘丢单、安排后进向榜首请教"
+    :"会议室开会：听总结汇报、复盘没谈成的客户、向榜首请教打法";
+  var task=function(){
+    return Promise.race([sleep(idx*320),state.abortD.promise]).then(function(){
+      if(state.abort){ state.seatedD[id].resolve(false); return null; }
+      prevTask=m.task; /* 排队期间小憩/走动已收尾回位,此刻才是散会要恢复的任务 */
+      m.task=meetTask;
+      setMemberStatus(m,"meeting","开会中 · 去会议室");
+      renderTaskBoard();
+      var go=reducedMotion
+        ?(m.cu=seat.pt[0],m.cv=seat.pt[1],renderScene(),Promise.resolve(false))
+        :walkPath(m,pathFromSeat(m,dest),
+          {carry:id!=="muse",keepCarry:true,autonomous:true,outbound:true});
+      return go.then(function(aborted){
+        if(aborted||state.abort){
+          state.seatedD[id].resolve(false);
+          return meetingMemberReturn(m,dest,prevTask,meetTask);
+        }
+        if(m.el){
+          m.el.classList.remove("carrying");
+          m.el.classList.add("life-pose","life-laptop");
+        }
+        faceTowards(m,{cu:0.90,cv:0.15});
+        setMemberStatus(m,"meeting","开会中 · 会议室围坐");
+        state.seated[id]=true;
+        state.seatedD[id].resolve(true);
+        return state.releaseD.promise.then(function(){
+          return meetingMemberReturn(m,dest,prevTask,meetTask);
+        });
+      });
+    });
+  };
+  return enqueue(m,task).then(function(){},function(){
+    state.seatedD[id].resolve(false); /* 兜底:异常也不把人留在会议室 */
+    return meetingMemberReturn(m,dest,prevTask,meetTask);
+  });
+}
+function meetingSpeeches(state){
+  if(state.abort) return Promise.resolve(false);
+  var tot=salesTotals(), ranked=salesRanking(), top=ranked[0];
+  var topSales=salesOf(top.id);
+  var teacher=topSales.cycleAmount>0?top:kpiRanking()[0];
+  var learners=meetingLearners(teacher.id);
+  var fails=meetingFailPicks();
+  var ceo=memberById("muse");
+  var pct=Math.round(tot.rate*1000)/10;
+  var steps=[];
+  state.minutesParts.push("总结汇报：第 "+tot.cycle+" 周期已卖 "
+    +fmtMoney(tot.cycleAmount)+" / 目标 "+fmtMoney(tot.target)
+    +"（完成率 "+pct+"%，成交 "+tot.cycleOrders+" 单，还差 "
+    +fmtMoney(tot.remaining)+"），"
+    +(topSales.cycleAmount>0
+      ?"榜首 "+top.name+" "+fmtMoney(topSales.cycleAmount)
+        +"（"+topSales.cycleOrders+" 单）。"
+      :"本周期尚未开单。"));
+  steps.push(function(){ return meetSay(state,ceo,
+    "开会，先看墙上大屏排名：灵犀智销第 "+tot.cycle+" 周期已卖 "
+    +fmtMoney(tot.cycleAmount)+" / 目标 "+fmtMoney(tot.target)
+    +"，完成率 "+pct+"%，成交 "+tot.cycleOrders+" 单，还差 "
+    +fmtMoney(tot.remaining)+"。",4400); });
+  steps.push(function(){ return meetSay(state,ceo,topSales.cycleAmount>0
+    ?"榜首是 "+top.name+"，本周期卖了 "+fmtMoney(topSales.cycleAmount)
+      +"（"+topSales.cycleOrders+" 单）；跟进中的客户还有 "
+      +autoOps.leads.length+" 家。接下来复盘没谈成的，再请榜首分享打法。"
+    :"本周期还没开单，大屏上大家在同一起跑线；跟进中的客户 "
+      +autoOps.leads.length+" 家。先复盘没谈成的，再向 KPI 榜首 "
+      +teacher.name+" 请教打法。",4400); });
+  if(fails.list.length){
+    fails.list.forEach(function(f){
+      var owner=memberById(f.id), adv=meetingFailAdvice(f.reason);
+      steps.push(function(){ return meetSay(state,ceo,
+        (fails.reused?"再盯一下没谈成的单：":"复盘没谈成的客户：")
+        +owner.name+" 跟进的"+f.client+"没谈下来，原因是"+f.reason
+        +"。这是"+adv.cat+"的问题。",4400).then(function(ok){
+          if(ok) meetingReviewed[f.id+"|"+f.client+"|"+f.t]=1;
+          return ok;
+        }); });
+      steps.push(function(){ return meetSay(state,owner,owner.id==="muse"
+        ?"这单我自己复盘："+adv.fix+"。我记下来，下次带新方案再去。"
+        :"这单是我的问题，我复盘过了："+adv.fix+"。我记进笔记，下次带新方案再跟进。",
+        4400).then(function(ok){
+          if(ok){
+            learnNote(owner.id,"会议复盘"+f.client+"未成交（"+adv.cat
+              +"："+f.reason+"）："+adv.fix,"会议复盘",2);
+            state.minutesParts.push("复盘："+owner.name+"跟进的"+f.client
+              +"未成交，原因「"+f.reason+"」（"+adv.cat+"），改进："
+              +adv.fix+"。");
+          }
+          return ok;
+        }); });
+    });
+  }else{
+    state.minutesParts.push("复盘：近期销售动态无未成交记录，转化保持得不错。");
+    steps.push(function(){ return meetSay(state,ceo,
+      "这段时间销售动态里没有未成交记录，转化保持得不错；继续保持跟进节奏，别让意向客户凉掉。",4000); });
+  }
+  learners.forEach(function(learner){
+    var ls=salesOf(learner.id), ts=salesOf(teacher.id);
+    steps.push(function(){ return meetSay(state,learner,
+      teacher.name+"，大屏上你排第一"
+      +(ts.cycleAmount>0?"，卖了 "+fmtMoney(ts.cycleAmount):"")
+      +"，我本周期才 "+fmtMoney(ls.cycleAmount)+"。你"
+      +SALES_PROFILE[teacher.id].channel+"是怎么谈下来的？教教我。",4200); });
+    steps.push(function(){ return meetSay(state,teacher,
+      "我的打法是："+MEET_TIPS[teacher.id]
+      +"。你回去先用在一家意向客户身上，别贪多，一单打透。",4200); });
+    steps.push(function(){ return meetSay(state,learner,
+      "记下了："+MEET_TIPS[teacher.id]+"。我回去就用在下一单，谈完向你反馈。",
+      4000).then(function(ok){
+        if(ok){
+          learnNote(learner.id,"会议请教"+teacher.name+"（"
+            +SALES_PROFILE[teacher.id].channel+"）："
+            +MEET_TIPS[teacher.id],"会议学习",2);
+          kpiApply(learner.id,0.4,"会议复盘请教"+teacher.name+"，学到"
+            +SALES_PROFILE[teacher.id].channel+"打法",{float:false});
+          state.minutesParts.push("请教："+learner.name+"向榜首"
+            +teacher.name+"学习「"+MEET_TIPS[teacher.id]
+            +"」，已记学习笔记，KPI +0.4，经验提升后续成交率受益。");
+        }
+        return ok;
+      }); });
+  });
+  steps.push(function(){
+    if(!state.abort&&learners.length){
+      learnNote(teacher.id,"会议分享"+SALES_PROFILE[teacher.id].channel
+        +"打法给"+learners.map(function(l){ return l.name; }).join("、")
+        +"："+MEET_TIPS[teacher.id],"会议分享",1);
+      kpiApply(teacher.id,0.2,"会议分享销售打法，带后进成员",{float:false});
+    }
+    return Promise.resolve(!state.abort);
+  });
+  var chain=Promise.resolve(true);
+  steps.forEach(function(s){
+    chain=chain.then(function(ok){ return ok?s():false; });
+  });
+  return chain;
+}
+function meetingClose(state){
+  var ceo=memberById("muse");
+  if(state.abort){
+    autoOpsLog("muse","会议打断",(autonomousOn
+      ?"老板指令插队，会议先散，全员回工位接活。"
+      :"自动运营暂停，会议先散，全员回工位。")
+      +(state.minutesParts.length
+        ?"已进行部分："+state.minutesParts.join(""):""));
+    if(autonomousOn) showBubble(ceo,"老板有指令，会议先散，回工位接活！",3200);
+    state.releaseD.resolve(true);
+    return Promise.resolve(false);
+  }
+  var minutes=state.minutesParts.join("");
+  autoOpsLog("muse","会议纪要",minutes+"散会后全员回工位继续自动运营冲目标。");
+  remember("muse","assistant","会议纪要："+minutes);
+  rememberOffice("会议总结："+trunc(minutes,120),"会议复盘","muse");
+  return meetSay(state,ceo,
+    "散会。复盘的单按新打法继续跟进，学到的招回去就用，全员回工位继续冲 "
+    +fmtMoney(salesTotals().target)+"！",4200).then(function(){
+      if(state.abort)
+        autoOpsLog("muse","会议打断","老板指令插队，会议先散，全员回工位接活。");
+      state.releaseD.resolve(true);
+      return true;
+    });
+}
+function meetingFinish(state){
+  meetingActive=false;
+  meetingState=null;
+  choreoActive--;
+  if(boardNote===MEET_BOARD_NOTE){
+    if(autonomousOn) autoOpsBoardNote();
+    else boardNote="自动运营已暂停 · 营业额停止增长 · 暂停期间退出也不补算 · 在设置里恢复";
+  }
+  renderTaskBoard();
+  renderAutoOps();
+}
+function startMeeting(){
+  if(meetingActive||!autonomousOn) return;
+  abortAutonomous(); /* 召回小憩/自主走动:先回工位,再一起进会议室 */
+  meetingActive=true;
+  meetingCount++;
+  choreoActive++; /* 会议期间销售漏斗/CEO 派活/小憩自动顺延,散会继续 */
+  meetingNextAt=Date.now()+270000+Math.random()*120000;
+  var state={abort:false,abortD:meetDeferred(),releaseD:meetDeferred(),
+    seated:{},seatedD:{},minutesParts:[]};
+  meetingState=state;
+  boardNote=MEET_BOARD_NOTE;
+  renderTaskBoard();
+  showBubble(memberById("muse"),
+    "全员到会议室开会：总结本周期工作，复盘没谈成的客户，业绩靠后的向榜首请教打法。",4200);
+  autoOpsLog("muse","会议召集",
+    "全员到会议室开会：CEO 主持总结本周期工作情况，复盘没谈成的客户及原因，业绩靠后的成员向榜首请教学习。");
+  var tasks=MEET_ORDER.map(function(id,i){
+    return meetingMemberTask(state,id,i);
+  });
+  var seatedWait=Promise.race([
+    Promise.all(MEET_ORDER.map(function(id){
+      return state.seatedD[id].promise;
+    })),
+    sleep(30000), /* 兜底:有人没赶到也不把会议挂死 */
+    state.abortD.promise
+  ]);
+  seatedWait.then(function(){ return meetingSpeeches(state); })
+    .then(function(){ return meetingClose(state); },
+          function(){ return meetingClose(state); })
+    .then(function(){ return Promise.all(tasks); })
+    .then(function(){ meetingFinish(state); },
+          function(){ meetingFinish(state); });
+}
+function meetingTick(){
+  setTimeout(meetingTick,2000);
+  if(!autonomousOn||meetingActive||document.hidden) return;
+  if(Date.now()<meetingNextAt) return;
+  if(choreoActive>0||dailyRunning||dragging||inertia||tween) return;
+  if(typeof commandProcessing!=="undefined"&&commandProcessing) return;
+  /* 首次开会等至少一单未成交记录,复盘能对上销售动态;久等不到也照常开 */
+  if(meetingCount===0&&Date.now()-meetingLoadAt<180000
+    &&!salesState.feed.some(function(f){ return f.kind==="fail"; })) return;
+  startMeeting();
+}
+setTimeout(meetingTick,2000);
 
 /* --- 与指令框联动的演出 --- */
 function thinkLine(id,text){ return thinkLineOf(id,text); }
