@@ -534,29 +534,34 @@
   /* ===== 业绩 / KPI ===== */
   #btnKpi{background:linear-gradient(135deg,#f6c453,#d99a26);color:#5c3d05;font-weight:800;box-shadow:0 4px 14px rgba(217,154,38,.5)}
   #btnKpi:hover{background:linear-gradient(135deg,#ffd06b,#e5a92f)}
-  #btnKpi .kpiTop{font-variant-numeric:tabular-nums;opacity:.85;font-weight:700}
-  .tagKpi{display:inline-flex;align-items:center;gap:2px;background:linear-gradient(135deg,#f6c453,#e0a52e);color:#5c3d05;border-radius:999px;padding:1px 5px;font-size:.92em;font-weight:800;font-variant-numeric:tabular-nums;line-height:1.35}
-  #stage .tagKpi svg{position:static;width:10px;height:10px;flex:none;overflow:visible}
-  .tag.ceo .tagKpi,.tag.boss .tagKpi,.tag.teal .tagKpi,.tag.github .tagKpi{box-shadow:inset 0 0 0 1px rgba(255,255,255,.5)}
-  .kpiFloat{position:absolute;z-index:16;pointer-events:none;transform:translate(-50%,-100%);white-space:nowrap;
-    font:800 clamp(11px,1.15vw,14px)/1.3 inherit;font-size:calc(clamp(11px,1.15vw,14px)*var(--bs,1));
-    padding:calc(3px*var(--bs,1)) calc(9px*var(--bs,1));border-radius:999px;color:#fff;
-    box-shadow:0 5px 14px rgba(90,70,30,.35);animation:kpiRise 1.9s ease-out forwards}
-  .kpiFloat.up{background:linear-gradient(135deg,#2fbf71,#1d9e4b)}
-  .kpiFloat.down{background:linear-gradient(135deg,#f0654f,#d92d20)}
-  @keyframes kpiRise{0%{opacity:0;transform:translate(-50%,-60%) scale(.7)}18%{opacity:1;transform:translate(-50%,-110%) scale(1.08)}32%{transform:translate(-50%,-125%) scale(1)}100%{opacity:0;transform:translate(-50%,-260%) scale(.96)}}
-  @media (prefers-reduced-motion:reduce){.kpiFloat{animation-duration:.01s}}
-  #kpiPanel{position:absolute;right:14px;z-index:35;top:calc(14px + env(safe-area-inset-top,0px));
-    width:min(574px,calc(100vw - 28px));max-height:calc(100% - 88px);overflow-y:auto;overscroll-behavior:contain;touch-action:pan-y;
-    background:rgba(255,253,247,.98);border-radius:18px;padding:0 0 12px;
-    box-shadow:0 18px 46px rgba(110,85,35,.34),inset 0 0 0 1.5px rgba(217,154,38,.45);
-    opacity:0;visibility:hidden;pointer-events:none;transform:translateY(-12px) scale(.985);
-    transition:opacity .24s ease,transform .28s cubic-bezier(.32,1.1,.4,1),visibility 0s linear .28s;will-change:transform,opacity}
-  #kpiPanel.open{opacity:1;visibility:visible;pointer-events:auto;transform:none;
-    transition:opacity .22s ease,transform .28s cubic-bezier(.32,1.1,.4,1),visibility 0s}
+  /* 名牌只留名字+职位,KPI 只在底部汇总表里看,场景不再飘业绩数字 */
+  /* 汇总表:从底部滑出的独立整页(盖住场景与指令框),下滑/点关闭回到办公室 */
+  #kpiBackdrop{position:fixed;inset:0;z-index:79;background:rgba(63,55,41,.42);
+    opacity:0;visibility:hidden;pointer-events:none;
+    transition:opacity .28s ease,visibility 0s linear .28s}
+  #kpiBackdrop.open{opacity:1;visibility:visible;pointer-events:auto;
+    transition:opacity .28s ease,visibility 0s}
+  #kpiPanel{position:fixed;left:50%;bottom:0;z-index:80;
+    width:min(880px,100vw);height:calc(var(--appH,100dvh)*0.94);max-height:940px;
+    display:flex;flex-direction:column;overflow:hidden;
+    background:#fffdf7;border-radius:22px 22px 0 0;
+    padding-bottom:max(env(safe-area-inset-bottom,0px),var(--bottom-padding,0px));
+    box-shadow:0 -18px 50px rgba(110,85,35,.38),inset 0 0 0 1.5px rgba(217,154,38,.45);
+    opacity:0;visibility:hidden;pointer-events:none;transform:translate(-50%,103%);
+    transition:transform .36s cubic-bezier(.32,1,.28,1),opacity .26s ease,visibility 0s linear .36s;
+    will-change:transform;touch-action:pan-y}
+  #kpiPanel.open{opacity:1;visibility:visible;pointer-events:auto;transform:translate(-50%,0);
+    transition:transform .36s cubic-bezier(.32,1,.28,1),opacity .26s ease,visibility 0s}
+  #kpiPanel.dragging{transition:none}
+  .kpiScroll{flex:1 1 auto;min-height:0;overflow-y:auto;overscroll-behavior:contain;
+    touch-action:pan-y;scrollbar-width:thin;padding-bottom:14px}
+  .kpiGrab{padding:9px 0 3px;cursor:grab}
+  .kpiGrab i{display:block;width:46px;height:5px;border-radius:99px;background:rgba(255,255,255,.8);margin:0 auto}
   @media (prefers-reduced-motion:reduce){#kpiPanel,#kpiPanel.open{transition:opacity .01s linear,visibility 0s}}
-  .kpiHead{position:sticky;top:0;z-index:2;display:flex;align-items:center;gap:11px;padding:13px 16px 11px;color:#fff;
-    background:linear-gradient(135deg,#c98f1f,#8a5f2a);border-radius:18px 18px 0 0}
+  .kpiHead{flex:none;display:flex;flex-direction:column;padding:0 16px 12px;color:#fff;
+    background:linear-gradient(135deg,#c98f1f,#8a5f2a);border-radius:22px 22px 0 0;
+    touch-action:none;cursor:grab;user-select:none;-webkit-user-select:none}
+  .kpiHeadRow{display:flex;align-items:center;gap:11px}
   .kpiHead .trophy{width:38px;height:38px;flex:none;border-radius:12px;background:rgba(255,255,255,.2);display:flex;align-items:center;justify-content:center}
   .kpiHead .trophy svg{width:23px;height:23px}
   .kpiHead h2{margin:0;font-size:17px;line-height:1.25}
@@ -565,12 +570,15 @@
   #btnKpiClose:active{transform:scale(.93)}
   .kpiSummary{display:flex;gap:8px;flex-wrap:wrap;padding:11px 14px 2px}
   .kpiSummary .sum{flex:1 1 120px;background:#fdf3e0;border:1px solid rgba(217,154,38,.35);border-radius:12px;padding:8px 11px}
-  .kpiSummary .sum b{display:block;font-size:16px;color:#8a5f2a;font-variant-numeric:tabular-nums}
-  .kpiSummary .sum span{font-size:11px;color:#9a8b70}
-  #kpiList{padding:8px 10px 2px;display:flex;flex-direction:column;gap:5px}
-  .kpiRow{display:grid;grid-template-columns:34px minmax(0,1fr) 96px 76px 104px;align-items:center;gap:9px;
-    width:100%;text-align:left;border:1px solid rgba(185,138,82,.22);background:#fff;border-radius:13px;
-    padding:8px 11px;cursor:pointer;font-family:inherit;color:#4a4234;will-change:transform}
+  .kpiSummary .sum b{display:block;font-size:18px;color:#8a5f2a;font-variant-numeric:tabular-nums}
+  .kpiSummary .sum span{font-size:12px;color:#9a8b70}
+  .kpiTableHead,.kpiRow{display:grid;align-items:center;column-gap:10px;
+    grid-template-columns:42px minmax(120px,1.3fr) 108px 62px 64px 90px 66px 100px}
+  .kpiTableHead{padding:12px 21px 6px;font-size:12px;font-weight:700;color:#9a8b70}
+  .kpiTableHead .hNum{text-align:right}
+  #kpiList{padding:2px 10px;display:flex;flex-direction:column;gap:5px}
+  .kpiRow{width:100%;text-align:left;border:1px solid rgba(185,138,82,.22);background:#fff;border-radius:13px;
+    padding:8px 11px;cursor:pointer;font-family:inherit;color:#4a4234}
   .kpiRow:hover{border-color:rgba(217,154,38,.65);background:#fffaf0}
   .kpiRow:active{transform:scale(.99)}
   .kpiRow.first{background:linear-gradient(135deg,#fff6da,#ffeec2);border-color:#e5b84d;box-shadow:0 4px 14px rgba(217,154,38,.28)}
@@ -582,15 +590,16 @@
   .kpiWho{min-width:0}
   .kpiWho .nm{font-size:14px;font-weight:800;color:#3f3729;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
   .kpiWho .nm .crown{color:#d99a26;font-size:12px;margin-left:4px}
-  .kpiWho .role{font-size:11px;color:#9a8b70;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;margin-top:1px}
-  .kpiTags{display:flex;gap:4px;flex-wrap:wrap;margin-top:4px}
-  .kpiTags i{font-style:normal;font-size:10px;font-weight:700;color:#8a5f2a;background:#fdf3e0;border-radius:999px;padding:1px 7px}
+  .kpiRole{font-size:12.5px;color:#6b6050;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
   .kpiSpark{display:block}
+  .kpiSparkWrap{justify-self:end}
+  .kpiDelta{text-align:right;font-size:12.5px}
+  .kpiRate{text-align:right;font-size:13px;color:#6b6050;font-variant-numeric:tabular-nums}
   .kpiScore{text-align:right}
-  .kpiScore .num{font-size:19px;font-weight:800;color:#3f3729;font-variant-numeric:tabular-nums;line-height:1.15}
+  .kpiScore .num{font-size:18px;font-weight:800;color:#3f3729;font-variant-numeric:tabular-nums;line-height:1.15}
   .kpiScore .delta{font-size:11.5px;font-weight:800;font-variant-numeric:tabular-nums}
   .delta.up{color:#1d9e4b}.delta.down{color:#d92d20}.delta.flat{color:#b3a488}
-  .kpiTasks{font-size:11.5px;color:#6b6050;line-height:1.5;text-align:right;font-variant-numeric:tabular-nums}
+  .kpiTasks{font-size:12.5px;color:#6b6050;line-height:1.5;text-align:right;font-variant-numeric:tabular-nums}
   .kpiTasks b{color:#3f3729;font-size:13px}
   .kpiBar{height:5px;border-radius:99px;background:#f0e7d3;margin-top:4px;overflow:hidden}
   .kpiBar i{display:block;height:100%;border-radius:99px;background:linear-gradient(90deg,#57b06e,#2fbf71);transition:width .6s ease}
@@ -619,24 +628,38 @@
   .abilRow .bar i{display:block;height:100%;border-radius:99px;background:linear-gradient(90deg,#e5b84d,#d99a26)}
   .abilRow b{text-align:right;color:#8a5f2a;font-variant-numeric:tabular-nums}
   @media (max-width:640px),(max-aspect-ratio:4/5){
-    #kpiPanel{left:10px;right:10px;width:auto;top:calc(10px + env(safe-area-inset-top,0px));max-height:calc(100% - 84px)}
-    .kpiRow{grid-template-columns:30px minmax(0,1fr) 70px;grid-template-areas:"rank who score" "rank spark tasks";row-gap:5px;padding:8px 10px}
-    .kpiRank{grid-area:rank}.kpiWho{grid-area:who}.kpiScore{grid-area:score}
-    .kpiSparkWrap{grid-area:spark}.kpiTasks{grid-area:tasks}
-    .kpiSpark{width:104px}
+    #kpiPanel{width:100vw;height:calc(var(--appH,100dvh)*0.97);border-radius:20px 20px 0 0}
+    .kpiHead{padding:0 13px 10px;border-radius:20px 20px 0 0}
+    .kpiSummary{display:grid;grid-template-columns:1fr 1fr;gap:7px;padding:11px 12px 2px}
+    .kpiSummary .sum{padding:8px 11px;border-radius:11px}
+    .kpiSummary .sum b{font-size:16px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+    .kpiSummary .sum span{font-size:12px;line-height:1.4;display:block}
     #controls button.pill{padding:0 9px}
-    .kpiHead{padding:10px 13px 9px}
-    .kpiSummary{display:grid;grid-template-columns:repeat(4,1fr);gap:6px;padding:9px 10px 0}
-    .kpiSummary .sum{padding:6px 7px;border-radius:10px}
-    .kpiSummary .sum b{font-size:13px}
-    .kpiSummary .sum span{font-size:10px;line-height:1.35;display:block}
-    .kpiRow{padding:7px 10px}
-    .kpiRank{align-self:start;margin-top:2px}
-    .kpiTasks{white-space:nowrap;font-size:11px}
-    .kpiWho .nm{font-size:13.5px}
     .tag{gap:2px;padding:2px 4px}
-    .tagKpi{padding:0 3px}
-    #stage .tagKpi svg{display:none}
+  }
+  /* 窄屏表格:两行一格排齐,长名不溢出,数字右对齐,字号不小于 12px */
+  @media (max-width:760px){
+    .kpiTableHead,.kpiRow{grid-template-columns:30px minmax(0,1fr) 50px 54px 62px;column-gap:8px}
+    .kpiTableHead{padding:10px 18px 5px;grid-template-areas:"rank who kpi delta tasks"}
+    .kpiTableHead span:nth-child(1){grid-area:rank}
+    .kpiTableHead span:nth-child(2){grid-area:who}
+    .kpiTableHead span:nth-child(3),.kpiTableHead span:nth-child(7),.kpiTableHead span:nth-child(8){display:none}
+    .kpiTableHead span:nth-child(4){grid-area:kpi}
+    .kpiTableHead span:nth-child(5){grid-area:delta}
+    .kpiTableHead span:nth-child(6){grid-area:tasks}
+    #kpiList{padding:2px 8px}
+    .kpiRow{grid-template-areas:"rank who kpi delta tasks" "rank role spark spark rate";
+      row-gap:3px;padding:8px 10px}
+    .kpiRank{grid-area:rank;align-self:center}
+    .kpiWho{grid-area:who}.kpiRole{grid-area:role;font-size:12px;color:#9a8b70}
+    .kpiScore{grid-area:kpi}.kpiDelta{grid-area:delta}.kpiTasks{grid-area:tasks}
+    .kpiRate{grid-area:rate;align-self:center}
+    .kpiRate::before{content:"完成率 ";font-size:12px;color:#9a8b70}
+    .kpiSparkWrap{grid-area:spark;justify-self:start;align-self:center}
+    .kpiSpark{width:92px;height:24px}
+    .kpiWho .nm{font-size:13.5px}
+    .kpiScore .num{font-size:16px}
+    .kpiTasks{white-space:nowrap}
   }
 
   @media (max-width:640px),(max-aspect-ratio:4/5){
@@ -848,9 +871,9 @@
   <div id="controls">
     <div class="ctlRow">
       <button id="btnKpi" class="pill" type="button" aria-expanded="false" aria-controls="kpiPanel"
-              aria-label="打开业绩看板：全员 KPI 排名、走势与任务完成量" title="业绩 / KPI 看板">
-        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M8 21h8M12 17v4M7 4h10v6a5 5 0 0 1-10 0V4Z"/><path d="M7 6H4a1 1 0 0 0-1 1c0 2.2 1.8 4 4 4M17 6h3a1 1 0 0 1 1 1c0 2.2-1.8 4-4 4"/></svg>
-        <span>业绩</span><span class="kpiTop" id="kpiTopLabel"></span>
+              aria-label="打开汇总表：KPI、业绩与统计，也可从底部上滑打开" title="汇总表：KPI / 业绩 / 统计">
+        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M4 20V10M10 20V4M16 20v-8M22 20H2"/></svg>
+        <span>汇总表</span><span aria-hidden="true">︽</span>
       </button>
       <button id="btnMode" class="pill" type="button" aria-pressed="false"
               aria-label="切换拖动模式：当前旋转，点按切换为平移" title="拖动模式：旋转 / 平移">
@@ -880,20 +903,27 @@
     <button id="cardDispatch" type="button">在指令框里调动 TA</button>
   </section>
 
-  <section id="kpiPanel" aria-label="业绩看板：全员 KPI 排名、走势与任务完成量" aria-hidden="true">
+  <div id="kpiBackdrop" aria-hidden="true"></div>
+  <section id="kpiPanel" aria-label="汇总表：KPI、业绩与统计" aria-hidden="true">
     <div class="kpiHead">
-      <span class="trophy" aria-hidden="true"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M8 21h8M12 17v4M7 4h10v6a5 5 0 0 1-10 0V4Z"/><path d="M7 6H4a1 1 0 0 0-1 1c0 2.2 1.8 4 4 4M17 6h3a1 1 0 0 1 1 1c0 2.2-1.8 4-4 4"/></svg></span>
-      <span>
-        <h2>业绩排行榜</h2>
-        <span class="sub" style="display:block">KPI 按各自能力与任务完成量实时变动 · 点一行看个人详情</span>
-      </span>
-      <button id="btnKpiClose" type="button" aria-label="关闭业绩看板">✕</button>
+      <div class="kpiGrab" aria-hidden="true"><i></i></div>
+      <div class="kpiHeadRow">
+        <span class="trophy" aria-hidden="true"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M8 21h8M12 17v4M7 4h10v6a5 5 0 0 1-10 0V4Z"/><path d="M7 6H4a1 1 0 0 0-1 1c0 2.2 1.8 4 4 4M17 6h3a1 1 0 0 1 1 1c0 2.2-1.8 4-4 4"/></svg></span>
+        <span>
+          <h2>汇总表</h2>
+          <span class="sub" style="display:block">KPI · 业绩 · 统计 — 点一行看个人详情，下滑或点 ✕ 回到办公室</span>
+        </span>
+        <button id="btnKpiClose" type="button" aria-label="关闭汇总表，回到办公室">✕</button>
+      </div>
     </div>
-    <div class="kpiSummary" id="kpiSummary"></div>
-    <div id="kpiList" role="list" aria-label="全员 KPI 排名"></div>
-    <div class="kpiFoot">
-      <span class="note">算法：完成任务按「与擅长领域的匹配度 × 基础能力 × 完成质量 × 成长速度」涨 KPI，带随机波动；不擅长的任务涨得少甚至小跌，失败/被打回扣分，长期闲置缓慢下滑，自主活动小幅加分。数据只存本页内存，刷新或关闭后重置。</span>
-      <button id="btnKpiReset" type="button">重置业绩</button>
+    <div class="kpiScroll">
+      <div class="kpiSummary" id="kpiSummary" aria-label="统计概览"></div>
+      <div class="kpiTableHead" aria-hidden="true"><span>名次</span><span>成员</span><span>职位</span><span class="hNum">KPI</span><span class="hNum">涨跌</span><span class="hNum">完成/接单</span><span class="hNum">完成率</span><span>走势</span></div>
+      <div id="kpiList" role="list" aria-label="全员 KPI 排名汇总表"></div>
+      <div class="kpiFoot">
+        <span class="note">算法：完成任务按「与擅长领域的匹配度 × 基础能力 × 完成质量 × 成长速度」涨 KPI，带随机波动；不擅长的任务涨得少甚至小跌，失败/被打回扣分，长期闲置缓慢下滑，自主活动小幅加分。数据只存本页内存，刷新或关闭后重置。</span>
+        <button id="btnKpiReset" type="button">重置业绩</button>
+      </div>
     </div>
   </section>
  </div>
@@ -1303,18 +1333,7 @@ function classifyDomain(text,fallback){
   return fallback||"general";
 }
 function kpiFloat(m,delta){
-  if(typeof stage==="undefined"||!stage||!m) return;
-  var old=stage.querySelectorAll(".kpiFloat");
-  while(old.length>=8){ old[0].remove(); old=stage.querySelectorAll(".kpiFloat"); }
-  var c=P(m.cu,m.cv);
-  var el=document.createElement("div");
-  el.className="kpiFloat "+(delta>=0?"up":"down");
-  if(typeof lastBs!=="undefined"&&lastBs) el.style.setProperty("--bs",lastBs);
-  el.textContent="KPI "+(delta>=0?"+":"")+delta.toFixed(1);
-  el.style.left=((c[0]-40)/1120*100)+"%";
-  el.style.top=((c[1]+((m.tagDy||-72)-34)*(spriteHF||1)-85)/575*100)+"%";
-  stage.appendChild(el);
-  setTimeout(function(){ el.remove(); },1950);
+  /* 场景保持干净:业绩变动不在人物头上飘字,只在汇总表里更新 */
 }
 function kpiApply(id,delta,reason,opts){
   opts=opts||{};
@@ -1413,15 +1432,7 @@ function deltaHtml(d){
   return '<span class="delta '+(d>0?"up":"down")+'">'+(d>0?"▲ +":"▼ ")+d.toFixed(1)+'</span>';
 }
 function updateKpiTags(){
-  if(typeof tagEls==="undefined"||!tagEls) return;
-  members.forEach(function(m){
-    var el=tagEls[m.id]; if(!el) return;
-    var sp=el.querySelector(".tagKpiNum");
-    if(sp) sp.textContent=Math.round(kpiOf(m.id).kpi);
-  });
-  var top=kpiRanking()[0];
-  var lab=document.getElementById("kpiTopLabel");
-  if(lab&&top) lab.textContent="· "+top.name+" "+kpiOf(top.id).kpi.toFixed(0);
+  /* 名牌只留名字+职位,汇总表是唯一的业绩入口,这里无需同步 */
 }
 function renderKpiPanel(){
   var list=document.getElementById("kpiList");
@@ -1437,31 +1448,33 @@ function renderKpiPanel(){
   members.forEach(function(m){ var st=kpiOf(m.id); totalDone+=st.done; totalTaken+=st.taken; totalKpi+=st.kpi; });
   if(summary){
     summary.innerHTML=
-      '<div class="sum"><b>'+escHtml(ranked[0].name)+' '+kpiOf(ranked[0].id).kpi.toFixed(1)+'</b><span>当前榜首 KPI</span></div>'
-      +'<div class="sum"><b>'+totalDone+' / '+totalTaken+'</b><span>全员已完成 / 接单</span></div>'
+      '<div class="sum"><b>'+(totalKpi/members.length).toFixed(1)+'</b><span>全员平均 KPI</span></div>'
+      +'<div class="sum"><b>'+totalDone+'</b><span>今日完成任务</span></div>'
       +'<div class="sum"><b>'+(totalTaken?Math.round(totalDone/totalTaken*100):0)+'%</b><span>全员完成率</span></div>'
-      +'<div class="sum"><b>'+(totalKpi/members.length).toFixed(1)+'</b><span>全员平均 KPI</span></div>';
+      +'<div class="sum"><b>'+escHtml(ranked[0].name)+' '+kpiOf(ranked[0].id).kpi.toFixed(1)+'</b><span>当前榜首</span></div>';
   }
   list.innerHTML=ranked.map(function(m,i){
     var a=ABILITY[m.id], st=kpiOf(m.id);
     var rate=st.taken?Math.round(st.done/st.taken*100):0;
     return '<button type="button" class="kpiRow'+(i===0?" first":"")+'" data-member="'+m.id+'" role="listitem"'
-      +' aria-label="第 '+(i+1)+' 名 '+escHtml(m.name)+'，KPI '+st.kpi.toFixed(1)+'，已完成 '+st.done+' 项，点开看详情">'
+      +' aria-label="第 '+(i+1)+' 名 '+escHtml(m.name)+'，'+escHtml(a.role)+'，KPI '+st.kpi.toFixed(1)
+      +'，完成 '+st.done+' / 接单 '+st.taken+'，完成率 '+(st.taken?rate+"%":"暂无")+'，点开看详情">'
       +'<span class="kpiRank">'+(i+1)+'</span>'
-      +'<span class="kpiWho"><span class="nm">'+escHtml(m.name)+(i===0?'<span class="crown">★ 榜首</span>':"")+'</span>'
-      +'<span class="role" style="display:block">'+escHtml(a.role)+'</span>'
-      +'<span class="kpiTags">'+a.tags.map(function(t){return "<i>"+escHtml(t)+"</i>";}).join("")+'</span></span>'
-      +'<span class="kpiSparkWrap">'+sparkSvg(st.history,a.color,96,34)+'</span>'
-      +'<span class="kpiScore"><span class="num kpiNum" data-id="'+m.id+'">'+st.kpi.toFixed(1)+'</span><br>'+deltaHtml(st.lastDelta)+'</span>'
-      +'<span class="kpiTasks">完成 <b>'+st.done+'</b> / 接单 '+st.taken+'<br>完成率 '+(st.taken?rate+"%":"—")
+      +'<span class="kpiWho"><span class="nm">'+escHtml(m.name)+(i===0?'<span class="crown">★</span>':"")+'</span></span>'
+      +'<span class="kpiRole">'+escHtml(a.role)+'</span>'
+      +'<span class="kpiScore"><span class="num kpiNum" data-id="'+m.id+'">'+st.kpi.toFixed(1)+'</span></span>'
+      +'<span class="kpiDelta">'+deltaHtml(st.lastDelta)+'</span>'
+      +'<span class="kpiTasks"><b>'+st.done+'</b> / '+st.taken
       +'<span class="kpiBar" style="display:block"><i style="width:'+rate+'%"></i></span></span>'
+      +'<span class="kpiRate">'+(st.taken?rate+"%":"—")+'</span>'
+      +'<span class="kpiSparkWrap">'+sparkSvg(st.history,a.color,96,30)+'</span>'
       +'</button>';
   }).join("");
   Array.prototype.forEach.call(list.querySelectorAll(".kpiRow"),function(row){
     row.addEventListener("click",function(){
       var m=members.filter(function(x){return x.id===row.dataset.member;})[0];
       setKpiPanelOpen(false);
-      if(m&&typeof openCard==="function"){ openCard(m); showToast("已打开 "+m.name+" 的业绩详情"); }
+      if(m&&typeof openCard==="function"){ openCard(m); showToast("已打开 "+m.name+" 的详情"); }
     });
     var oldTop=oldPos[row.dataset.member];
     if(oldTop!==undefined&&!(typeof reducedMotion!=="undefined"&&reducedMotion)){
@@ -1501,26 +1514,42 @@ function scheduleKpiRender(){
   kpiRenderTimer=setTimeout(function(){ kpiRenderTimer=null; renderKpiPanel(); },70);
 }
 var kpiPanelEl=document.getElementById("kpiPanel");
+var kpiBackdropEl=document.getElementById("kpiBackdrop");
+var kpiOpenedAt=0;
 var btnKpiEl=document.getElementById("btnKpi");
 function isKpiPanelOpen(){ return kpiPanelEl&&kpiPanelEl.classList.contains("open"); }
 function setKpiPanelOpen(open){
   if(!kpiPanelEl||isKpiPanelOpen()===open) return;
   kpiPanelEl.classList.toggle("open",open);
+  kpiPanelEl.style.transform="";
+  if(kpiBackdropEl) kpiBackdropEl.classList.toggle("open",open);
   kpiPanelEl.setAttribute("aria-hidden",open?"false":"true");
   if("inert" in kpiPanelEl) kpiPanelEl.inert=!open;
   if(btnKpiEl) btnKpiEl.setAttribute("aria-expanded",open?"true":"false");
-  if(open) renderKpiPanel();
+  if(open){ kpiOpenedAt=Date.now(); renderKpiPanel(); }
 }
 if(kpiPanelEl&&"inert" in kpiPanelEl) kpiPanelEl.inert=true;
-if(btnKpiEl) bindInstant(btnKpiEl,function(){
-  var open=!isKpiPanelOpen();
-  setKpiPanelOpen(open);
-  var top=kpiRanking()[0];
-  showToast(open?("业绩看板已打开：榜首 "+top.name+"（KPI "+kpiOf(top.id).kpi.toFixed(1)+"）"):"业绩看板已收起",false,1800);
-});
+if(btnKpiEl){
+  var kpiBtnDownAt=0;
+  var toggleKpiSheet=function(){
+    var open=!isKpiPanelOpen();
+    setKpiPanelOpen(open);
+    var top=kpiRanking()[0];
+    showToast(open?("汇总表已打开：榜首 "+top.name+"（KPI "+kpiOf(top.id).kpi.toFixed(1)+"）"):"汇总表已收起，回到办公室",false,1800);
+  };
+  btnKpiEl.addEventListener("pointerdown",function(ev){
+    if(ev.pointerType==="mouse"&&ev.button!==0) return;
+    kpiBtnDownAt=Date.now();
+    toggleKpiSheet();
+  },{passive:true});
+  btnKpiEl.addEventListener("click",function(){
+    if(Date.now()-kpiBtnDownAt<700) return; /* 同一次点按已在按下时处理 */
+    toggleKpiSheet(); /* 键盘 Enter/空格走这里 */
+  });
+}
 var btnKpiCloseEl=document.getElementById("btnKpiClose");
 if(btnKpiCloseEl) bindInstant(btnKpiCloseEl,function(){
-  setKpiPanelOpen(false); showToast("业绩看板已收起",false,1400);
+  setKpiPanelOpen(false); showToast("汇总表已收起，回到办公室",false,1400);
 });
 var kpiResetArmed=false,kpiResetTimer=null;
 var btnKpiResetEl=document.getElementById("btnKpiReset");
@@ -1941,10 +1970,8 @@ function makeTag(item,dy,isZone){
   b.dataset.id=item.id;
   if(item.status||!isZone){
     b.dataset.status=item.status||"working";
-    b.innerHTML='<span class="dot"></span>'+item.tag
-      +(!isZone&&typeof ABILITY!=="undefined"&&ABILITY[item.id]
-        ?'<span class="tagKpi" title="KPI"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"><path d="M8 21h8M12 17v4M7 4h10v6a5 5 0 0 1-10 0V4Z"/><path d="M7 6H4a1 1 0 0 0-1 1c0 2.2 1.8 4 4 4M17 6h3a1 1 0 0 1 1 1c0 2.2-1.8 4-4 4"/></svg><span class="tagKpiNum">'+Math.round(kpiOf(item.id).kpi)+'</span></span>'
-        :"");
+    /* 名牌只留状态点+名字/职位,业绩数字统一收进底部汇总表 */
+    b.innerHTML='<span class="dot"></span>'+item.tag;
   }else{
     b.textContent=item.tag;
   }
@@ -2369,7 +2396,7 @@ function renderTransform(){
   }
   if(bsv!==lastBs){
     lastBs=bsv;
-    var bsEls=stage.querySelectorAll(".bubble,.kpiFloat");
+    var bsEls=stage.querySelectorAll(".bubble");
     for(var j=0;j<bsEls.length;j++) bsEls[j].style.setProperty("--bs",bsv);
   }
 }
@@ -2492,7 +2519,7 @@ function focalZoom(newScale,focal){
 }
 function isUiTarget(ev){
   /* 名牌不算 UI 障碍:在名牌上起手也能拖动旋转,点按仍打开详情 */
-  return ev.target.closest&&ev.target.closest("#taskBoard,#legend,#controls,#card,#kpiPanel");
+  return ev.target.closest&&ev.target.closest("#taskBoard,#legend,#controls,#card,#kpiPanel,#kpiBackdrop");
 }
 
 sceneWrap.addEventListener("pointerdown",function(ev){
@@ -5071,6 +5098,81 @@ function runPipelineApi(text,done){
   }
   next();
 }
+
+/* ===== 汇总表手势:底部上滑打开 / 拖标题区下滑关闭 / 点遮罩或 Esc 关闭 ===== */
+(function(){
+  var panel=document.getElementById("kpiPanel");
+  var head=panel?panel.querySelector(".kpiHead"):null;
+  var backdrop=document.getElementById("kpiBackdrop");
+  function closeSheet(){
+    setKpiPanelOpen(false);
+    showToast("汇总表已收起，回到办公室",false,1400);
+  }
+  if(backdrop) backdrop.addEventListener("click",function(){
+    if(Date.now()-kpiOpenedAt<500) return;
+    closeSheet();
+  });
+  document.addEventListener("keydown",function(ev){
+    if(ev.key==="Escape"&&isKpiPanelOpen()) closeSheet();
+  });
+  /* 下滑关闭:拖标题区/把手跟手下移,过阈值或快速下滑松手关闭,否则回弹 */
+  var drag=null;
+  if(head&&panel){
+    head.addEventListener("pointerdown",function(ev){
+      if(ev.target.closest&&ev.target.closest("#btnKpiClose")) return;
+      drag={id:ev.pointerId,y0:ev.clientY,dy:0,t0:Date.now()};
+      try{ head.setPointerCapture(ev.pointerId); }catch(e){}
+    });
+    head.addEventListener("pointermove",function(ev){
+      if(!drag||ev.pointerId!==drag.id) return;
+      drag.dy=Math.max(0,ev.clientY-drag.y0);
+      panel.classList.add("dragging");
+      panel.style.transform="translate(-50%,"+drag.dy+"px)";
+    });
+    var endDrag=function(ev){
+      if(!drag||ev.pointerId!==drag.id) return;
+      var dy=drag.dy, fast=dy>36&&(Date.now()-drag.t0)<280;
+      drag=null;
+      panel.classList.remove("dragging");
+      panel.style.transform="";
+      if(dy>90||fast) closeSheet();
+    };
+    head.addEventListener("pointerup",endDrag);
+    head.addEventListener("pointercancel",endDrag);
+  }
+  /* 上滑打开:在场景底部条带向上滑(避开按键与名牌);触发后视角恢复起手快照,
+     这一划不带偏旋转,与场景拖动互不打架 */
+  var wrap=document.getElementById("sceneWrap"), swipe=null;
+  if(wrap){
+    wrap.addEventListener("pointerdown",function(ev){
+      swipe=null;
+      if(isKpiPanelOpen()) return;
+      if(ev.target.closest&&ev.target.closest("#controls,#taskBoard,#card,#kpiPanel,#kpiBackdrop,.tag")) return;
+      var r=wrap.getBoundingClientRect();
+      if(ev.clientY<r.bottom-76) return;
+      swipe={id:ev.pointerId,x0:ev.clientX,y0:ev.clientY,hit:false,
+        snap:(typeof tgt!=="undefined")?{th:tgt.th,k:tgt.k,sc:tgt.sc,px:tgt.px,py:tgt.py}:null};
+    },{passive:true});
+    wrap.addEventListener("pointermove",function(ev){
+      if(!swipe||ev.pointerId!==swipe.id) return;
+      var dx=ev.clientX-swipe.x0, dy=ev.clientY-swipe.y0;
+      if(!swipe.hit&&dy<-54&&Math.abs(dy)>Math.abs(dx)*1.25){
+        swipe.hit=true;
+        setKpiPanelOpen(true);
+        showToast("汇总表已打开：KPI、业绩与统计都在这里",false,1800);
+      }
+      if(swipe.hit&&swipe.snap&&typeof tgt!=="undefined"){
+        tgt.th=swipe.snap.th; tgt.k=swipe.snap.k; tgt.sc=swipe.snap.sc;
+        tgt.px=swipe.snap.px; tgt.py=swipe.snap.py;
+        if(typeof velTh!=="undefined"){ velTh=0; velK=0; velPx=0; velPy=0; }
+        if(typeof ensureLoop==="function") ensureLoop();
+      }
+    },{passive:true});
+    var endSwipe=function(ev){ if(swipe&&ev.pointerId===swipe.id) swipe=null; };
+    wrap.addEventListener("pointerup",endSwipe,{passive:true});
+    wrap.addEventListener("pointercancel",endSwipe,{passive:true});
+  }
+})();
 
 /* 安全网:指令框/控制区内任何按钮被点,300ms 内必有可见反馈 */
 document.addEventListener("click",function(ev){
