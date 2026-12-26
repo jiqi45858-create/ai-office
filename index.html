@@ -1473,8 +1473,10 @@ function P(u,v,z){
   return [600+(u-0.5)*EU[0]+(v-0.5)*EV[0],
           400+(u-0.5)*EU[1]+(v-0.5)*EV[1]-z*ZS];
 }
-/* 默认视角投影:精灵(人物/植物/显示器等)按默认视角绘制一次,
-   旋转时只用 transform 平移到新锚点,保持直立、不镜像、动画不断。 */
+/* 默认视角投影:只用于精灵(人物/植物/显示器等)的本地绘制坐标。
+   精灵本体是直立 billboard,绘制一次;每帧用同一投影 P() 算出其世界锚点
+   (u,v,z) 的屏幕位置再平移过去——锚点与地板/墙/家具/名牌/气泡共用
+   同一相机(theta/k/缩放/平移),旋转只换视角,世界位置纹丝不动。 */
 function Pd(u,v,z){
   z=z||0;
   return [600+(u-0.5)*968-(v-0.5)*369,
@@ -1623,7 +1625,7 @@ var members=[
  {id:"deepseek",name:"DeepSeek",tag:"DeepSeek",area:"靠窗工位",u:0.655,v:0.415,hair:"#2c3e70",tagDy:-64,style:"spiky",shirt:"#dfe8fb",skin:"#ffd9b8",desc:"深度推理担当，难题先过他这一关。"},
  {id:"gpt",name:"ChatGPT",tag:"ChatGPT · 见习顾问",area:"见习顾问（待充值上岗）· 开放工位",u:0.465,v:0.865,hair:"#7d8b99",tagDy:-66,style:"short",shirt:"#dff0ee",skin:"#ffd9b8",desc:"Key 已接通，但 OpenAI 账户还没充值，至今没有产出，先定为见习顾问观摩学习；等账户充值后重新考核，再定正式岗位。"},
  {id:"github",name:"GitHub",tag:"GitHub · 开源代码",cls:"github",area:"开放工位 · 新朋友",u:0.655,v:0.64,hair:"#24292f",tagDy:-97,style:"spiky",shirt:"#24292f",skin:"#ffd9b8",desc:"欢迎新朋友 GitHub 加入办公室！负责开源代码：维护开源仓库、跟进开源项目，把好用的代码和文档整理出来分享给大家。"},
- {id:"altare",name:"Altare",tag:"Altare",area:"服务器间",u:0.85,v:0.6,hair:"#ece7db",style:"spiky",shirt:"#f4f1ea",skin:"#ffe3c9",standing:true,desc:"守着服务器间，盯着机柜和副屏，保障系统稳定运行。"}
+ {id:"altare",name:"Altare",tag:"Altare",area:"服务器间",u:0.848,v:0.545,hair:"#ece7db",style:"spiky",shirt:"#f4f1ea",skin:"#ffe3c9",standing:true,desc:"守着服务器间，盯着机柜和副屏，保障系统稳定运行。"}
 ];
 /* CEO Muse 分配的任务:每人一项,绝不闲着 */
 var TASK_POOL={
@@ -2271,13 +2273,13 @@ function buildObjects(){
   add(0.845,0.415,function(){ return desk(0.81,0.365,0.075,0.10); });
   add(0.848,0.41,laptop(0.848,0.41),-4,{z:29});
   add(0.822,0.45,plant(0.822,0.45,0.42),-6,{z:29});
-  /* 服务器机柜(排开加高,指示灯只在正面朝向观察者时画) */
+  /* 服务器机柜(高度压到 80:任何角度都不把 Altare 整个人挡死;指示灯只在正面朝向观察者时画) */
   [0.888,0.932,0.976].forEach(function(ru){
     add(ru,0.70,function(){
-      var rack=box(ru,0.50,0.036,0.20,102,"#3d4557","#262d3b","#1a2029");
+      var rack=box(ru,0.50,0.036,0.20,80,"#3d4557","#262d3b","#1a2029");
       if(EV[1]>0){
         for(var r=0;r<7;r++){
-          var z=16+r*12.5;
+          var z=13+r*9.5;
           rack+=line(P(ru+0.004,0.70,z),P(ru+0.032,0.70,z),"rgba(255,255,255,.14)",2);
           rack+=circ(P(ru+0.009,0.70,z+5),2.2,r%2?"#57e6a9":"#5ac8fa",'opacity="0.9"');
           rack+=circ(P(ru+0.02,0.70,z+5),1.8,"rgba(255,255,255,.5)");
@@ -2320,7 +2322,7 @@ function buildObjects(){
   add(0.90,0.15,pendant(0.90,0.15),-140,{z:112});
   /* 人物 */
   members.forEach(function(m,idx){
-    var it=add(m.u,m.v,character(m,idx),1);
+    var it=add(m.u,m.v,character(m,idx),14); /* 深度+14:坐在桌后也压过桌面/显示器下沿,人不被自己的桌子吞掉 */
     it.member=m; it.bu=m.u; it.bv=m.v; m.item=it; /* bu/bv:精灵绘制锚点(工位),走动时只挪投影位置 */
   });
 }
@@ -2348,19 +2350,22 @@ baseG.innerHTML=buildBase();
 
 var zones=[
  {id:"z-boss",tag:"总经理室",u:0.01,v:0.02,dy:-105,area:"办公区 · 左上",desc:"总经理 Alex 的办公室，玻璃隔断，采光很好。",statusText:"区域"},
- {id:"z-lead",tag:"CEO办公室",u:0.245,v:0.02,dy:-138,area:"办公区 · 左上",desc:"CEO Muse 的办公室，紧挨着总经理室。",statusText:"区域"},
- {id:"z-rest",tag:"休息区",u:0.02,v:0.44,dy:-70,area:"办公区 · 左侧",desc:"浅蓝沙发、坐垫和茶几，累了就来这里躺一会儿。",statusText:"区域"},
- {id:"z-open",tag:"开放工位",u:0.70,v:0.96,dy:-6,area:"办公区 · 中部",desc:"圆桌加开放工位，方便随时凑一起讨论。",statusText:"区域"},
- {id:"z-meet",tag:"会议室",u:0.95,v:0.03,dy:-128,area:"办公区 · 右侧",desc:"玻璃会议室，大桌能围坐十人，白板上是本季度的柱状图。",statusText:"区域"},
- {id:"z-mac",tag:"MacBook",u:0.845,v:0.335,dy:-118,area:"服务器区旁",desc:"常开的 MacBook，跑着日常的自动化任务。",status:"working"},
- {id:"z-server",tag:"服务器间",u:0.90,v:0.72,dy:-54,area:"办公区 · 右下",desc:"三台黑色机柜，Altare 在这里值守。",status:"working"},
- {id:"z-phone",tag:"手机副屏",u:0.76,v:0.815,dy:-20,area:"服务器区",desc:"手机投屏的副屏，实时显示运行状态。",status:"working"}
+ {id:"z-lead",tag:"CEO办公室",u:0.245,v:0.02,dy:-104,area:"办公区 · 左上",desc:"CEO Muse 的办公室，紧挨着总经理室。",statusText:"区域"},
+ {id:"z-rest",tag:"休息区",u:0.02,v:0.44,dy:-64,area:"办公区 · 左侧",desc:"浅蓝沙发、坐垫和茶几，累了就来这里躺一会儿。",statusText:"区域"},
+ {id:"z-open",tag:"开放工位",u:0.70,v:0.96,dy:-10,area:"办公区 · 中部",desc:"圆桌加开放工位，方便随时凑一起讨论。",statusText:"区域"},
+ {id:"z-meet",tag:"会议室",u:0.95,v:0.03,dy:-104,area:"办公区 · 右侧",desc:"玻璃会议室，大桌能围坐十人，白板上是本季度的柱状图。",statusText:"区域"},
+ {id:"z-mac",tag:"MacBook",u:0.845,v:0.335,dy:-92,area:"服务器区旁",desc:"常开的 MacBook，跑着日常的自动化任务。",status:"working"},
+ {id:"z-server",tag:"服务器间",u:0.90,v:0.72,dy:-96,area:"办公区 · 右下",desc:"三台黑色机柜，Altare 在这里值守。",status:"working"},
+ {id:"z-phone",tag:"手机副屏",u:0.76,v:0.815,dy:-72,area:"服务器区",desc:"手机投屏的副屏，实时显示运行状态。",status:"working"}
 ];
 var tagEls={};
 var tagItems=[]; /* {el,u,v,dy,zone,lastZ} 旋转时逐帧更新位置,名牌始终直立可读 */
+var TAG_DY=-76;  /* 全员名牌统一锚点:底边落在头顶(精灵本地 y≈-73)正上方固定偏移,
+                    不再一人一个高度;横向与头顶严格对齐,永不横移 */
 var stopMotionFn=null; /* 手势模块注入:点名牌时先停下惯性旋转 */
 var lastDragEndAt=0; /* 拖动结束时刻:只在紧随拖动的 click 上防误触,键盘/后续点按不受影响 */
 function makeTag(item,dy,isZone){
+  if(tagEls[item.id]) return; /* 名牌只渲染一层:同一成员/区域恰好一块,绝不重复创建 */
   var b=document.createElement("button");
   b.type="button";
   b.className="tag"+(item.cls?" "+item.cls:"")+(isZone&&!item.status?" zone":"");
@@ -2385,7 +2390,7 @@ function makeTag(item,dy,isZone){
   tagEls[item.id]=b;
   tagItems.push({el:b,u:item.u,v:item.v,dy:dy,zone:isZone,lastZ:-1,id:item.id,member:isZone?null:item,offY:0,w:0,h:0});
 }
-members.forEach(function(m){ makeTag(m,m.tagDy||-72,false); });
+members.forEach(function(m){ makeTag(m,TAG_DY,false); }); /* 全员同一头顶偏移 */
 zones.forEach(function(z){ makeTag(z,z.dy,true); });
 renderKpiPanel();
 
@@ -2590,35 +2595,74 @@ function clampPan(s,slack){
    适配缩放并重新居中——sc=1 时整栋建筑始终完整在画面内且尽量铺满,
    旋转时平滑跟随,不缩成一团也不冲出画面;sc>1 才是用户放大。
    spriteHF/spriteWF:精灵随俯角变矮变窄,俯视时像从上方看下去。 */
+/* 建筑投影凸包:8 个角点投影后的外轮廓。区域标签钳进凸包内,
+   而不是矩形包围盒——菱形建筑的包围盒四角本就在建筑外。 */
+function hullOf(pts){
+  var p=pts.slice().sort(function(a,b){ return a[0]-b[0]||a[1]-b[1]; });
+  function cross(o,a,b){ return (a[0]-o[0])*(b[1]-o[1])-(a[1]-o[1])*(b[0]-o[0]); }
+  var lower=[],upper=[],i,t;
+  for(i=0;i<p.length;i++){
+    while(lower.length>=2&&cross(lower[lower.length-2],lower[lower.length-1],p[i])<=0) lower.pop();
+    lower.push(p[i]);
+  }
+  for(i=p.length-1;i>=0;i--){
+    while(upper.length>=2&&cross(upper[upper.length-2],upper[upper.length-1],p[i])<=0) upper.pop();
+    upper.push(p[i]);
+  }
+  lower.pop(); upper.pop();
+  return lower.concat(upper);
+}
+function rangeAtY(hull,y){ /* 水平线 y 与凸包的交段 [x0,x1] */
+  var xs=[],i,a,b;
+  for(i=0;i<hull.length;i++){
+    a=hull[i]; b=hull[(i+1)%hull.length];
+    if((a[1]<=y&&b[1]>y)||(b[1]<=y&&a[1]>y))
+      xs.push(a[0]+(b[0]-a[0])*(y-a[1])/(b[1]-a[1]));
+  }
+  return xs.length>=2?[Math.min.apply(null,xs),Math.max.apply(null,xs)]:null;
+}
+function rangeAtX(hull,x){ /* 竖直线 x 与凸包的交段 [y0,y1] */
+  var ys=[],i,a,b;
+  for(i=0;i<hull.length;i++){
+    a=hull[i]; b=hull[(i+1)%hull.length];
+    if((a[0]<=x&&b[0]>x)||(b[0]<=x&&a[0]>x))
+      ys.push(a[1]+(b[1]-a[1])*(x-a[0])/(b[0]-a[0]));
+  }
+  return ys.length>=2?[Math.min.apply(null,ys),Math.max.apply(null,ys)]:null;
+}
 var lastTh=NaN,lastK=NaN,lastSc=NaN,lastPx=NaN,lastPy=NaN,lastOrderKey="";
-var lastStructTh=0,lastStructK=K0; /* 视角没变时不重绘结构件,走动帧只挪精灵/名牌/气泡 */
+var lastStructTh=1e9,lastStructK=1e9; /* 结构件上次绘制时的相机参数 */
 var fitCur=1,offXCur=0,offYCur=0,spriteHF=1,spriteWF=1;
-var lastStructAt=0;
 function renderScene(forceStruct){
   updateBasis(cur.th,cur.k);
-  /* 结构件(地板/墙/桌体)重绘是整帧最贵的一步(innerHTML 重建上千 SVG 节点):
-     视角变化小于阈值时肉眼看不出差别,拖动/惯性/动画期间限频重绘,
-     lite(WebView)环境限得更狠;人物/名牌/气泡仍每帧只更新 transform
-     精确跟随,松手落位时 forceStruct 精确重绘,不留错位 */
-  var nowMs=(window.performance&&performance.now)?performance.now():Date.now();
-  var busy=dragging||inertia||!!tween;
-  var structStale=Math.abs(cur.th-lastStructTh)>(busy?(LITE?2.0:1.0):0.6)
-    ||Math.abs(cur.k-lastStructK)>(busy&&LITE?0.008:0.004);
+  /* 单一投影、同帧绘制(旋转时人物/模型跟着绕圈、名牌脱节的根治):
+     地板/墙/家具(结构件)与人物/名牌/气泡必须用同一相机参数在同一帧里
+     一起更新。旧版为省性能把结构件限频重绘(拖动时滞后人物最多 90ms),
+     于是地板桌体慢半拍、人物名牌先转过去,看起来像人物模型自己在绕圈、
+     家具与地板错位。现在只要 theta/k 变了哪怕一点,结构件就在本帧按
+     新投影重绘,人物锚点也用同一投影算——两者永远严丝合缝。
+     相机没动时(走动帧)结构件几何本来就不变,跳过重绘不产生任何滞后。 */
   var viewChanged=!!forceStruct
-    ||(structStale&&(!busy||nowMs-lastStructAt>=(LITE?90:50)));
+    ||Math.abs(cur.th-lastStructTh)>0.0001
+    ||Math.abs(cur.k-lastStructK)>0.000001;
   if(viewChanged){
     baseG.innerHTML=buildBase();
-    lastStructTh=cur.th; lastStructK=cur.k; lastStructAt=nowMs;
+    lastStructTh=cur.th; lastStructK=cur.k;
   }
   var corners=[[0,0,0],[1,0,0],[1,1,0],[0,1,0],[0,0,118],[1,0,118],[1,1,118],[0,1,118]];
-  var minX=1e9,maxX=-1e9,minY=1e9,maxY=-1e9,ci,cp;
+  var minX=1e9,maxX=-1e9,minY=1e9,maxY=-1e9,ci,cp,cornerPts=[];
   for(ci=0;ci<corners.length;ci++){
     cp=P(corners[ci][0],corners[ci][1],corners[ci][2]);
+    cornerPts.push(cp);
     if(cp[0]<minX)minX=cp[0]; if(cp[0]>maxX)maxX=cp[0];
     if(cp[1]<minY)minY=cp[1]; if(cp[1]>maxY)maxY=cp[1];
   }
-  /* 包围盒含地板基座下沿与名牌上沿边距;fitCur 把它适配进可用场景区 */
-  viewBBox={minX:minX-16,maxX:maxX+16,minY:minY-14,maxY:maxY+26}; /* 含地面影子,完整入框 */
+  /* 包围盒含地板基座下沿与名牌边距(左右各 34:贴边成员的名牌不被场景卡裁掉);
+     fitCur 把它适配进可用场景区 */
+  viewBBox={minX:minX-34,maxX:maxX+34,minY:minY-26,maxY:maxY+26};
+  var hull=hullOf(cornerPts.map(function(p){
+    return [(p[0]-40)/1120*stageW,(p[1]-85)/575*stageH];
+  }));
   var bw=(viewBBox.maxX-viewBBox.minX)/1120*stageW;
   var bh=(viewBBox.maxY-viewBBox.minY)/575*stageH;
   var fitCap=(wrapW&&wrapH&&wrapW<wrapH*1.1)?3.2:1.18; /* 横屏大屏不无限放大,竖屏铺满 */
@@ -2664,26 +2708,28 @@ function renderScene(forceStruct){
       item.depth=P(item.u,item.v)[1]+item.dy;
     }
   }
-  /* 深度排序+DOM 搬移只在结构件重绘/静止/走动时做:拖动帧里跳过,
-     遮挡关系最多滞后一个结构帧(≤90ms),换每帧省一次排序与节点搬移 */
-  if(viewChanged||!busy){
-    var sorted=E.slice().sort(function(x,y){ return x.depth-y.depth; });
-    var key=sorted.map(function(x){ return x.idx; }).join(",");
-    if(key!==lastOrderKey){
-      lastOrderKey=key;
-      for(i=0;i<sorted.length;i++){
-        if(objG.children[i]!==sorted[i].el){
-          objG.insertBefore(sorted[i].el,objG.children[i]||null);
-        }
+  /* 深度排序每帧都做(约百个物件,排序开销可忽略;DOM 只在顺序真变时搬移):
+     转到背面时人物/家具遮挡关系与视角同帧更新,不滞后、不穿帮 */
+  var sorted=E.slice().sort(function(x,y){ return x.depth-y.depth; });
+  var key=sorted.map(function(x){ return x.idx; }).join(",");
+  if(key!==lastOrderKey){
+    lastOrderKey=key;
+    for(i=0;i<sorted.length;i++){
+      if(objG.children[i]!==sorted[i].el){
+        objG.insertBefore(sorted[i].el,objG.children[i]||null);
       }
     }
   }
-  /* 名牌:跟随锚点,本身不旋转不镜像;近的压在远的上面。
-     俯视时人物/墙体变矮,名牌高度同步收拢,贴回头顶附近。
-     重叠避让:成员名牌优先,相撞时上下错开(平滑过渡),不脱离本人太远 */
+  /* 名牌:锚点与人物脚底共用同一投影 P(),名牌底边落在头顶正上方
+     固定偏移(TAG_DY×spriteHF),本身始终直立、不旋转不镜像。
+     成员名牌横向永不偏移(中心与头顶严格对齐),相撞时只向下小幅
+     错开(≤36px)且同帧生效、不做平滑拖尾;区域标签只在小范围内
+     避让,并钳制在建筑包围盒内,绝不飘到建筑外。 */
   var zoneDyF=clampN(0.25+0.75*ZS,0.3,1.08);
   var effNow=cur.sc*fitCur;
   var tsNow=clampN(1/Math.pow(effNow,0.42),0.66,1.2);
+  var bbL=(viewBBox.minX-40)/1120*stageW, bbR=(viewBBox.maxX-40)/1120*stageW;
+  var bbT=(viewBBox.minY-85)/575*stageH, bbB=(viewBBox.maxY-85)/575*stageH;
   for(i=0;i<tagItems.length;i++){
     var t=tagItems[i], an=t.member?P(t.member.cu,t.member.cv):P(t.u,t.v);
     var dyEff=t.dy*(t.zone?zoneDyF:spriteHF);
@@ -2692,25 +2738,17 @@ function renderScene(forceStruct){
     var z=(t.zone?12:20)+Math.round(clampN((an[1]-120)/480,0,1)*(t.zone?6:10));
     if(z!==t.lastZ){ t.lastZ=z; t.el.style.zIndex=z; }
   }
-  /* 重叠避让是 O(n²) 搜索:拖动/惯性帧里冻结上一帧的错开量,
-     名牌仍每帧跟随锚点平移;静止/走动/落位时再精确避让 */
-  var avoidTags=!busy||!!forceStruct;
   var placed=[];
-  var order=avoidTags?tagItems.slice().sort(function(a,b){
-    if(a.zone!==b.zone) return a.zone?1:-1;
+  var order=tagItems.slice().sort(function(a,b){
+    if(a.zone!==b.zone) return a.zone?1:-1; /* 成员名牌优先占位,区域标签让行 */
     return a._ty-b._ty;
-  }):tagItems;
+  });
   for(i=0;i<order.length;i++){
     var tg=order[i];
     var w=(tg.w||70)*tsNow, h=(tg.h||18)*tsNow;
-    var off=0, pass, j;
-    var offX=0;
-    if(!avoidTags){
-      /* 冻结错开量,只更新锚点位置(下方统一写 --tx/--ty) */
-    }else if(tg.zone){
-      /* 区域标签:成员名牌优先占位,相撞时在小范围内上下左右找最近空位,
-         避免被名牌压住点不到(如竖屏 CEO办公室),又不飘离本区域太远 */
-      var cands=[], dxs=[0,-36,36,-72,72], dys=[0,-1,1,-2,2], di, dj;
+    var off=0, offX=0, pass, j;
+    if(tg.zone){
+      var cands=[], dxs=[0,-30,30,-60,60], dys=[0,-1,1,-2,2], di, dj;
       for(di=0;di<dxs.length;di++) for(dj=0;dj<dys.length;dj++)
         cands.push([dxs[di],dys[dj]*(h+3)]);
       cands.sort(function(a,b){
@@ -2726,8 +2764,8 @@ function renderScene(forceStruct){
         }
         if(!hit){ offX=cand[0]; off=cand[1]; break; }
       }
+      off=clampN(off,-34,34); offX=clampN(offX,-60,60);
     }else{
-      /* 成员名牌:按期望位置从上到下排,相撞只向下堆叠错开(不上下振荡) */
       for(pass=0;pass<3;pass++){
         var changed=false;
         for(j=0;j<placed.length;j++){
@@ -2740,18 +2778,31 @@ function renderScene(forceStruct){
         }
         if(!changed) break;
       }
+      off=clampN(off,0,36); /* 只向下错开且有上限,名牌不离开本人 */
     }
-    if(avoidTags){
-      off=clampN(off,tg.zone?-44:0,52);
-      if(!tg._avoidInit||Math.abs(off-(tg.offY||0))>6){ tg.offY=off; tg._avoidInit=true; }
-      else tg.offY=(tg.offY||0)+(off-(tg.offY||0))*0.85;
-      if(Math.abs(off-tg.offY)<0.2) tg.offY=off;
-      if(Math.abs(offX-(tg.offX||0))>6) tg.offX=offX;
-      else tg.offX=(tg.offX||0)+(offX-(tg.offX||0))*0.85;
-      if(Math.abs(offX-tg.offX)<0.2) tg.offX=offX;
-      placed.push({cx:tg._tx+tg.offX,w:w,top:tg._ty+tg.offY-h,bottom:tg._ty+tg.offY});
+    tg.offY=off; tg.offX=offX; /* 同帧生效:旋转时名牌不拖尾、不脱节 */
+    var fx=tg._tx+offX, fy=tg._ty+off;
+    if(tg.zone){
+      fx=clampN(fx,bbL+w/2-6,bbR-w/2+6);
+      fy=clampN(fy,bbT+h-2,bbB);
+      /* 再按标签实际宽高钳进建筑投影凸包:整块标签都在建筑轮廓内,
+         不越出左右地板边、不飘到建筑上边缘之外 */
+      for(var hi2=0;hi2<3;hi2++){
+        /* 按标签上/下两条边与凸包的交段钳横向,按左/右两条边钳纵向:
+           斜边处整块标签(含四角)都在建筑轮廓内 */
+        var loX=-1e9,hiX=1e9,loY=-1e9,hiY=1e9,rx,ry;
+        rx=rangeAtY(hull,fy-h+2); if(rx){ loX=Math.max(loX,rx[0]+w/2-4); hiX=Math.min(hiX,rx[1]-w/2+4); }
+        rx=rangeAtY(hull,fy-2);   if(rx){ loX=Math.max(loX,rx[0]+w/2-4); hiX=Math.min(hiX,rx[1]-w/2+4); }
+        if(hiX>=loX) fx=clampN(fx,loX,hiX);
+        ry=rangeAtX(hull,fx-w/2+4); if(ry){ loY=Math.max(loY,ry[0]+h-2); hiY=Math.min(hiY,ry[1]); }
+        ry=rangeAtX(hull,fx+w/2-4); if(ry){ loY=Math.max(loY,ry[0]+h-2); hiY=Math.min(hiY,ry[1]); }
+        if(hiY>=loY) fy=clampN(fy,loY,hiY);
+      }
+    }else{
+      fy=clampN(fy,bbT+4,bbB);           /* 横向与头顶对齐不动,只防冲出建筑顶部 */
     }
-    var txv=(tg._tx+(tg.offX||0)).toFixed(1), tyv=(tg._ty+(tg.offY||0)).toFixed(1);
+    placed.push({cx:fx,w:w,top:fy-h,bottom:fy});
+    var txv=fx.toFixed(1), tyv=fy.toFixed(1);
     if(txv!==tg._ltx){ tg._ltx=txv; tg.el.style.setProperty("--tx",txv+"px"); }
     if(tyv!==tg._lty){ tg._lty=tyv; tg.el.style.setProperty("--ty",tyv+"px"); }
   }
@@ -2767,7 +2818,7 @@ function renderScene(forceStruct){
       if(!m) continue;
       var c=P(m.cu,m.cv);
       var bl=((c[0]-40)/1120*100).toFixed(2)+"%";
-      var bt=((c[1]+((m.tagDy||-72)-30)*spriteHF-85)/575*100).toFixed(2)+"%";
+      var bt=((c[1]+(TAG_DY-30)*spriteHF-85)/575*100).toFixed(2)+"%";
       if(bubbles[i].style.left!==bl) bubbles[i].style.left=bl;
       if(bubbles[i].style.top!==bt) bubbles[i].style.top=bt;
     }
@@ -4394,10 +4445,12 @@ function showBubble(member,text,holdMs){
   var b=document.createElement("div");
   b.className="bubble"; b.dataset.for=member.id;
   if(typeof lastBs!=="undefined"&&lastBs) b.style.setProperty("--bs",lastBs);
-  b.innerHTML='<span class="bname" style="color:'+(tg?tg.color:member.hair)+'">'
-    +escHtml(member.name)+'</span><span class="btext"></span>';
+  /* 气泡只说内容、不再带名字:名字只出现在头顶那一块名牌上,
+     避免同一成员看起来有两块名牌;用左侧色条区分是谁在说话 */
+  b.innerHTML='<span class="btext"></span>';
+  b.style.borderLeft="3px solid "+(tg?tg.color:member.hair);
   b.style.left=((c[0]-40)/1120*100)+"%";
-  b.style.top=((c[1]+((member.tagDy||-72)-30)*spriteHF-85)/575*100)+"%";
+  b.style.top=((c[1]+(TAG_DY-30)*spriteHF-85)/575*100)+"%";
   stage.appendChild(b);
   var span=b.querySelector(".btext"), full=String(text||"");
   var typeMs=0;
@@ -4561,8 +4614,10 @@ function walkFrame(now){
   walkFrame._lr=now;
   var dt=walkLastT?Math.min(50,now-walkLastT):16;
   walkLastT=now;
-  /* 用户拖动旋转时暂停走动推进,把帧预算全留给手势跟随;松手自动续走 */
-  if(dragging){ walkRaf=requestAnimationFrame(walkFrame); return; }
+  /* 旋转期间(拖动/惯性/复位动画)暂停走动推进:人物锚定在路径点上
+     随视角一起转,不边走边转造成视觉混乱;视角停稳后原地续走,不跳变 */
+  if(dragging||inertia||tween||Math.abs(tgt.th-cur.th)>0.5||Math.abs(tgt.k-cur.k)>0.005){
+    walkRaf=requestAnimationFrame(walkFrame); return; } /* 键盘转角未停稳时同样暂停 */
   var finished=[];
   walkers.forEach(function(w){
     var remain=WALK_SPEED*dt/1000;
@@ -4578,7 +4633,7 @@ function walkFrame(now){
       var len2=segLenPx(a2,b2), t=w.seg>=w.pts.length-1?1:clampN(w.segDist/len2,0,1);
       w.m.cu=a2[0]+(b2[0]-a2[0])*t;
       w.m.cv=a2[1]+(b2[1]-a2[1])*t;
-      var dx=Pd(b2[0],b2[1])[0]-Pd(a2[0],a2[1])[0];
+      var dx=P(b2[0],b2[1])[0]-P(a2[0],a2[1])[0]; /* 朝向按当前视角算,转到背面也不反着走 */
       if(Math.abs(dx)>4) w.m.face=dx<0?-1:1;
     }
     if(w.seg>=w.pts.length-1) finished.push(w);
@@ -4649,7 +4704,7 @@ function walkReturn(m,from,autonomous){
   return m.returnPromise;
 }
 function faceTowards(m,other){
-  m.face=Pd(other.cu,other.cv)[0]>=Pd(m.cu,m.cv)[0]?1:-1;
+  m.face=P(other.cu,other.cv)[0]>=P(m.cu,m.cv)[0]?1:-1; /* 按当前视角朝向对方 */
   renderScene();
 }
 var choreoActive=0;
@@ -4899,7 +4954,7 @@ function runActivity(m){
 members.forEach(function(m,i){ m.coolUntil=Date.now()+(LITE?22000+i*7000:14000+i*5000); });
 setInterval(function(){
   if(!autonomousOn||reducedMotion||document.hidden) return;
-  if(choreoActive>0||dailyRunning||dragging) return;
+  if(choreoActive>0||dailyRunning||dragging||inertia||tween) return;
   var autoWalkers=walkers.filter(function(w){ return w.autonomous; }).length;
   if(autoWalkers>=(LITE?1:2)) return;
   if(Math.random()<(LITE?0.62:0.45)) return;
