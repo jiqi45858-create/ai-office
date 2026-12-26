@@ -1183,6 +1183,20 @@
   #btnKpiReset.confirm{background:#d92d20;color:#fff}
   .setFoot .note{font-size:12px;color:#8aa696}
 
+  /* 记忆与学习(成员详情) */
+  #cardBrain{margin-top:12px;padding:11px 13px;border-radius:13px;background:rgba(47,191,155,.08);box-shadow:inset 0 0 0 1px rgba(47,191,155,.35)}
+  #cardBrain .cbHead{display:flex;flex-wrap:wrap;gap:4px 10px;align-items:baseline}
+  #cardBrain .cbHead>span:first-child{font-size:13.5px;font-weight:800;color:#5fd6c0}
+  #cardBrain .cbMeta{font-size:11.5px;color:#9db8ab}
+  #cardBrain .cbThink{font-size:12.5px;color:#c4d8cd;line-height:1.55;margin-top:6px}
+  #cardBrain .cbStyle{font-size:12px;color:#e8c766;line-height:1.55;margin-top:4px}
+  #cardBrain .cbNotes{margin:8px 0 0;padding:0;list-style:none}
+  #cardBrain .cbNotes li{font-size:12.5px;color:#e9f2ec;line-height:1.55;padding:5px 0;border-top:1px dashed rgba(47,191,155,.25)}
+  #cardBrain .cbKind{display:inline-block;font-size:10.5px;font-weight:700;color:#17352c;background:#5fd6c0;border-radius:999px;padding:1px 7px;margin-right:6px;vertical-align:1px}
+  #cardBrain .cbCount{color:#e8c766;font-weight:700}
+  #cardBrain .cbEmpty{font-size:12.5px;color:#8aa696;line-height:1.6;margin-top:6px}
+  .deskWho .brainLine{font-size:11.5px;color:#5fd6c0;line-height:1.45;margin-top:2px;
+    display:-webkit-box;-webkit-line-clamp:2;-webkit-box-orient:vertical;overflow:hidden}
   [hidden]{display:none!important}
   #pageFoot{text-align:center;font-size:12px;color:#6f8a7c;padding:4px 0 2px}
   #toast{background:rgba(16,48,40,.96);color:#f3e5bb;box-shadow:0 10px 26px rgba(0,0,0,.45),inset 0 0 0 1px rgba(212,175,55,.4)}
@@ -1232,6 +1246,7 @@
     <div id="cardDetailWrap" hidden>
       <div id="cardKpi" aria-label="业绩与 KPI"></div>
       <p id="cardDesc"></p>
+      <div id="cardBrain" aria-label="记忆与学习"></div>
     </div>
     <div class="cardBtns">
       <button id="btnCardDetail" type="button" aria-expanded="false" aria-controls="cardDetailWrap">看详情</button>
@@ -2445,6 +2460,7 @@ function openCard(item){
   });
   if(typeof expandCardDetail==="function") expandCardDetail(false);
   refreshCardKpi(item);
+  if(typeof refreshCardBrain==="function") refreshCardBrain(item);
   card.classList.add("open");
 }
 function closeCard(){
@@ -3367,7 +3383,7 @@ var PERSONAS={
   stance:["服务器状态我保障，异常立刻示警"]}
 };
 function persona(id){ return PERSONAS[id]||PERSONAS.workbuddy; }
-function thinkLineOf(id){ return pick(persona(id).think); }
+function thinkLineOf(id,text){ return text?thinkLineFor(id,text):pickFresh(id,"thinkBase",persona(id).think); }
 function excerptLine(text,n){
   var s=String(text||"").replace(/[#>*`]/g,"").replace(/\s+/g," ").trim();
   var m=s.match(/^[^。！？\n]{4,80}[。！？]?/);
@@ -3381,10 +3397,10 @@ function remember(id,role,content){
   if(!id||!content) return;
   var arr=memberMemory[id]||(memberMemory[id]=[]);
   arr.push({r:role,c:String(content).slice(0,900),t:Date.now()});
-  if(arr.length>24) memberMemory[id]=arr.slice(-24);
+  if(arr.length>40) memberMemory[id]=arr.slice(-40);
 }
 function historyFor(id){
-  var arr=(memberMemory[id]||[]).slice(-8);
+  var arr=(memberMemory[id]||[]).slice(-10);
   return arr.map(function(x){ return {role:x.r==="assistant"?"assistant":"user",content:x.c}; });
 }
 function lastTopicOf(id){
@@ -3399,6 +3415,880 @@ function prevTopicOf(id,exclude){
     if(arr[i].r==="user"&&arr[i].c!==exclude) return arr[i].c;
   }
   return "";
+}
+
+
+/* ===== 员工大脑:理解意图 / 三层记忆 / 学习闭环 / 反重复 =====
+三层记忆全部只存本页内存,刷新或关闭后重置:
+① 个人对话记忆 memberMemory(每人记住与老板聊过的问题与结论)
+② 全员共享办公室记忆 BRAIN.office(老板说过的重要信息、定下的决定、做过的任务)
+③ 学习笔记 brainOf(id).notes(被夸/被纠正/完成任务后沉淀的经验,真实影响后续回答风格)
+回答顺序:先理解意图与关键词 -> 先直接回答问题本身 -> 再按各人思维方式展开;
+信息不足时诚实说明,只问一个最关键的澄清问题,不编造。 */
+var BRAIN={per:{},office:[],seq:0};
+var THINK_STYLE={
+muse:"思维方式:先给结论和拍板意见,再分工派活、盯验收;果断简短,主动提醒风险。",
+doubao:"思维方式:先把话说顺、说到人心坎里;爱用口语、比喻和具体说法示例,先共情再给办法。",
+deepseek:"思维方式:先拆前提和因果链,指出最薄弱的一环与风险,再给有依据的结论;不说空话。",
+qianwen:"思维方式:先确认理解,再分点列清单和步骤,标注负责人与验收标准,不漏项。",
+gemini:"思维方式:发散出多个角度和备选方案(稳妥/快速/新奇),说清各自味道,再推荐一个。",
+alex:"思维方式:审批视角,先挑漏洞、定标准、问依据和预算;能批就干脆批,不能批说清改哪里。",
+github:"思维方式:工程化拆解,分版本推进,每步有验收标准;能复用就不重写,话少务实。",
+workbuddy:"思维方式:执行落地,拆待办排时间点(今天/明天/交付前),逐项盯到完成。",
+altare:"思维方式:先看状态指标与稳定性,列监控项和兜底方案,异常立刻示警,言简意赅。",
+gpt:"思维方式:顾问式权衡利弊,用框架拆目标/约束/选项/取舍;见习期谦逊但判断认真。"
+};
+function brainOf(id){
+if(!BRAIN.per[id]) BRAIN.per[id]={
+style:{len:"normal",depth:"normal",tone:"",direct:false},
+notes:[],prints:[],asked:{},xp:0,last:null,pickHist:{},lastReview:0,noteSeq:0
+};
+return BRAIN.per[id];
+}
+members.forEach(function(m){ brainOf(m.id);});
+function normText(s){
+return String(s||"").toLowerCase().replace(/[\s，。！？、；：,.!?;:'"“”‘’「」『』（）()\[\]…—\-~～]/g,"");
+}
+function pickFresh(id,key,arr){
+if(!arr||!arr.length) return "";
+if(arr.length===1) return arr[0];
+var b=brainOf(id), hist=b.pickHist[key]||(b.pickHist[key]=[]);
+var idx,tries=0;
+do{ idx=Math.floor(Math.random()*arr.length); tries++;}
+while(hist.indexOf(idx)>=0&&tries<12);
+hist.push(idx);
+if(hist.length>Math.min(3,arr.length-1)) hist.shift();
+return arr[idx];
+}
+function brainLevel(id){ return 1+Math.floor(brainOf(id).xp/6);}
+function styleLabel(id){
+var s=brainOf(id).style, parts=[];
+parts.push(s.len==="short"?"简短":s.len==="long"?"详细":"适中");
+if(s.direct) parts.push("先说重点");
+if(s.depth==="deep") parts.push("讲透原理");
+if(s.tone==="formal") parts.push("正式");
+if(s.tone==="casual") parts.push("口语化");
+return parts.join(" · ");
+}
+function learnNote(id,text,kind,xp){
+if(!id||!text) return;
+var b=brainOf(id), key=normText(text).slice(0,26), found=null;
+b.notes.forEach(function(n){ if(n.key===key) found=n;});
+if(found){ found.count++; found.t=Date.now(); found.text=text;
+b.notes.splice(b.notes.indexOf(found),1); b.notes.push(found);
+}else{
+b.notes.push({key:key,text:text,kind:kind||"经验",count:1,t:Date.now()});
+if(b.notes.length>14) b.notes=b.notes.slice(-14);
+}
+b.xp+=(typeof xp==="number"?xp:1);
+updateBrainUI(id);
+}
+function rememberOffice(text,kind,by){
+if(!text) return;
+var key=normText(text).slice(0,40), dup=false;
+BRAIN.office.forEach(function(o){ if(o.key===key) dup=true;});
+if(dup) return;
+BRAIN.office.push({key:key,text:String(text).slice(0,160),kind:kind||"信息",by:by||"",t:Date.now()});
+if(BRAIN.office.length>30) BRAIN.office=BRAIN.office.slice(-30);
+}
+function brainCounts(id){
+return {mem:(memberMemory[id]||[]).length,notes:brainOf(id).notes.length,
+office:BRAIN.office.length,xp:brainOf(id).xp,level:brainLevel(id)};
+}
+function brainLineText(id){
+if(typeof BRAIN==="undefined"||!BRAIN||!BRAIN.per[id]) return "记忆 0 条 · 学习笔记 0 条";
+var c=brainCounts(id), b=brainOf(id);
+var last=b.notes.length?b.notes[b.notes.length-1].text:"";
+return "记忆 "+c.mem+" 条 · 学习笔记 "+c.notes+" 条 · 经验 Lv"+c.level
++(last?" · 最近学到："+trunc(last,30):" · 还没沉淀笔记，聊几句就会学");
+}
+function refreshCardBrain(item){
+var box=document.getElementById("cardBrain");
+if(!box||!item||typeof BRAIN==="undefined"||!BRAIN) return;
+var c=brainCounts(item.id), b=brainOf(item.id);
+var notes=b.notes.slice(-3).reverse();
+var html='<div class="cbHead"><span>记忆与学习</span><span class="cbMeta">个人记忆 '+c.mem
++' 条 · 共享记忆 '+c.office+' 条 · 学习笔记 '+c.notes+' 条 · 经验 Lv'+c.level+'（'+c.xp+' XP）</span></div>'
++'<div class="cbThink">'+escHtml(THINK_STYLE[item.id]||"")+'</div>'
++'<div class="cbStyle">当前回答风格：'+escHtml(styleLabel(item.id))
++'（老板反馈会实时调整；记忆只存本页内存，刷新后重置）</div>';
+if(notes.length){
+html+='<ul class="cbNotes">'+notes.map(function(n){
+return '<li><span class="cbKind">'+escHtml(n.kind)+'</span>'+escHtml(n.text)
++(n.count>1?' <span class="cbCount">×'+n.count+'</span>':"")+'</li>';
+}).join("")+'</ul>';
+}else{
+html+='<div class="cbEmpty">还没有学习笔记——向他提问、派活或给反馈（比如「以后回答简短点」），他会把经验记在这里。</div>';
+}
+box.innerHTML=html;
+}
+function updateBrainUI(id){
+try{
+if(typeof current!=="undefined"&&current&&current.id===id) refreshCardBrain(current);
+var row=document.querySelector('.deskRow[data-member="'+id+'"] .brainLine');
+if(row) row.textContent=brainLineText(id);
+}catch(e){}
+}
+
+/* --- 意图理解:先听懂,再回答 --- */
+var EMOTION_WORDS=[
+{k:/累|疲惫|没劲|困/,label:"累",care:"先别硬撑，累的时候判断力会打折，这不是你不行，是电量低了。"},
+{k:/焦虑|慌|担心|害怕|紧张/,label:"焦虑",care:"焦虑多半是因为事情在脑子里没排队，全挤在一起显得特别大。"},
+{k:/生气|气死|烦死|火大|讨厌/,label:"生气",care:"先让你把这口气顺出来——生气说明这事真的踩到你底线了，不是小题大做。"},
+{k:/难过|伤心|想哭|失落|委屈/,label:"难过",care:"难过的时候不用急着想通，先被理解一下也是正经事。"},
+{k:/压力|崩溃|受不了|撑不住/,label:"压力大",care:"压力爆表时最忌讳全线硬扛，得先卸掉一件最不重要的。"},
+{k:/开心|高兴|太好了|兴奋|爽/,label:"开心",care:"这份开心我接住了，好状态本身就是生产力。"},
+{k:/无聊|没意思|空虚/,label:"无聊",care:"无聊其实是信号：要么太闲，要么在做的事没意义感。"},
+{k:/失眠|睡不着/,label:"失眠",care:"睡不着越想越清醒，这事我懂，硬躺着数羊只会更烦。"}
+];
+function detectFeedback(text){
+var t=String(text||"");
+var out=[];
+if(/简短|简洁|短一点|说重点|别啰嗦|太长|废话|一句话/.test(t)) out.push("short");
+if(/详细|展开|多说|讲透|深入|具体一点|说清楚点/.test(t)) out.push("long");
+if(/直接|别绕|开门见山|先说结论/.test(t)) out.push("direct");
+if(/正式一点|严肃点|公文/.test(t)) out.push("formal");
+if(/口语|随意点|别太正式|像聊天|有人味/.test(t)) out.push("casual");
+if(/很好|不错|太棒|厉害|满意|就这样|对了|说得好|靠谱/.test(t)) out.push("praise");
+if(/不对|错了|重做|打回|太差|答非所问|没听懂|不是这个意思|别重复|重复了/.test(t)) out.push("criticism");
+return out;
+}
+function topicOf(text){
+var t=String(text||"").trim();
+var colon=t.search(/[：:]/);
+var head=colon>0?t.slice(0,colon):t;
+MEMBER_ALIASES.forEach(function(a){ a.names.forEach(function(n){
+head=head.replace(new RegExp(n,"gi"),"");
+});});
+head=head.replace(/所有人|全员|大家|每个人|老板/g,"")
+.replace(/^[\s，,。！!？?：:、；;]+/,"")
+.replace(/^(请问|请|麻烦|帮我|帮忙|我想知道|我想问|问一下|命令|让|叫)+/,"")
+.replace(/^[\s，,。！!？?：:、；;]+/,"")
+.replace(/^(为什么|怎么|如何|怎样|什么是|是什么|谁|哪|多少|能不能|该不该|要不要|值不值得)+/,"")
+.replace(/^[\s，,。！!？?：:、；;]+/,"")
+.replace(/(吗|呢|啊|呀|吧|？|\?|。|！|!)+$/,"")
+.replace(/^(把|将|给我|替我)+/,"")
+.replace(/\s+/g," ").trim();
+if(head.length>30) head=head.slice(0,30);
+return head||cleanTopic(text);
+}
+function keywordsOf(text,topic){
+var dict=["赚钱","创业","开店","客户","销售","运营","流量","抖音","小红书","学习","考试","英语","记忆",
+"减肥","健身","睡眠","熬夜","健康","理财","存钱","股票","基金","预算","工作","面试","简历","升职",
+"跳槽","拒绝","道歉","沟通","领导","同事","代码","bug","程序","网站","手机","电脑","服务器","旅游",
+"旅行","做饭","拖延","效率","时间","方案","文案","润色","标题","口号","审批","风险","成本","价格",
+"孩子","教育","感情","朋友","咖啡","茶","运动","读书","写作","演讲","会议","项目","产品","用户",
+"拒绝","请假","加薪","辞职","买房","租房","装修","宠物","猫","狗"];
+var found=[];
+dict.forEach(function(k){ if(text.indexOf(k)>=0&&found.indexOf(k)<0) found.push(k);});
+if(topic&&found.indexOf(topic)<0&&topic.length<=12) found.unshift(topic);
+return found.slice(0,5);
+}
+function analyzeInput(text,id,p){
+var t=String(text||"").trim();
+var topic=topicOf(t);
+var fb=detectFeedback(t);
+var emotion=null;
+EMOTION_WORDS.forEach(function(e){ if(!emotion&&e.k.test(t)) emotion=e;});
+var numbers=t.match(/\d+(?:\.\d+)?%?/g)||[];
+var material="";
+var colon=t.search(/[：:]/);
+if(colon>=0) material=t.slice(colon+1).trim();
+var quoted=(t.match(/[「“\"]([^」”\"]{2,60})[」”\"]/)||[])[1]||"";
+var isFollow=/^(刚才那个|那个呢|这个呢|继续|接着说|然后呢|展开说说|具体点|举个例子|为什么呢|什么意思|后来呢|再说说)/.test(t)
+||(/刚才|上次|之前|那个/.test(t)&&t.length<=16);
+var intent="qa";
+if(fb.length&&t.length<=22&&!/为什么|怎么|如何|是什么/.test(t)) intent="feedback";
+else if(/记住|我喜欢|我不喜欢|我讨厌|我叫|我的名字|我习惯|我平时|我最爱/.test(t)&&!/吗|什么|为什么/.test(t)) intent="bossFact";
+else if(/你记得|还记得|我刚才说|我之前说|我说过什么|我的偏好|我喜欢什么|我叫什么/.test(t)) intent="recall";
+else if(isFollow) intent="followup";
+else if(/^(你好|您好|在吗|早上好|下午好|晚上好|hi|hello|谢谢|辛苦了|讲个笑话|说个笑话|你是谁|你叫什么|你几岁|你累吗|你忙吗)/i.test(t)) intent="chat";
+else if(emotion&&!/怎么|如何|为什么|怎么办|解决/.test(t)) intent="emotion";
+else if(/几点|现在时间|今天几号|今天星期|什么日期|哪一年了/.test(t)) intent="datetime";
+else if(/谁最|榜首|排名|kpi最高|业绩最好|几个人|都有谁|谁负责|在干嘛|在做什么|进度怎么样|汇总表|谁的kpi/i.test(t)) intent="office";
+else if(/哪个好|哪种好|选哪个|区别|对比|比较|vs|还是.+好|利弊|优缺点/i.test(t)) intent="compare";
+else if(/润色|改写|改一下这|写一|写个|写篇|文案|标题|口号|祝福|道歉信|请假条|朋友圈|小红书文案|广告语|诗|对联|自我介绍|演讲稿|总结一下这|翻译/.test(t)) intent="write";
+else if(/为什么|原因|靠谱吗|会不会|风险大|分析一下|分析|漏洞|根因/.test(t)) intent="analyze";
+else if(/该不该|要不要|能不能|值不值得|怎么办|我该|选不选|去不去|买不买|辞不辞/.test(t)) intent="decision";
+else if(/怎么|如何|怎样|步骤|计划|方案|提高|解决|入门|开始|准备/.test(t)) intent="howto";
+else if(/是什么|什么意思|什么是|谁发明|哪一年|在哪里|多少|几个|多远|多高|多重/.test(t)) intent="knowledge";
+else if(p&&p.mode==="work") intent="task";
+else if(/去|做|整理|检查|安排|处理|跟进|审批|巡检|发布/.test(t)&&t.length>4) intent="task";
+var complexity=1;
+if(t.length>40) complexity++;
+if(t.length>90) complexity++;
+if(/为什么|分析|方案|比较|哪个好/.test(t)) complexity++;
+if(numbers.length>=2) complexity++;
+var repeat=0;
+if(id){ var asked=brainOf(id).asked[normText(t)]; if(asked) repeat=asked.count;}
+return {text:t,topic:topic,keywords:keywordsOf(t,topic),numbers:numbers,material:material,
+quoted:quoted,intent:intent,feedback:fb,emotion:emotion,complexity:complexity,
+repeat:repeat,isQuestion:/[？?]|吗|呢|什么|为什么|怎么|如何|哪|谁|多少/.test(t)};
+}
+function applyFeedback(id,fb,rawText){
+if(!id||id==="all"||!fb||!fb.length) return;
+var b=brainOf(id), last=b.last;
+fb.forEach(function(f){
+if(f==="short"){ b.style.len="short"; b.style.direct=true;
+learnNote(id,"老板喜欢简短、先说重点的回答，之后控制篇幅","风格偏好",2);}
+if(f==="long"){ b.style.len="long"; b.style.depth="deep";
+learnNote(id,"老板希望回答详细展开、讲透，不要太简略","风格偏好",2);}
+if(f==="direct"){ b.style.direct=true;
+learnNote(id,"老板要开门见山、先给结论，别绕弯子","风格偏好",2);}
+if(f==="formal"){ b.style.tone="formal";
+learnNote(id,"老板希望语气更正式严肃","风格偏好",1);}
+if(f==="casual"){ b.style.tone="casual";
+learnNote(id,"老板希望语气口语化、像真人聊天，别太正式","风格偏好",1);}
+if(f==="praise"){
+learnNote(id,"上次回答「"+(last?trunc(last.topic,18):"任务")+"」的方式老板满意，保持这个路子","正反馈",2);}
+if(f==="criticism"){
+b.style.direct=true;
+learnNote(id,"上次回答「"+(last?trunc(last.topic,18):"任务")+"」被老板纠正：先扣住问题本身，别答非所问、别重复套话","纠正",2);}
+});
+updateBrainUI(id);
+}
+function learnFromBossInput(p){
+/* 发送瞬间就学习:反馈改风格、老板事实进共享记忆;演示/API 共用 */
+var A=analyzeInput(p.text,p.actor==="all"?null:p.actor,p);
+p.analysis=A;
+var ids=p.actor==="all"?members.map(function(m){return m.id;}):p.actors.slice();
+if(A.feedback.length) ids.forEach(function(id){ applyFeedback(id,A.feedback,p.text);});
+if(A.intent==="bossFact"){
+rememberOffice(p.text,"老板信息",actorLabel(p));
+ids.forEach(function(id){ learnNote(id,"记住老板说的："+trunc(p.text,36),"老板信息",2);});
+}
+if(/决定|就这么定|以后都|从现在起/.test(p.text)&&p.text.length>6){
+rememberOffice(p.text,"老板决定",actorLabel(p));
+}
+return A;
+}
+function relevantMemory(id,A){
+var kws=A.keywords||[];
+function hit(s){ return kws.some(function(k){ return k.length>=2&&s.indexOf(k)>=0;});}
+var office=BRAIN.office.filter(function(o){
+return o.kind!=="任务记录"&&hit(o.text)&&normText(o.text)!==normText(A.text);
+});
+if(office.length) return office[office.length-1].text;
+var personal=(memberMemory[id]||[]).filter(function(x){
+return x.r==="user"&&hit(x.c)&&normText(x.c)!==normText(A.text);
+});
+if(personal.length) return personal[personal.length-1].c;
+return "";
+}
+function noteExchange(id,A,reply){
+var b=brainOf(id), key=normText(A.text);
+var rec=b.asked[key]||(b.asked[key]={count:0});
+rec.count++; rec.t=Date.now();
+b.last={q:A.text,topic:A.topic,intent:A.intent,keywords:A.keywords.slice(),
+summary:excerptLine(reply,70),t:Date.now()};
+var print=reply.slice(0,14)+"|"+A.intent;
+b.prints.push(print);
+if(b.prints.length>6) b.prints=b.prints.slice(-6);
+b.xp+=1;
+updateBrainUI(id);
+}
+function thinkLineFor(id,text){
+var A=analyzeInput(text,id,null);
+var kw=(A.keywords[0]||A.topic||"这件事");
+kw=trunc(String(kw),14);
+var pools={
+muse:["先排「"+kw+"」的优先级…","「"+kw+"」我先定方向，再派活…","想想「"+kw+"」派给谁最合适…"],
+doubao:["在想怎么把「"+kw+"」说得顺耳又不伤人…","「"+kw+"」这个说法我再品品语气…","找个贴切的比喻说「"+kw+"」…"],
+deepseek:["拆「"+kw+"」的前提和因果链…","「"+kw+"」哪一环最薄弱，我先验证…","先别急着下结论，捋「"+kw+"」的逻辑…"],
+qianwen:["把「"+kw+"」的要点一条条列出来…","先确认「"+kw+"」问的是哪一层…","核对「"+kw+"」的细节，别漏项…"],
+gemini:["「"+kw+"」换个角度会不会更有意思…","脑子里冒出几个「"+kw+"」的画面…","给「"+kw+"」备几条不一样的路线…"],
+gpt:["用框架拆「"+kw+"」：目标、约束、选项…","「"+kw+"」的利弊我先权衡一下…"],
+alex:["「"+kw+"」的依据够不够，我先核…","看看「"+kw+"」有没有没说清的风险…"],
+github:["「"+kw+"」先查有没有现成的轮子…","拆「"+kw+"」的版本和验收标准…"],
+workbuddy:["把「"+kw+"」拆成待办排顺序…","「"+kw+"」的时间点我先定下来…"],
+altare:["看「"+kw+"」的状态指标…","「"+kw+"」先确认稳定性再谈别的…"]
+};
+if(A.intent==="emotion") return pickFresh(id,"thinkEmo",["先听老板把话说完…","这事得先共情，再想办法…"]);
+if(A.intent==="feedback") return pickFresh(id,"thinkFb",["记下来，以后按这个来…","嗯，这个反馈我认真记…"]);
+return pickFresh(id,"think",pools[id]||pools.workbuddy);
+}
+function thinkMsFor(text){
+var A=analyzeInput(text,null,null);
+return 650+A.complexity*420+Math.min(600,A.text.length*6);
+}
+
+
+/* --- 知识与领域打法:演示模式离线推理,扣住问题本身给实质内容 --- */
+var KNOWLEDGE=[
+ [/人工智能|\bai\b/i,"人工智能（AI）是让机器模拟人的感知、理解、推理和生成能力的技术总称。关键分三层：算法（模型怎么学）、算力（拿什么算）、数据（学什么）。今天的大模型属于生成式 AI，靠海量文本训练出预测下一个词的能力，再通过指令微调学会对话。"],
+ [/大模型|llm/i,"大模型是参数规模很大的神经网络（通常几十亿到上万亿参数），在海量数据上预训练后，涌现出理解、推理、生成文本/图片/代码的能力。它的本质是概率预测，所以会一本正经地编造（幻觉），重要结论要核查来源。"],
+ [/api/i,"API 是程序之间约定的调用接口：一方按规定格式发请求，另一方返回数据。比如本页 API 模式就是浏览器带着你的 Key，按 OpenAI 兼容格式调用各家模型，返回文本再显示出来。"],
+ [/kpi/i,"KPI 是关键绩效指标，把工作成果量化成可比较的数字。好的 KPI 要满足：能测量、和目标强相关、被考核者能影响。本办公室的 KPI 按匹配度×能力×质量×成长计算，就是避免只看完成量。"],
+ [/github/i,"GitHub 是全球最大的代码托管与协作平台，基于 Git 版本控制。核心概念：仓库（项目）、提交（一次改动）、分支（并行开发线）、PR（合并请求）、Issue（问题跟踪）。开源项目靠它协作，README 是项目的门面说明书。"],
+ [/deepseek|深度求索/i,"DeepSeek 是深度求索公司的大模型，以推理能力和性价比出名，开源权重让它在开发者圈很受欢迎。在本办公室他负责深度分析，拆前提、查风险。"],
+ [/豆包/i,"豆包是字节跳动的大模型，语感自然、口语化，适合润色和沟通类任务。在本办公室她负责文字润色，让说法又顺又有人味儿。"],
+ [/千问|qwen|通义/i,"千问（通义千问）是阿里的大模型，条理清晰、中文理解扎实，适合答疑整理。在本办公室她负责把要点整理成清单。"],
+ [/gemini/i,"Gemini 是 Google 的大模型，多模态能力强，图片、文档、代码能一起看。在本办公室她负责方案设计，给备选角度。"],
+ [/chatgpt|openai/i,"ChatGPT 是 OpenAI 的对话大模型，框架化表达强。在本办公室他目前是见习顾问，账户待充值，充值考核后转正。"],
+ [/区块链/i,"区块链是一种分布式账本：数据按区块打包、用哈希链式相连、多方共同维护，改历史记录成本极高，所以防篡改。它适合多方互不信任又要共享记录的场景；代价是慢、贵，很多场景用普通数据库更划算。"],
+ [/量子计算|量子计算机/i,"量子计算利用量子比特的叠加和纠缠做并行计算，对特定问题（如大数分解、分子模拟）可能指数级加速，但对日常任务并不比经典计算机快。它现在仍处在纠错和规模化的早期阶段。"],
+ [/黑洞/i,"黑洞是引力强到连光都逃不出去的天体，由大质量恒星坍缩等过程形成。它的边界叫事件视界，越过就无法返回；中心密度极高，现有物理在那里失效，所以黑洞是检验引力理论的极端实验室。"],
+ [/光合作用/i,"光合作用是植物利用光能把二氧化碳和水合成糖并释放氧气的过程。它是地球绝大多数生命的能量来源，氧气几乎都来自它；效率其实不高，只有约 1% 的光能被转化。"],
+ [/相对论/i,"相对论分狭义和广义：狭义说光速不变、时间空间随速度变化（质能方程 E=mc² 出自于此）；广义说引力是时空弯曲的表现。它已被 GPS 校正、引力波探测等大量实验证实。"],
+ [/进化论|自然选择/i,"进化论核心是：生物有可遗传的变异，环境筛选让更适应者留下更多后代，久而久之物种改变。它解释了化石、基因、物种分布等大量证据，是现代生物学的地基。"],
+ [/通货膨胀|通胀/i,"通货膨胀是货币购买力持续下降、物价普遍上涨。温和通胀（约 2%）被视为健康，能刺激消费；太高会侵蚀存款、扭曲价格信号。成因通常是货币供给、需求过热或供给冲击。"],
+ [/复利/i,"复利是利息再生利息：本金×(1+收益率)^年数。威力在时间——年化 8% 时约 9 年翻倍（72 法则：72÷收益率≈翻倍年数）。所以投资和学习都一样，越早开始、越持续，差距越大。"],
+ [/咖啡因|咖啡/i,"咖啡因通过阻断腺苷受体让你暂时不困，半衰期约 5 小时，下午喝可能影响夜间睡眠。它提升专注的代价是耐受和戒断头痛；每天 400mg 以内（约 3-4 杯美式）对多数成人是安全范围。"],
+ [/睡眠|熬夜/i,"睡眠分浅睡、深睡和 REM 梦境期，深睡负责身体修复，REM 负责记忆整理。成人通常需要 7-9 小时；熬夜欠的债不能靠周末全补回来，固定作息比补觉更有效。"],
+ [/心理学|认知偏差/i,"认知偏差是大脑走捷径时的系统性错误，比如确认偏误（只看支持自己的证据）、锚定效应（被第一个数字带偏）。知道偏差名字没用，关键是在做决定时主动找反例、换参照系。"],
+ [/5g|6g/i,"5G 是第五代移动通信，特点是高速率、低延迟、大连接，适合高清视频、工业控制、物联网。6G 还在标准制定阶段，目标是更高频段和通感一体，商用预计在 2030 年前后。"],
+ [/新能源汽车|电动车/i,"电动车用电池+电机替代油箱+发动机，优势是能耗成本低、加速快、结构简单；短板是续航与补能速度、低温衰减、二手保值。选购看三点：日常里程、充电条件、电池质保条款。"],
+ [/房价|买房/i,"房价由地段供给、人口流入、信贷成本和预期共同决定，短期看政策与情绪，长期看人口和收入。自住先算月供占收入比（建议不超 40%）和居住需求，投资则要算租售比和流动性，两者逻辑完全不同。"]
+];
+var PLAYBOOKS=[
+ {k:/赚钱|创业|开店|生意|客户|销售|变现|副业/,label:"赚钱/生意",
+  direct:"赚钱的核心不是找风口，是找到一群人愿意持续付钱解决的问题，并且你能比别人更便宜或更好地交付。",
+  points:["先选人群再选产品：谁最痛、最愿意付钱（比如忙碌的店主、焦虑的家长），比产品本身重要","最小验证：先用一周时间卖出第一单（预售、朋友圈、摆摊都行），卖不出去就换人群或话术，别先囤货装修","算清单位经济：一单赚多少、获客花多少，获客成本必须小于毛利，否则越卖越亏","交付后做复购和转介绍：老客户成本最低，口碑是小生意最便宜的流量"],
+  pitfall:"最常见的坑是先投入大钱（装修、囤货、开发）再找客户，顺序反了，风险全在自己身上。",
+  next:"今天先写下：目标人群是谁、他们最痛的问题是什么、你打算收多少钱，写不出来就先去访谈 3 个目标客户。"},
+ {k:/抖音|小红书|流量|涨粉|短视频|直播|自媒体/,label:"内容流量",
+  direct:"流量不是玄学，是平台把内容推给可能喜欢的人：完播、互动、收藏决定下一轮推荐量。",
+  points:["前 3 秒定生死：开头直接抛结果、冲突或问题，别自我介绍","一条内容只讲一个点，讲透比讲全重要，观众收藏是因为有用","固定栏目和更新节奏，让算法和观众都知道你是谁、期待什么","看数据迭代：完播低改开头，点赞高收藏低说明有用性不够，评论区是选题金矿"],
+  pitfall:"追热点但和定位无关，涨的粉不精准，后面变现和推荐都会被拖累。",
+  next:"先定一个能连更 30 条的栏目主题，拍第一条只优化开头 3 秒，发出去看完播率再改。"},
+ {k:/学习|考试|英语|背单词|记忆|读书|技能/,label:"学习",
+  direct:"学习效果差通常不是不努力，是方法只输入不输出：看懂了不等于会了，能讲出来、做出来才算学会。",
+  points:["主动回忆：学完合上书复述/做题，比反复看效率高得多","间隔重复：1 天、3 天、7 天后各复习一次，对抗遗忘曲线","刻意练习：只练不会的那部分，带反馈地练，别在舒适区刷量","输出倒逼输入：写总结、教别人、做项目，漏洞立刻暴露"],
+  pitfall:"收藏一堆资料、做漂亮笔记，产生「学了」的错觉，其实大脑没真正提取过信息。",
+  next:"今天学完一个小节，立刻用自己的话写 5 句总结，再出 3 道题考自己。"},
+ {k:/睡不着|失眠|熬夜|睡眠|作息/,label:"睡眠",
+  direct:"睡不着先别跟自己较劲：越焦虑越清醒。关键是固定起床时间、睡前降刺激，让身体重新学会困。",
+  points:["固定起床时间比固定睡觉时间更重要，生物钟靠起床锚定，周末也别差太多","睡前一小时降刺激：调暗灯光、放下手机、洗个热水澡，体温下降会触发困意","下午之后别摄入咖啡因，酒精助眠是假象，它会打碎深睡","躺下 20 分钟还清醒就起来到暗处坐会儿，困了再回床，别让床和焦虑绑定"],
+  pitfall:"靠补觉和安眠药硬扛会掩盖问题；长期失眠伴随情绪低落，要认真看医生，别硬撑。",
+  next:"今晚先做两件：定好明天起床时间、睡前一小时把手机放客厅充电，连做三天看变化。"},
+ {k:/减肥|健身|运动|增肌|跑步/,label:"健身减脂",
+  direct:"减脂的底层是热量缺口，增肌的底层是渐进超负荷加足够蛋白质，没有捷径但有顺序。",
+  points:["先管吃：蛋白质吃够（约每公斤体重 1.6g），主食减量而不是戒断，饮料零食是隐藏大头","力量训练保肌肉，有氧帮缺口；只跑步不练力量，瘦下来也松","睡眠和压力影响食欲激素，熬夜的人更容易暴食","看周平均体重和围度，别被每天的水分波动搞心态"],
+  pitfall:"极端节食掉的是肌肉和代谢，反弹几乎必然；快速掉秤多半是水。",
+  next:"这周先做两件事：每餐先吃蛋白质和蔬菜、每天步行 8000 步，体重周均下降 0.3-0.5kg 就是好节奏。"},
+ {k:/理财|存钱|股票|基金|预算|还债|省钱/,label:"理财",
+  direct:"理财顺序比选品重要：先留应急金、还高息债，再谈投资增值，顺序反了风险全放大。",
+  points:["应急金留 3-6 个月开支，放随时能取的地方，这是你的安全垫","信用卡等高息债优先还清，年化十几个点等于稳赚这个收益率","长期投资靠宽基指数+定投+低费率，靠的是时间和纪律，不是选股眼光","保险保大风险（医疗、重疾、意外），别把保险当理财买"],
+  pitfall:"借钱投资、听消息追高、把短期要用的钱放股市，是普通人亏钱的三大来源。",
+  next:"先算两个数：每月固定开支多少、现有存款能撑几个月，再决定每月定投多少。（这是通用教育信息，不构成个人投资建议。）"},
+ {k:/面试|简历|找工作|跳槽|升职|加薪|辞职/,label:"职业",
+  direct:"职场谈判和求职，本质是证明你能解决对方的问题，并且有可替代性之外的价值。",
+  points:["简历写成果不写职责：做了什么、数字多少、比之前好多少","面试准备 3 个故事：解决难题、协作冲突、失败复盘，用 STAR 结构讲","谈薪先调研市场价，再用成果和替代成本谈，别用个人开支当理由","跳槽看三样：行业趋势、直属领导、成长空间，薪资只是一项"],
+  pitfall:"裸辞前没算现金流、面试只夸自己不问对方问题、谈判先亮底价，都是常见失分点。",
+  next:"先把最近一年的成果列成带数字的清单，这是简历、面试、谈薪的共同弹药。"},
+ {k:/拒绝|道歉|沟通|领导|同事|吵架|说服|汇报/,label:"沟通",
+  direct:"难开口的话，公式是：先肯定关系和事实，再说自己的限制，最后给替代方案——拒绝的是事，不是人。",
+  points:["说事实不说评价：「这周我手上有两个交付」比「你总是临时加活」好接受","给选择不给死路：不能周五交，但可以周一交完整版或周五交核心版","道歉要具体：错在哪、影响什么、怎么补、以后怎么防，缺一不可","汇报先结论后过程，领导的时间比你的过程重要"],
+  pitfall:"过度解释会显得心虚，沉默拖延会让对方自己脑补最坏版本，都比直说更伤关系。",
+  next:"把要说的话先写成三句：事实一句、限制一句、替代方案一句，读顺了再发。"},
+ {k:/代码|bug|程序|开发|网站|app|软件|编程/i,label:"代码开发",
+  direct:"写代码的顺序是先跑通最小闭环再优化；调 bug 的顺序是先复现、再定位、最后改，别猜。",
+  points:["最小版本先行：核心流程能跑通，再加功能和美化","bug 二分定位：注释一半、加日志、看报错堆栈第一行，缩小范围比通读有效","改之前先想影响面，改之后跑一遍相关流程，留提交记录方便回滚","能复用成熟库就不自己造轮子，但要看许可证和维护活跃度"],
+  pitfall:"一上来追求完美架构、或者复制代码不理解就上线，出问题时无从下手。",
+  next:"先写清验收标准：输入什么、输出什么、什么算成功，再动手写第一版。"},
+ {k:/服务器|部署|运维|卡顿|变慢|崩溃|宕机/,label:"服务器/性能",
+  direct:"变慢和崩溃先看指标再下结论：CPU、内存、磁盘、网络、日志，五项逐个排除。",
+  points:["先确认范围：是全部用户还是个别、是持续还是间歇，缩小排查面","看资源曲线：CPU 打满、内存泄漏、磁盘满、连接数爆，是最常见的四类","查最近变更：大多数故障和最近一次发布、配置改动有关","先止血再根治：重启、扩容、回滚恢复服务，复盘放后面"],
+  pitfall:"没看日志就重启，现场证据全没了，下次还会再犯同样的错。",
+  next:"把出问题时间点的指标和日志先保存，再按 CPU→内存→磁盘→网络顺序逐项确认。"},
+ {k:/旅游|旅行|出游|去玩|度假/,label:"旅行",
+  direct:"旅行体验好坏，八成取决于节奏而不是景点数量：少赶路、多留白。",
+  points:["先定主题：吃、景、躺平还是打卡，主题决定城市和住宿位置","住宿选交通枢纽附近，每天省下的通勤时间就是体验","每天只排 1-2 个重点，其余随缘，留半天给意外发现","预算大头是交通和住宿，提前订能省出吃喝的钱"],
+  pitfall:"行程排满打卡，累到没心情，最后只记得在赶路。",
+  next:"先定日期、预算、同行人三件事，再选目的地，顺序别反。"},
+ {k:/做饭|菜谱|吃什么|烹饪|炒菜/,label:"做饭",
+  direct:"家常菜好吃的秘密是顺序和火候，不是调料多：先腌制、热锅凉油、调味分阶段。",
+  points:["肉类先腌 15 分钟（盐、料酒、淀粉），嫩滑的关键在这一步","蔬菜大火快炒保脆，根茎类先焯水或先下锅","盐早放出水、晚放保味；生抽提鲜，老抽只上色","一荤一素一汤的搭配最稳，营养和口味都均衡"],
+  pitfall:"锅没热就下菜会粘锅出水，调料一股脑全放会互相打架。",
+  next:"告诉我你手边有什么食材，我直接给你配一顿具体的。"},
+ {k:/拖延|效率|时间管理|专注|自律/,label:"效率",
+  direct:"拖延多半不是懒，是任务太大、太模糊或怕做不好，大脑用逃避保护你。",
+  points:["把任务切到 5 分钟能启动的程度：不是写报告，是打开文档写标题","给任务定截止和验收，模糊的「弄好」最容易拖","环境先行：手机放远、桌面只留当前任务，意志力是最不可靠的工具","完成比完美重要，先交 60 分版本，迭代的动力来自反馈"],
+  pitfall:"靠打鸡血和列长清单维持自律，清单越长越焦虑，越焦虑越拖。",
+  next:"现在选一件拖着的事，只做它的第一小步，做完再决定要不要继续。"},
+ {k:/孩子|教育|亲子|作业/,label:"亲子教育",
+  direct:"教育孩子最有效的杠杆是关系和习惯，不是讲道理的次数：孩子先感受到被理解，才听得进要求。",
+  points:["规矩少而稳：三条底线说清后果并执行，比天天吼更有效","夸具体行为不夸天赋：「这道题你检查了两遍」比「你真聪明」更培养韧性","作业先拆小块、定时休息，专注力是练出来的不是骂出来的","家长的情绪稳定是地基，先处理自己的烦躁再处理孩子的问题"],
+  pitfall:"拿孩子和别人比、事事包办、情绪化惩罚，都会削弱内驱力。",
+  next:"这周只抓一个习惯（比如睡前整理书包），做到了具体夸，坚持一周再加下一个。"},
+ {k:/买手机|买电脑|买车|选购|性价比/,label:"选购",
+  direct:"选购先定使用场景和预算上限，再看参数；为用不上的性能付费是最常见的浪费。",
+  points:["列出每天真正在用的功能，按使用频率排序，参数表为场景服务","总成本不只买价：配件、维修、保值、学习成本都要算","同价位比短板：谁的短板你最不能忍，就淘汰谁","能线下摸真机就摸，手感和屏幕这种参数表看不出来"],
+  pitfall:"被发布会参数带节奏，买回来发现核心需求（续航、重量、售后）没满足。",
+  next:"告诉我预算和最常用的三个场景，我帮你把候选缩到两台再比。"},
+ {k:/感情|恋爱|分手|结婚|对象|伴侣/,label:"感情",
+  direct:"感情里多数矛盾不是不爱，是需求没说清、期待没对齐，靠猜必然失望。",
+  points:["说需求不说指责：「我希望周末一起吃顿饭」比「你从来不陪我」有效","冲突时先降温再沟通，情绪上头时说的话多半要收回","看行动的一致性，不看一时的甜言蜜语或一次失误","保留各自空间，黏在一起不是亲密，互相支持成长才是"],
+  pitfall:"用冷战和试探代替直说，对方接收到的只有惩罚，不是你的需求。",
+  next:"把最想让对方知道的一句话，用「我感到…我希望…」的句式写出来再说。"}
+];
+function playbookFor(text){
+  for(var i=0;i<PLAYBOOKS.length;i++){ if(PLAYBOOKS[i].k.test(text)) return PLAYBOOKS[i]; }
+  return null;
+}
+function mathAnswer(text){
+  var t=text;
+  MEMBER_ALIASES.forEach(function(a){ a.names.forEach(function(n){
+    t=t.replace(new RegExp(n,"gi"),"");
+  });});
+  t=t.replace(/等于多少|是多少|等于几|得多少|算一下|计算|请问|帮我算|算算/g,"")
+    .replace(/×|x|X/g,"*").replace(/÷/g,"/").replace(/＋/g,"+").replace(/－/g,"-")
+    .replace(/加/g,"+").replace(/减/g,"-").replace(/乘以|乘/g,"*").replace(/除以|除/g,"/")
+    .replace(/[？?。！!，,]/g,"").trim();
+  var pct=t.match(/^(\d+(?:\.\d+)?)的(\d+(?:\.\d+)?)%$/);
+  if(pct){
+    var v=parseFloat(pct[1])*parseFloat(pct[2])/100;
+    return pct[1]+" 的 "+pct[2]+"% = "+(Math.round(v*10000)/10000);
+  }
+  if(!/^[\d+\-*/().\s%]+$/.test(t)||!/\d/.test(t)||!/[+\-*/]/.test(t)) return "";
+  var pos=0;
+  function parseExpr(){
+    var v=parseTerm();
+    while(t[pos]==="+"||t[pos]==="-"){ var op=t[pos++]; var r=parseTerm(); v=op==="+"?v+r:v-r; }
+    return v;
+  }
+  function parseTerm(){
+    var v=parseFactor();
+    while(t[pos]==="*"||t[pos]==="/"||t[pos]==="%"){
+      var op=t[pos++]; var r=parseFactor();
+      if(op==="*") v*=r; else if(op==="/"){ if(r===0) throw new Error("div0"); v/=r; } else v%=r;
+    }
+    return v;
+  }
+  function parseFactor(){
+    while(t[pos]===" ") pos++;
+    if(t[pos]==="("){ pos++; var v=parseExpr(); if(t[pos]===")") pos++; return v; }
+    if(t[pos]==="-"){ pos++; return -parseFactor(); }
+    var m=t.slice(pos).match(/^\d+(?:\.\d+)?/);
+    if(!m) throw new Error("bad");
+    pos+=m[0].length;
+    return parseFloat(m[0]);
+  }
+  try{
+    var val=parseExpr();
+    while(t[pos]===" ") pos++;
+    if(pos<t.length||!isFinite(val)) return "";
+    var shown=Math.round(val*1000000)/1000000;
+    return t.replace(/\*/g,"×").replace(/\//g,"÷")+" = "+shown;
+  }catch(e){ return ""; }
+}
+function officeAnswer(id,A){
+  var t=A.text;
+  var ranked=kpiRanking();
+  if(/谁最|榜首|排名|kpi最高|业绩最好/i.test(t)){
+    var top=ranked.slice(0,3).map(function(m,i){
+      return "第"+(i+1)+" "+m.name+"（KPI "+kpiOf(m.id).kpi.toFixed(1)+"，完成 "+kpiOf(m.id).done+" 单）";
+    }).join("；");
+    return {direct:"现在榜首是 "+ranked[0].name+"，KPI "+kpiOf(ranked[0].id).kpi.toFixed(1)+"。",
+      points:[top,"排名是实时联动的，完成任务、被夸、被打回都会变，汇总表里能看到走势"],
+      pitfall:"KPI 只反映本页这轮的表现，刷新后会重置，别当长期考核。",
+      next:"想看谁的详情，点汇总表那一行或员工工位里的名字。"};
+  }
+  if(/几个人|都有谁|成员|团队/.test(t)){
+    return {direct:"办公室一共 10 人。",
+      points:["CEO Muse 统筹、总经理 Alex 审批","豆包润色、DeepSeek 深度分析、千问答疑整理、Gemini 方案设计","GitHub 开源代码、WorkBuddy 执行跟进、Altare 服务器巡检、ChatGPT 见习顾问（待充值）"],
+      pitfall:"ChatGPT 账户还没充值，急活先别派给他。",
+      next:"点名任何一位就能派活或提问，比如「豆包，帮我润色这段话：…」。"};
+  }
+  var mentions=findMentions(t);
+  if(mentions.length&&/在干嘛|在做什么|负责|进度|kpi|业绩/i.test(t)){
+    var m=memberById(mentions[0].id), st=kpiOf(m.id), a=ABILITY[m.id];
+    return {direct:m.name+" 负责"+a.role+"，现在在忙："+m.task,
+      points:["当前 KPI "+st.kpi.toFixed(1)+"，完成 "+st.done+" / 接单 "+st.taken,
+        "记忆 "+brainCounts(m.id).mem+" 条，学习笔记 "+brainCounts(m.id).notes+" 条，经验 Lv"+brainCounts(m.id).level],
+      pitfall:"状态是本页内存里的实时数据，刷新后重置。",
+      next:"想给他派活，选中他点「派活给他」或直接点名说话。"};
+  }
+  return {direct:"办公室现在 10 人在岗，榜首是 "+ranked[0].name+"（KPI "+kpiOf(ranked[0].id).kpi.toFixed(1)+"）。",
+    points:["今日完成总量和完成率在上方统计条实时更新","每位成员的记忆与学习笔记在员工工位和个人详情里能看到"],
+    pitfall:"数据只存本页内存，刷新重置。",
+    next:"你想问具体哪位成员，还是直接派活？"};
+}
+function writeAnswer(id,A,p){
+  var t=A.text, topic=A.topic, mat=A.material||A.quoted;
+  if(/润色|改写|改一下/.test(t)&&mat){
+    var polished=mat.replace(/\s+/g," ").trim();
+    polished=polished.replace(/非常非常/g,"非常").replace(/进行一个/g,"").replace(/的话/g,"");
+    if(!/[。！？]$/.test(polished)) polished+="。";
+    return {direct:"改好了，先看成稿：\n「"+polished+"」",
+      points:["动了三处：语序捋顺、重复词删掉、标点补齐，意思没变","读起来一口气能念完，语气比原文稳"],
+      pitfall:"如果要发正式场合，语气还可以再收一点；发朋友圈可以再活泼一点。",
+      next:"告诉我用在哪（汇报/朋友圈/客户），我按场景再调一版。"};
+  }
+  if(/标题/.test(t)){
+    var base=topic.replace(/标题|写个|帮我/g,"").trim()||"这件事";
+    return {direct:"给你三个方向的标题，挑味道：",
+      points:["直给型：「"+base+"，一次说清」","好奇型：「关于"+base+"，多数人第一步就错了」","结果型：「做好"+base+"，先抓住这一个关键」"],
+      pitfall:"标题别把话说满留悬念，但内容必须兑现，否则伤信任。",
+      next:"告诉我发在哪、给谁看，我再收窄成一个最合适的。"};
+  }
+  if(/口号|slogan/i.test(t)){
+    var b2=topic.replace(/口号/g,"").trim()||"我们";
+    return {direct:"口号要短、能喊、记得住，先给你三句：",
+      points:["「"+b2+"，说到做到」","「把"+b2+"做成习惯」","「"+b2+"，一步到位」"],
+      pitfall:"口号别堆形容词，动词开头的更容易传播。",
+      next:"告诉我用在什么场合（团队/产品/活动），我再打磨。"};
+  }
+  if(/祝福/.test(t)){
+    var who=topic.replace(/祝福|写/g,"").trim()||"你";
+    return {direct:"给你一版真诚不套话的：「"+who+"，愿你新的一岁/新的阶段，忙有所得，闲有所乐，身体健康，心里有光。好事慢慢来，我们都在。」",
+      points:["想更正式就删掉口语部分，想更亲昵可以加一个你们之间的具体回忆"],
+      pitfall:"祝福最忌复制粘贴感，加一个具体细节立刻不一样。",
+      next:"告诉我送给谁、什么场合，我帮你改成专属版。"};
+  }
+  if(/道歉/.test(t)){
+    return {direct:"道歉信骨架给你，填上具体事就能发：\n「对不起，这次是我在【具体事】上没做到位，给你添了麻烦。影响我清楚了，补救我这样做：【补救】。以后我会【防再犯】。你愿意的话，我们当面再聊聊。」",
+      points:["关键是具体：错在哪、怎么补、怎么防，三件套缺一不可","别在道歉里夹带辩解，那会把诚意抵消掉"],
+      pitfall:"「如果让你不舒服我道歉」是假道歉，避开这种句式。",
+      next:"把具体事情告诉我，我直接帮你写成能发的一版。"};
+  }
+  if(/拒绝/.test(t)){
+    return {direct:"拒绝的话这样说不伤人：「谢谢你想到我。只是我这周手上已经排满了，硬接怕耽误你。要不【替代方案：下周/推荐别人/先做一部分】，你看行吗？」",
+      points:["先谢意、再限制、后替代，拒绝的是事不是人","理由说事实（时间排满）不说评价（这事不重要）"],
+      pitfall:"别过度道歉和解释，越解释越像可以商量。",
+      next:"告诉我拒绝谁、什么事，我帮你写成贴合关系的版本。"};
+  }
+  if(/请假/.test(t)){
+    return {direct:"请假条这样写简洁得体：「领导，我因【原因】申请【日期】请假【天数】天。手头工作已安排：【交接】，紧急事项可电话联系我。望批准，谢谢。」",
+      points:["日期、天数、交接安排三要素写清，领导最关心的是工作有没有人接"],
+      pitfall:"原因写概括即可，不用交代隐私细节。",
+      next:"把日期和原因告诉我，我填好给你。"};
+  }
+  if(/诗|对联/.test(t)){
+    var th=topic.replace(/诗|对联|写/g,"").trim()||"生活";
+    return {direct:"送你一首小诗，写「"+th+"」：\n"+th+"不在远方，\n在清晨的第一口热气里，\n在把小事做好的耐心里，\n也在你抬头时，\n刚好亮起的那盏灯里。",
+      points:["意象都取自日常，读起来不空"],
+      pitfall:"想要古风、押韵严格的版本告诉我，我换格律再写。",
+      next:"给个具体场景（生日/离别/春天），我写得更贴。"};
+  }
+  if(/翻译/.test(t)&&mat){
+    return {direct:"演示模式我先帮你把意思捋顺：「"+mat+"」——要准确翻译请切 API 模式听真身，或把原文发我并说明译成哪种语言。",
+      points:["翻译先定用途：正式文件重准确，口语重自然"],
+      pitfall:"机器直译容易丢语气，重要文本建议人工复核。",
+      next:"告诉我目标语言和用途，我按场景处理。"};
+  }
+  var pb=playbookFor(t);
+  return {direct:"「"+topic+"」我先给你一版能直接用的骨架：开头一句说清目的，中间三点讲清好处/做法，结尾一句给行动号召。",
+    points:["开头钩子：先说读者最关心的结果，别自我介绍","中间只讲三个点，多了记不住；每点配一个具体例子","结尾给明确下一步：点哪里、回什么、什么时候"],
+    pitfall:"文案最常见的病是自说自话，通篇讲自己好，不讲对读者有什么用。",
+    next:"把素材或原文发我（冒号后面贴上），我直接写成稿给你。"};
+}
+function compareAnswer(id,A){
+  var t=A.text;
+  var m=t.match(/(.+?)(?:和|与|vs|VS|还是)(.+?)(?:哪个好|哪种好|区别|怎么选|选哪个|$)/);
+  var left=m?topicOf(m[1]):"前者", right=m?topicOf(m[2]):"后者";
+  var pb=playbookFor(t);
+  return {direct:left+" 和 "+right+" 没有绝对好坏，取决于你最看重什么——我先给判断框架，再给倾向。",
+    points:["看核心需求：你每天真正用到的那一项，谁强选谁，别为用不上的优势付费",
+      "看总成本：买价+使用成本+维护/学习成本，"+left+" 和 "+right+" 往往一项便宜另一项贵",
+      "看短板容忍度：两者的缺点你哪个更不能忍，就淘汰哪个",
+      pb?("结合「"+pb.label+"」场景："+pb.points[0]):"看退出成本：选错了换掉的代价大不大，代价大就选更稳的那个"],
+    pitfall:"只比参数表或只听别人推荐，最容易买错——别人的场景不是你的场景。",
+    next:"告诉我你的预算和最看重的一点（比如省钱/省心/性能），我直接帮你拍板选一个。"};
+}
+function coreAnswer(id,A,p){
+  var t=A.text, topic=A.topic, pb=playbookFor(t);
+  if(A.intent==="datetime"){
+    var d=new Date(), wk=["日","一","二","三","四","五","六"][d.getDay()];
+    return {direct:"现在是 "+d.getFullYear()+" 年 "+(d.getMonth()+1)+" 月 "+d.getDate()+" 日星期"+wk+"，"
+      +d.getHours()+":"+(d.getMinutes()<10?"0":"")+d.getMinutes()+"。",
+      points:["这是你设备上的时间"],pitfall:"",next:"还有什么要安排的？"};
+  }
+  if(A.intent==="office") return officeAnswer(id,A);
+  if(A.intent==="write") return writeAnswer(id,A,p);
+  if(A.intent==="compare") return compareAnswer(id,A);
+  var math=mathAnswer(t);
+  if(math) return {direct:math+"。",points:["我一步步算的，你可以验算一下"],pitfall:"",next:"再来一道也可以。"};
+  /* 知识条目只在真问定义时触发,且先剔除被点名的成员名,避免「豆包,怎么拒绝…」答成豆包介绍 */
+  var cleanT=t;
+  MEMBER_ALIASES.forEach(function(a){ a.names.forEach(function(n){
+    cleanT=cleanT.replace(new RegExp(n,"gi"),"");
+  });});
+  var wantDef=(A.intent==="knowledge"||A.intent==="qa"||/什么是|是什么|什么意思|介绍一下|谁是/.test(cleanT));
+  for(var i=0;i<KNOWLEDGE.length;i++){
+    if(wantDef&&KNOWLEDGE[i][0].test(cleanT)){
+      return {direct:KNOWLEDGE[i][1],
+        points:pb?pb.points.slice(0,2):["想深入哪一层（原理/应用/例子），你点名我展开"],
+        pitfall:"",next:"要我举个生活里的例子吗？"};
+    }
+  }
+  if(A.intent==="emotion"&&A.emotion){
+    return {direct:A.emotion.care,
+      points:["先做一件小事恢复电量：喝水、走动五分钟、把手机放下十分钟，身体先稳住情绪才有余地",
+        "把烦心事写下来分两堆：能控制的和不能控制的，只处理能控制的那堆",
+        "今天只定一个最小目标，完成它就算赢，别用满格标准审判低电量的自己"],
+      pitfall:"情绪低时做重大决定（辞职、绝交、大额消费）成功率很低，先睡一觉再说。",
+      next:"愿意说说具体是什么事吗？我陪你把那团乱麻一根根理出来。"};
+  }
+  if(A.intent==="chat"){
+    if(/笑话/.test(t)){
+      var jokes=["程序员去买菜，老婆说买一斤包子，如果有西瓜买一个。他回来抱着一个包子说：有西瓜。",
+        "为什么数学书总是不开心？因为它有太多问题（problems）。",
+        "我跟电脑说我想休息，它说：你先把我关了再说。"];
+      return {direct:pickFresh(id,"joke",jokes),points:["冷是冷了点，但保证无毒"],
+        pitfall:"",next:"还想听一个，还是聊点正事？"};
+    }
+    if(/你是谁|你叫什么/.test(t)){
+      var m2=memberById(id);
+      return {direct:"我是 "+m2.name+"，在 AI 办公室负责"+ABILITY[id].role+"。"+m2.desc,
+        points:["我现在记住了 "+brainCounts(id).mem+" 条和你的对话、"+brainCounts(id).notes+" 条学习笔记，聊得越多越懂你"],
+        pitfall:"记忆只存本页内存，刷新后重置，这点我先说清。",
+        next:"你想让我帮你做什么，或者先考考我记性？"};
+    }
+    if(/谢谢|辛苦/.test(t)){
+      return {direct:pickFresh(id,"thanks",["不客气老板，能帮上忙我也开心。","应该的，你的事我上心。","嘿嘿，被肯定了，下一件我更用心。"]),
+        points:["你的肯定我记进学习笔记了，这个路子以后保持"],pitfall:"",next:"还有下一件吗？"};
+    }
+    return {direct:pickFresh(id,"greet",["老板好，我在。今天想先处理哪件事？","来啦老板，我刚还在想手头这摊活，你说。","在的在的，有事你吩咐，没事聊聊也行。"]),
+      points:["我现在手头："+memberById(id).task],pitfall:"",next:"派活、提问、还是让我汇报进度？"};
+  }
+  if(pb){
+    var direct=pb.direct;
+    if(A.intent==="analyze"){
+      direct="关于「"+topic+"」，先说判断："+pb.direct;
+    }else if(A.intent==="decision"){
+      direct=/该不该|要不要|值不值得|买不买|辞不辞|去不去/.test(t)
+        ?"「"+topic+"」我的倾向是：先小步验证再下重注。"+pb.direct:pb.direct;
+    }else if(A.intent==="howto"){
+      direct=pb.direct;
+    }
+    return {direct:direct,points:pb.points.slice(),pitfall:pb.pitfall,next:pb.next};
+  }
+  if(A.intent==="knowledge"){
+    return {direct:"「"+topic+"」这个我没有可靠把握，不编给你。演示模式我是离线人格模拟，知识有限；切 API 模式填 Key，能听真实模型回答。",
+      points:["我能确定的是：这个问题要查证来源再下结论，别信随口一说","你补充一点背景（在哪看到的、想解决什么），我能帮你把问题拆清楚再去查"],
+      pitfall:"编造一个听起来合理的答案是最不负责任的，我不这么干。",
+      next:"你是在什么场景遇到「"+topic+"」的？给我这个信息，我帮你定位。"};
+  }
+  if(A.intent==="analyze"||A.intent==="decision"){
+    return {direct:"「"+topic+"」我先给判断：可以推进，但要先验证最关键的那个假设，别一上来下重注。",
+      points:["把问题拆成目标、路径、资源、风险四环，你这件事的卡点大概率在风险环",
+        "找一个最小验证动作：一周内能看到结果的那种，验证过了再放大",
+        "提前定止损线：什么情况就停，写下来，免得情绪上头硬扛"],
+      pitfall:"最常见的坑是范围不断扩大、验收标准不清，最后做了一堆没人要的东西。",
+      next:"告诉我你最担心的是哪一点（钱、时间、还是人），我针对那一点深挖。"};
+  }
+  if(A.intent==="howto"||A.intent==="task"){
+    return {direct:"「"+topic+"」我这样推进：先定目标和验收，再拆步骤小步验证，最后复盘固化。",
+      points:["第一步把「做成什么样算成功」写成一句话，标准不清后面全是返工",
+        "拆成能独立完成的小块，每块有负责人和时间点，先做最关键的那块",
+        "中途留检查点：做到一半对一次方向，偏了早纠正",
+        "交付后复盘：什么有效记下来，下次直接复用"],
+      pitfall:"一上来就追求完美、或者没有验收标准，是返工的两大来源。",
+      next:"你把背景再补一句（给谁用、什么时候要），我把步骤细化到能直接照做。"};
+  }
+  return {direct:"你问的「"+topic+"」，我认真想了：关键先分清你想要的是结论、方法还是陪聊，我先按方法答。",
+    points:["把「"+topic+"」拆成目标、现状、差距三块，差距那块就是要动手的地方",
+      "先做最小的一步验证方向对不对，再投入更多",
+      "做完留个记录，下次遇到同类问题直接复用经验"],
+    pitfall:"信息太少时硬答容易答非所问，所以我宁可先确认。",
+    next:"你补一句背景：这事是给谁的、最想解决什么？我立刻答到点子上。"};
+}
+
+
+/* --- 各人思维渲染:同一核心,十种角度与腔调;反重复轮换开头/结构/结尾 --- */
+var OPENERS={
+ muse:["老板，结论先行：","我拍个板：","直接说判断：","这事我这样定："],
+ doubao:["老板，这个我直说哈：","来啦，我用大白话讲：","嗯，我想了想，核心是这样：","不绕弯子啦："],
+ deepseek:["先说结论：","拆完前提，我的判断是：","逻辑链走完，结论是：","不废话，结论："],
+ qianwen:["老板，我确认一下你的问题，逐点答：","我整理好了，先给要点：","分点来说，先说最关键的：","我核对完细节，结论是："],
+ gemini:["有意思，我先抛核心想法：","换个角度看，关键是：","我脑子里几个画面收敛成一句：","先给你最有画面感的版本："],
+ gpt:["我用框架拆完，初步判断是：","权衡完利弊，我的建议是：","供老板参考，我的看法是："],
+ alex:["我直说能不能做：","审批视角，判断是：","先说结论，依据在后面："],
+ github:["结论：","查完思路，直接说：","工程化拆完是这样："],
+ workbuddy:["老板，落地角度直说：","我排完待办，核心是：","能直接照做的版本来了："],
+ altare:["先报状态判断：","指标看完，结论是：","简短说："]
+};
+function firstSentence(s){
+  var m=String(s).match(/^[^。！？\n]{2,90}[。！？]?/);
+  return m?m[0]:trunc(String(s),90);
+}
+function personaRender(id,A,core){
+  var b=brainOf(id), style=b.style;
+  var opener=pickFresh(id,"opener",OPENERS[id]||OPENERS.workbuddy);
+  var pts=core.points?core.points.slice():[];
+  if(A.repeat>0&&pts.length>1){ pts.push(pts.shift()); }
+  var memLine="";
+  if(A.intent!=="chat"&&A.intent!=="feedback"&&A.intent!=="recall"){
+    var rel=relevantMemory(id,A);
+    if(rel) memLine="你之前提过「"+trunc(rel,34)+"」，我把这点算进去了。";
+  }
+  var head=(A.repeat>0?pickFresh(id,"repeatAck",
+    ["这个问题你刚问过，我不原样复制，换个角度再补一点：",
+     "嗯，这个我们刚聊过，我说点上次没展开的：",
+     "记得的，你问过这个。这次我从另一面补充："])+" ":"")+opener+core.direct;
+  if(style.len==="short"){
+    var extra=pts.length?firstSentence(pts[0]):"";
+    var out=head;
+    if(extra&&out.length<150) out+=" "+extra;
+    if(core.next&&out.length<190) out+=" "+firstSentence(core.next);
+    return out;
+  }
+  var body="";
+  if(id==="doubao"){
+    body=pts.map(function(x,i){
+      var link=["你想啊，","具体说，","还有一点，","最后，"][Math.min(i,3)];
+      return link+x+"。";
+    }).join("");
+    if(core.pitfall) body+="不过提醒一句，"+core.pitfall;
+  }else if(id==="deepseek"){
+    body="为什么这么判断："+pts.map(function(x,i){ return (i+1)+"）"+x; }).join("；")+"。";
+    if(core.pitfall) body+="风险点："+core.pitfall;
+  }else if(id==="qianwen"){
+    body=pts.map(function(x,i){ return (i+1)+"）"+x; }).join("\n");
+    if(core.pitfall) body+="\n注意："+core.pitfall;
+  }else if(id==="gemini"){
+    var routes=["稳妥路线","快速路线","新角度"];
+    body=pts.slice(0,3).map(function(x,i){ return routes[i]+"："+x; }).join("\n");
+    if(pts.length>3) body+="\n再补一条："+pts[3];
+    if(core.pitfall) body+="\n避坑："+core.pitfall;
+  }else if(id==="alex"){
+    body="我批不批看三样："+pts.slice(0,3).map(function(x,i){ return (i+1)+"）"+x; }).join("；")+"。";
+    if(core.pitfall) body+="红线："+core.pitfall;
+  }else if(id==="github"){
+    body=pts.map(function(x,i){ return "v"+(i+1)+"："+x; }).join("\n");
+    if(core.pitfall) body+="\n已知坑："+core.pitfall;
+  }else if(id==="workbuddy"){
+    var when=["今天","明天","交付前","复盘时"];
+    body=pts.map(function(x,i){ return when[Math.min(i,3)]+"："+x; }).join("\n");
+    if(core.pitfall) body+="\n我会盯住这个坑："+core.pitfall;
+  }else if(id==="altare"){
+    body="监控项："+pts.map(function(x){ return "· "+x; }).join("\n");
+    if(core.pitfall) body+="\n兜底："+core.pitfall;
+  }else if(id==="gpt"){
+    body="利的一面："+pts.slice(0,2).join("；")+"。";
+    if(pts.length>2) body+="需要权衡的是："+pts.slice(2).join("；")+"。";
+    if(core.pitfall) body+="风险提示："+core.pitfall;
+  }else{ /* muse */
+    body="我这样安排："+pts.map(function(x,i){ return (i+1)+"）"+x; }).join("；")+"。";
+    if(core.pitfall) body+="风险我盯着："+core.pitfall;
+  }
+  var out2=head+(memLine?"\n"+memLine:"")+(body?"\n"+body:"");
+  if(style.len==="long"&&core.next){
+    out2+="\n再展开一句："+core.next;
+  }else if(core.next){
+    out2+="\n"+core.next;
+  }
+  return out2;
+}
+function followupAnswer(id,A){
+  var b=brainOf(id), last=b.last;
+  if(!last){
+    var office=BRAIN.office[BRAIN.office.length-1];
+    if(office){
+      return personaRender(id,A,{direct:"你说的应该是刚才记下的这件：「"+trunc(office.text,50)+"」。",
+        points:["这是全员共享记忆里的最新一条，大家都记得","你想让我接着推进、改方案，还是汇报进度"],
+        pitfall:"",next:"你指个方向，我立刻接上。"});
+    }
+    return personaRender(id,A,{direct:"我这边还没有你刚才那件事的记录，不敢瞎接。",
+      points:["你把那件事再说一句关键词，我马上接上并记住"],
+      pitfall:"",next:"是哪件事来着？给个关键词就行。"});
+  }
+  var pb=playbookFor(last.q);
+  var askWhy=/为什么/.test(A.text), askExample=/例子|举例/.test(A.text);
+  var core;
+  if(askExample){
+    core={direct:"接着「"+last.topic+"」举个具体的：假设你今天就动手，第一步不是想全盘，而是先做最小验证——"+(pb?pb.points[1]||pb.points[0]:"先做能在一周内看到结果的那一小步")+"。",
+      points:[pb?pb.points[0]:"先把目标写成一句话","做完看反馈，再决定放大还是调整"],
+      pitfall:pb?pb.pitfall:"",next:"这个例子对得上你的场景吗？对不上告诉我差在哪。"};
+  }else if(askWhy){
+    core={direct:"接着「"+last.topic+"」说为什么："+(pb?pb.direct:"因为目标、路径、资源、风险四环里，风险环最容易先出问题，所以要先验证。"),
+      points:pb?pb.points.slice(0,3):["前提没验证时，投入越大沉没成本越高","小步验证的成本低，信息价值高"],
+      pitfall:pb?pb.pitfall:"",next:"哪一环你还不放心？我单独拆给你看。"};
+  }else{
+    core={direct:"接着刚才「"+last.topic+"」往下说，上次结论是："+(pb?firstSentence(pb.direct):trunc(last.summary,60)),
+      points:[pb?("下一步最该做的是："+pb.next):"下一步先把验收标准定下来，再动手",
+        pb?pb.points[2]||pb.points[0]:"中途留检查点，偏了早纠正"],
+      pitfall:pb?pb.pitfall:"",next:"要我把下一步拆成待办清单，还是先讲清风险？"};
+  }
+  return personaRender(id,A,core);
+}
+function feedbackAnswer(id,A){
+  var b=brainOf(id), fb=A.feedback;
+  var parts=[];
+  if(fb.indexOf("short")>=0) parts.push(pickFresh(id,"fbShort",
+    ["记住了，以后我简短说、先给重点。","好，收到。之后我控制篇幅，不啰嗦。","明白，说重点模式已开启。"]));
+  if(fb.indexOf("long")>=0) parts.push("记住了，以后我展开讲透，不省关键步骤。");
+  if(fb.indexOf("direct")>=0) parts.push("好，以后开门见山，先结论后依据。");
+  if(fb.indexOf("formal")>=0) parts.push("收到，之后语气正式严肃些。");
+  if(fb.indexOf("casual")>=0) parts.push("好嘞，以后像聊天一样说，不端着。");
+  if(fb.indexOf("praise")>=0) parts.push(pickFresh(id,"fbPraise",
+    ["嘿嘿，谢谢老板！这个路子我记下来了，以后保持。","被夸了开心！我把这次的做法沉淀成经验了。","收到肯定，我更用心。刚才那种答法以后继续。"]));
+  if(fb.indexOf("criticism")>=0) parts.push(pickFresh(id,"fbCrit",
+    ["对不起老板，刚才没答到点子上。我记下了：先扣住你的问题本身，不套话、不重复。你再问一遍，我认真答。",
+     "收到批评，这次是我没听懂。我把教训记进学习笔记了，你把问题再说一句，我重新答。"]));
+  if(!parts.length) parts.push("记住了，老板。");
+  var note=b.notes.length?b.notes[b.notes.length-1].text:"";
+  var out=parts.join("");
+  if(b.style.len!=="short"&&note) out+="\n（已记入学习笔记：「"+trunc(note,44)+"」在我的详情里能看到。）";
+  return out;
+}
+function recallAnswer(id,A){
+  var kws=A.keywords;
+  var found=[];
+  BRAIN.office.forEach(function(o){ found.push(o.text); });
+  (memberMemory[id]||[]).forEach(function(x){ if(x.r==="user") found.push(x.c); });
+  var relevant=found.filter(function(s){
+    return kws.some(function(k){ return k.length>=2&&s.indexOf(k)>=0; });
+  });
+  var show=(relevant.length?relevant:found).slice(-3);
+  if(!show.length){
+    return personaRender(id,A,{direct:"我认真翻了记忆，你还没跟我说过这方面的事，我不编。",
+      points:["你现在告诉我，我立刻记进个人记忆和全员共享记忆，下次全员都记得"],
+      pitfall:"记忆只存本页内存，刷新后重置。",next:"你想让我记住什么？直接说就行。"});
+  }
+  return personaRender(id,A,{direct:"记得的。我这边存着这些：",
+    points:show.map(function(s){ return "「"+trunc(s,52)+"」"; }),
+    pitfall:"记忆只存本页内存，刷新后重置，这点先说清。",
+    next:"要我按这些继续推进，还是补充新的？"});
+}
+function brainReply(id,p){
+  var A=p.analysis&&p.analysis.text===p.text?p.analysis:analyzeInput(p.text,id,p);
+  var reply;
+  if(A.intent==="feedback") reply=feedbackAnswer(id,A);
+  else if(A.intent==="bossFact"){
+    reply=personaRender(id,A,{direct:"记住了：「"+trunc(A.text,52)+"」。已经存进我的记忆和全员共享记忆，其他同事也记得。",
+      points:["以后聊到相关话题，我会自然把这点算进去，不用你重复说"],
+      pitfall:"记忆只存本页内存，刷新后重置。",next:"还有别的要我记住的吗？"});
+  }
+  else if(A.intent==="recall") reply=recallAnswer(id,A);
+  else if(A.intent==="followup") reply=followupAnswer(id,A);
+  else reply=personaRender(id,A,coreAnswer(id,A,p));
+  noteExchange(id,A,reply);
+  /* 完成一轮实质回答/任务后沉淀经验(同类经验合并计数,不刷屏) */
+  if(A.intent!=="chat"&&A.intent!=="feedback"){
+    var pb=playbookFor(A.text);
+    learnNote(id,"处理「"+(pb?pb.label:A.topic.slice(0,14))+"」类问题时，先直接回答问题本身，再按我的思维方式展开","任务经验",1);
+    rememberOffice("老板问/派了「"+trunc(A.text,44)+"」，"+memberById(id).name+"已答复","任务记录",id);
+  }
+  return reply;
+}
+function brainShortReply(id,p){
+  var A=analyzeInput(p.text,id,p);
+  var core;
+  if(A.intent==="feedback") return feedbackAnswer(id,A);
+  if(A.intent==="followup") return excerptLine(followupAnswer(id,A),120);
+  core=coreAnswer(id,A,p);
+  var angle={
+   muse:"我统筹拍板",doubao:"说法交给我",deepseek:"我先拆前提查风险",qianwen:"我列清单逐项确认",
+   gemini:"我给备选角度",gpt:"我权衡利弊供参考",alex:"我定标准把关",github:"我工程化拆解验收",
+   workbuddy:"我拆待办盯时间点",altare:"我盯状态和兜底"
+  }[id]||"我来处理";
+  var reply=angle+"——"+firstSentence(core.direct)
+    +(core.points&&core.points[0]?" 关键一步："+firstSentence(core.points[0]):"");
+  noteExchange(id,A,reply);
+  return reply;
+}
+function brainPipelineStep(step,text,prevText){
+  var A=analyzeInput(text,step.id,null);
+  var core=coreAnswer(step.id,A,null);
+  var prevNote=prevText?("承接上一棒的产出（"+trunc(excerptLine(prevText,44),44)+"），我这一棒往前推进，不复述。\n"):"";
+  var stepCore={direct:core.direct,points:core.points,pitfall:core.pitfall,
+    next:"这一棒交付，下一棒接着往下走。"};
+  var reply=prevNote+personaRender(step.id,A,stepCore);
+  noteExchange(step.id,A,reply);
+  learnNote(step.id,"流水线「"+step.step+"」要承接上一步产出推进，不复述上一棒","任务经验",1);
+  return reply;
 }
 
 COMMAND_TARGETS.forEach(function(t){
@@ -3911,7 +4801,7 @@ function runDaily(manual){
           chain=chain.then(function(){
             var mm=memberById(r[0]);
             /* 领任务带自己的见解,而不是机械复读 */
-            var line=Math.random()<0.72?pick(persona(r[0]).daily):r[1];
+            var line=Math.random()<0.72?pickFresh(r[0],"daily",persona(r[0]).daily):r[1];
             if(Math.random()<0.3&&mm.task) line+="（手头："+trunc(mm.task,18)+"）";
             remember(r[0],"assistant",line);
             return sleep(randPause(120,520)).then(function(){ return say(mm,line,2400); });
@@ -3982,17 +4872,24 @@ function runActivity(m){
     alex:"老板，有一项审批我建议再核一遍依据。",
     gpt:"老板，我记了些观摩笔记，想请您指点。"
   };
+  /* 自主复盘学习:有笔记且冷却够了,偶尔低频复盘一句,不刷屏 */
+  var brain=brainOf(m.id), reviewLine="";
+  if(brain.notes.length&&Date.now()-brain.lastReview>180000&&Math.random()<0.3){
+    brain.lastReview=Date.now();
+    reviewLine="复盘一下："+trunc(brain.notes[brain.notes.length-1].text,34);
+    brain.xp+=1; updateBrainUI(m.id);
+  }
   if(act.type==="visit"){
     var to=memberById(act.to);
     if(!to||to.busyCount>0||to.walking) return;
-    goVisit(m,to,act.from+flavor,act.toLine,
+    goVisit(m,to,reviewLine||(act.from+flavor),act.toLine,
       {carry:!!act.carry,autonomous:true,awaitReturn:true}).then(function(){
         if(!autonomousOn) return;
         completeTask(m.id,{text:act.from,domain:ABILITY[m.id].main,scale:0.34,autoTaken:true});
         completeTask(to.id,{text:act.toLine,domain:ABILITY[to.id].main,scale:0.2,autoTaken:true,floatDelay:350});
       });
   }else{
-    var line=(Math.random()<0.22&&proactive[m.id])?proactive[m.id]:act.line+flavor;
+    var line=reviewLine||((Math.random()<0.22&&proactive[m.id])?proactive[m.id]:act.line+flavor);
     goSpot(m,act.spot,line,{carry:!!act.carry,autonomous:true}).then(function(){
       if(!autonomousOn) return;
       completeTask(m.id,{text:act.line,domain:ABILITY[m.id].main,scale:0.3,autoTaken:true});
@@ -4045,7 +4942,7 @@ btnAuto.addEventListener("click",function(){
 scheduleDaily(LITE?6500:2000); /* 打开后 CEO 发布今日任务(lite 延后,先让首屏站稳);之后约每 90 秒一轮 */
 
 /* --- 与指令框联动的演出 --- */
-function thinkLine(id){ return thinkLineOf(id); }
+function thinkLine(id,text){ return thinkLineOf(id,text); }
 function handoffLine(fromId,toId){
   return pickTpl(persona(fromId).handoff,{to:memberById(toId).name});
 }
@@ -4057,16 +4954,23 @@ function demoPipelineChoreo(text){
   var ceo=memberById("muse");
   var chain=say(ceo,pick(["全员流水线，开跑！Gemini 先出方案。",
     "好，流水线走起来，各棒注意交接质量。"]),2300);
+  var prevStepText="";
   PIPELINE.forEach(function(step,i){
     chain=chain.then(function(){
       var m=memberById(step.id), tg=targetById(step.id);
       m.task=step.task.replace("{t}",trunc(text,36));
-      activateMember(m,thinkLine(step.id),3600);
+      activateMember(m,thinkLine(step.id,text),3600);
       renderTaskBoard();
-      var opener=pickTpl(persona(step.id).opener,{t:trunc(text,30)});
-      addLogRow(m.name,step.step,tg.color,opener,i+1);
       remember(step.id,"user",text);
-      return sleep(randPause(1400,2300));
+      return sleep(Math.min(2600,thinkMsFor(text)+500)).then(function(){
+        var stepOut=brainPipelineStep(step,text,prevStepText);
+        prevStepText=stepOut;
+        remember(step.id,"assistant",stepOut);
+        var r=addApiRow(m.name,step.step,tg.color,"演示模式 · 人格模拟（非真实模型）");
+        setRowResult(r,stepOut);
+        showBubble(m,excerptLine(stepOut,42),3200);
+        showLogArea();
+      });
     }).then(function(){
       completeTask(step.id,{text:text,domain:ABILITY[step.id].main,scale:0.95});
       var next=PIPELINE[i+1];
@@ -4099,8 +5003,8 @@ function demoSingleChoreo(id,text,mode){
   }else{
     chain=say(ceo,m.name+"，这项交给你了。",2300)
       .then(function(){
-        activateMember(m,thinkLine(id),3600);
-        return sleep(randPause(1400,2200));
+        activateMember(m,thinkLine(id,text),3600);
+        return sleep(Math.min(2400,thinkMsFor(text)+400));
       })
       .then(function(){
         if(id==="doubao"){
@@ -4119,11 +5023,11 @@ function demoSingleChoreo(id,text,mode){
                     function(e){ choreoActive--; throw e; });
 }
 /* API 模式:演出与真实调用并行,不阻塞调用 */
-function apiSingleStart(m){
+function apiSingleStart(m,text){
   abortAutonomous();
   var ceo=memberById("muse");
-  if(m.id!=="muse") showBubble(ceo,pick([m.name+"，这项交给你了，说说你的判断。",m.name+"，你来。结论先行。",m.name+"，老板点名了，拿出你的想法。"]),3000);
-  activateMember(m,thinkLine(m.id),API_TIMEOUT_MS);
+  if(m.id!=="muse") showBubble(ceo,pickFresh("muse","assign",[m.name+"，这项交给你了，说说你的判断。",m.name+"，你来。结论先行。",m.name+"，老板点名了，拿出你的想法。"]),3000);
+  activateMember(m,thinkLine(m.id,text),API_TIMEOUT_MS);
 }
 function apiSingleSuccess(m,outputText){
   /* 气泡先说一句本人原话节选,完整答复在记录区 */
@@ -4259,61 +5163,31 @@ function actionLabel(p){
 /* ===== 走过去对话(至少两轮) / 集合开会 ===== */
 /* 演示对话:按双方人格组合生成,会提问、会反驳、会确认,多次触发不重复 */
 function dialogueLines(p,actorId,destId,destName){
-  var topic=trunc(p.topic,24);
-  var past=refersToPast(p.text)&&prevTopicOf(actorId,p.text)
-    ?"接着刚才那件事说——":"";
-  var open={
-    doubao:["{d}，我来啦！「{t}」我想了个更顺的说法，你听听顺不顺耳～",
-      "{d}，关于「{t}」，我先抛个想法：开头这样起，读起来是不是更有劲儿？"],
-    deepseek:["{d}，关于「{t}」，我先说结论，再拆依据。有个前提我不太放心。",
-      "{d}，「{t}」我走了一遍逻辑链，有一环需要你确认。"],
-    qianwen:["{d}，我把「{t}」整理成清单了，逐项跟你确认一下。",
-      "{d}，关于「{t}」，我先确认理解，再展开要点。"],
-    gemini:["{d}，「{t}」我冒出个新角度，先给你看个画面感的版本！",
-      "{d}，关于「{t}」，我备了两条路线，你帮我挑挑味道。"],
-    gpt:["{d}，我用框架梳理了「{t}」，想请你指点一下。",
-      "{d}，关于「{t}」，我的初步判断是这样，你看成立吗？"],
-    alex:["{d}，「{t}」我审过了，有两处依据要补，咱们对一下。",
-      "{d}，关于「{t}」，先说风险，再谈放行。"],
-    github:["{d}，「{t}」仓库这边我查好了，同步一下。",
-      "{d}，代码带来了，「{t}」你拉下来跑跑看。"],
-    workbuddy:["{d}，「{t}」待办我拆好了，时间点跟你对一下！",
-      "{d}，进度同步：{t} 已经推进到这一步了。"],
-    altare:["{d}，「{t}」服务器状态我确认过了，指标正常。",
-      "{d}，巡检记录带来了，「{t}」有一处要注意。"],
-    muse:["{d}，「{t}」我先定方向，你说说你的判断。",
-      "{d}，关于「{t}」，结论先行，分工咱们对一下。"]
+  var A=analyzeInput(p.text,actorId,p);
+  var kw=trunc(A.keywords[0]||A.topic,16);
+  var last=brainOf(actorId).last;
+  var past=(refersToPast(p.text)&&last)?"接着刚才「"+trunc(last.topic,18)+"」说——":"";
+  var core=coreAnswer(actorId,A,p);
+  var openLine=past+destName+"，老板让我来跟你对一下「"+kw+"」。我的判断是："+firstSentence(core.direct);
+  var concern={
+    doubao:"说法我听着顺，不过结尾语气再收一点会更稳，我帮你润一版？",
+    deepseek:"等一下，前提验证过吗？「"+kw+"」最薄弱的一环还没说清，补上依据我才放心。",
+    qianwen:"好，我逐条确认：目标、步骤、验收。缺的那项我补进清单里。",
+    gemini:"有意思，我再加个备选角度，咱们对比着挑，别只一条路走到黑。",
+    gpt:"框架完整，我记笔记了。补充一个取舍维度：成本和影响要一起看。",
+    alex:"方向可以，但依据和预算要补齐，补齐我干脆批准，缺一样我打回。",
+    github:"收到，我拆成版本推进，每步留验收标准，有问题开 Issue 跟踪。",
+    workbuddy:"收到！我排进待办定时间点，今天就推进，进度随时同步。",
+    altare:"状态我盯着，指标正常就放行，异常我立刻示警并给兜底。",
+    muse:"好，就按这个方向。风险盯紧，有卡点直接找我，我汇总向老板汇报。"
   };
-  var reply={
-    doubao:["哇，这个说法顺多了！不过结尾再俏皮一点点会更好～","嗯嗯，我听着顺。等一下，这句的语气会不会太满了？"],
-    deepseek:["等一下，这里有个问题：这个前提验证过吗？","思路可以，但风险那一环你还没说清，补一下。"],
-    qianwen:["好，我逐条确认：目标、步骤、验收，都对上了。","清单很清楚，我补一条：负责人也要标上。"],
-    gemini:["有意思！我再加个备选角度，咱们对比着看。","这个画面感不错，不过落地成本咱们算一下？"],
-    gpt:["框架很完整，我学习了。补充一个取舍维度供参考。","同意这个判断，理由我记在笔记里了。"],
-    alex:["依据补齐我就能批，预算那块再明确一点。","方向可以，但这一处细节我不能放行，改完再送我。"],
-    github:["收到，我拉下来跑一下，有问题开 Issue。","好，提交记录我同步到仓库。"],
-    workbuddy:["收到！我排进待办，今天就跟进，有进度随时报。","没问题，时间点我盯着，漏不了。"],
-    altare:["状态正常，我继续盯着，异常立刻示警。","指标没问题，日志我同步更新。"],
-    muse:["好，就按这个方向。风险你盯紧，有卡点直接找我。","结论我认可。分工定下来，我向老板汇报。"]
-  };
-  var close={
-    doubao:["好嘞，我回去改顺了再送你看，保证不油腻～","收到，我再润一版，读起来包顺！"],
-    deepseek:["好，我把前提验证完，结论和依据一并更新。","明白，我补上风险对策再交付。"],
-    qianwen:["好的，我更新清单，确认完同步给大家。","收到，我逐项落实，标注好负责人。"],
-    gemini:["好，我把备选也做出来，咱们挑最合适的。","没问题，我回去细化画面和步骤。"],
-    gpt:["谢谢指点，我记在笔记里，继续观摩学习。","好的，我按这个框架再完善一版。"],
-    alex:["就这么定，改完送我复审，我干脆给结论。","好，依据齐了我就放行。"],
-    github:["好，我推提交，README 一并更新。","收到，仓库同步完我通知你。"],
-    workbuddy:["放心，待办我盯到落地，进度随时报！","好嘞，今天推进，明天同步结果。"],
-    altare:["好，我继续巡检，状态有变化立刻报。","收到，指标我盯着。"],
-    muse:["就这么定，开工。结果我汇总给老板。","好，各线推进，我盯全局。"]
-  };
-  var vars={d:destName,t:topic};
+  var closeLine="好，那就这么定："+(core.next?firstSentence(core.next):"我回去整理成稿再送确认。");
+  learnNote(actorId,"和"+destName+"当面谈「"+kw+"」时，先说判断再对分工，效率更高","协作经验",1);
   return [
-    [0,past+pickTpl(open[actorId]||open.workbuddy,vars)],
-    [1,pick(reply[destId]||reply.muse)],
-    [0,pick(close[actorId]||close.workbuddy)],
-    [1,pick(["就这么定，辛苦了。","好，有卡点随时找我。","嗯，期待你的成稿。"])]
+    [0,trunc(openLine,110)],
+    [1,concern[destId]||concern.muse],
+    [0,trunc(closeLine,100)],
+    [1,pickFresh(destId,"dlgClose",["就这么定，辛苦了。","好，有卡点随时找我。","嗯，期待你的成稿。","行，我这边也动起来。"])]
   ];
 }
 function goVisitDialogue(from,to,lines){
@@ -4397,117 +5271,15 @@ function gatherAll(p,afterGather){
 
 /* ===== 演示答复生成(结构化、贴合指令,明确标注演示) ===== */
 function shortBubble(id,p){
-  return pick(persona(id).stance);
+  return excerptLine(brainShortReply(id,p),72);
 }
-/* 演示答复:按人格档案生成,引用老板原话关键词,带各自逻辑与腔调。
-   诚实标注演示;真实回答请切 API 模式听本人真身。 */
+/* 演示答复走员工大脑:理解意图->扣住原话直接回答->各人思维展开->沉淀学习笔记。
+   行头已标注「演示模式 · 人格模拟」,正文不再每条重复同一段免责套话。 */
 function demoReply(id,p){
-  var topic=trunc(p.topic,60);
-  var quote=trunc(p.text,70);
-  var past=(refersToPast(p.text)&&prevTopicOf(id,p.text))
-    ?"接着你刚才说的「"+trunc(prevTopicOf(id,p.text),36)+"」，":"";
-  var note="\n（演示模式人格模拟，非真实模型；填 Key 切 API 模式，可听"+memberById(id).name+"本人真身回答。）";
-  var opener=pickTpl(persona(id).opener,{t:topic});
-  if(id==="doubao"&&p.material){
-    var polished=p.material.replace(/\s+/g," ").trim();
-    if(!/[。！？]$/.test(polished)) polished+="。";
-    return past+"老板，你这段原文底子不错，我先夸一句：意思很清楚。\n"
-      +"我动了三处：把语序捋顺、语气统一、标点补齐，读起来像一口气说完的。\n\n"
-      +"【润色成稿】\n"+polished+"\n\n"
-      +"想换个味道随时喊我——正式一点、活泼一点，还是再短一点，我都能调～"+note;
-  }
-  var qa={
-    doubao:"老板，你问的「"+quote+"」，我用大白话说：先别想太复杂，把最想表达的那句话拎出来，其他都是给它搭台子的。\n"
-      +"我打个比方：这事就像说话，语气对了，内容自然就顺了。具体到「"+topic+"」，我建议先定调子（正式还是亲切），再顺顺序，最后删掉绕弯子的部分。\n"
-      +"你要是愿意，把原文发我，我直接改给你看，比讲道理管用～",
-    deepseek:"先说结论：关于「"+topic+"」，可以推进，但有一个前提必须先验证。\n"
-      +"为什么：把问题拆成目标、路径、资源、风险四环，你问的「"+quote+"」卡点大概率在风险环——范围容易蔓延、验收标准不清、关键依赖没确认。\n"
-      +"我的建议：先冻结范围、写明验收标准，再小步验证。哪一环的依据不足，我可以继续深挖。",
-    qianwen:"老板，我先确认一下：你问的是「"+quote+"」，对吗？我分三点答。\n"
-      +"1）要点：先把「"+topic+"」的目标和背景说清。\n"
-      +"2）步骤：查资料→归类→列清单→逐项确认负责人。\n"
-      +"3）验收：每项都有明确标准，缺哪项我再补查。\n"
-      +"需要我把哪一点展开细说，你点名就行。",
-    gemini:"有意思！「"+topic+"」我给你三个角度，你挑味道：\n"
-      +"角度一（稳妥）：分阶段推进，每阶段都能验收，像搭积木。\n"
-      +"角度二（快速）：先上最小版本，边跑边迭代。\n"
-      +"角度三（野一点）：换个切入点，从用户感受倒推方案。\n"
-      +"我个人偏爱角度二，画面感和速度都有。老板你更喜欢哪种？",
-    gpt:"老板，我用框架拆一下「"+topic+"」（见习观摩中，供参考）：\n"
-      +"目标层：要达成什么；约束层：时间、资源、风险；选项层：至少两个方案；取舍层：按影响和成本排序。\n"
-      +"初步判断：先做影响最大、成本最低的那一项。充值转正后，我可以把分析做得更完整。",
-    alex:"我直说：关于「"+topic+"」，方向可以谈，但三样东西缺一不可——依据、预算、风险说明。\n"
-      +"你问的「"+quote+"」，我最关心的是：谁负责、验收标准是什么、出了问题谁兜底。这三点说清，我干脆批准；说不清，我明确打回改哪里。",
-    github:"结论：先查现成开源方案，别重复造轮子。\n"
-      +"关于「"+topic+"」：找成熟仓库→看许可证和活跃度→跑通示例→再补自有代码，README 写清安装和用法。\n"
-      +"真正操作仓库时，点「复制指令给CEO」在聊天里执行，我同步提交记录。",
-    workbuddy:"老板，从落地角度答「"+topic+"」，给你能直接照做的步骤：\n"
-      +"今天：拆待办、定负责人；明天：推进第一项并同步进度；交付前：逐项验收、补遗漏。\n"
-      +"我盯时间点，有卡点提前喊你，不会拖到最后才爆雷。",
-    altare:"按巡检顺序答：关于「"+topic+"」，先看指标再下结论。\n"
-      +"检查项：机柜温度、负载、指示灯、副屏数据、异常告警、日志。哪项异常先处理哪项，处理完复测一遍。\n"
-      +"当前我盯着状态，有变化立刻示警，不用你操心。",
-    muse:"老板，先给结论：「"+topic+"」可以推进，我来统筹。\n"
-      +"分工：Gemini 出方案、DeepSeek 挑风险、千问整理清单、豆包润色、Alex 审批，我盯进度。\n"
-      +"你只需要拍一个方向，剩下的交给我汇总汇报。"
-  };
-  if(p.mode==="qa"||p.action==="qa"){
-    return past+(qa[id]||qa.workbuddy)+note;
-  }
-  var work={
-    doubao:"【文案成稿 · "+topic+"】\n"+opener+"\n\n"
-      +topic+"，是我们接下来要认真做好的一件事。\n"
-      +"目标说清楚，路径排明白，结果能验收——这三点立住了，事情就顺了。语气我调得亲切但不油腻，读起来一口气能念完。\n"
-      +"老板看看顺不顺口，想换风格（正式/活泼/简短）喊我就行～",
-    deepseek:"【深度分析 · "+topic+"】\n"+opener+"\n"
-      +"结论先行：补齐三处短板后可推进。\n"
-      +"1）逻辑链：目标→路径→资源→风险，最薄弱的是风险环。\n"
-      +"2）主要风险：范围蔓延、验收不清、依赖未确认。\n"
-      +"3）对策：冻结范围、写明验收、依赖落实到人。依据我都标出来了，不服可以逐条对。",
-    qianwen:"【整理清单 · "+topic+"】\n"+opener+"\n"
-      +"□ 目标与背景  □ 关键资料与出处  □ 执行步骤（按顺序）\n"
-      +"□ 负责人与时间节点  □ 验收标准\n"
-      +"已逐项归类，缺哪项我再补查，确认完同步全员。",
-    gemini:"【方案设计 · "+topic+"】\n"+opener+"\n"
-      +"方案A（稳妥）：三阶段推进，每阶段可验收。\n"
-      +"方案B（快速）：最小版本先行，边跑边迭代。\n"
-      +"我推荐B，速度和画面感都有；需要版式配图，我继续细化给你看。",
-    gpt:"【框架分析 · "+topic+"】（见习观摩）\n"+opener+"\n"
-      +"目标、约束、选项、取舍四层已拆开，建议先做影响大成本低的一项。\n"
-      +"账户充值、考核转正后，我正式接活做完整产出；急活先改派其他成员更稳妥。",
-    alex:"【审批意见 · "+topic+"】\n"+opener+"\n"
-      +"结论：方向可批，预算与风险说明补齐后我放行。\n"
-      +"打回项我写得很明确：改哪里、为什么，照着改完再送我复审。",
-    github:"【开源代码 · "+topic+"】\n"+opener+"\n"
-      +"先复用成熟仓库，再补自有代码；README 写清安装、用法、示例；Issue 逐个跟进。\n"
-      +"真正操作仓库点「复制指令给CEO」，提交记录我同步。",
-    workbuddy:"【执行待办 · "+topic+"】\n"+opener+"\n"
-      +"1）拆任务排顺序 2）逐项定负责人 3）每天核对进度 4）交付前逐项验收。\n"
-      +"时间点我都标好了，盯到全部完成为止，老板放心。",
-    altare:"【巡检结论 · "+topic+"】\n"+opener+"\n"
-      +"检查项：温度、负载、指示灯、副屏、告警、日志，逐项确认。\n"
-      +"异常第一时间上报并记录，状态变化立刻示警。",
-    muse:"【统筹安排 · "+topic+"】\n"+opener+"\n"
-      +"已分派：Gemini 方案、DeepSeek 风险、千问清单、豆包润色、Alex 审批。\n"
-      +"我盯进度，最后汇总向老板汇报，你等结果就行。"
-  };
-  return past+(work[id]||work.workbuddy)+note;
+  return brainReply(id,p);
 }
 function shortReply(id,p){
-  var topic=trunc(p.topic,36);
-  var lines={
-    doubao:"关于「"+topic+"」，说法交给我，我保证讲得又顺又有人味儿～",
-    deepseek:"关于「"+topic+"」，我先挑风险：前提没验证前，别急着推进。",
-    qianwen:"关于「"+topic+"」，我整理成清单逐项确认，不漏项。",
-    gemini:"关于「"+topic+"」，我备了两个角度，挑一个我展开。",
-    gpt:"关于「"+topic+"」，我用框架拆好了，见习供参考。",
-    alex:"关于「"+topic+"」，依据和预算说清，我就批准。",
-    github:"关于「"+topic+"」，仓库我查了，能复用就不重写。",
-    workbuddy:"关于「"+topic+"」，待办拆好了，我盯时间点推进。",
-    altare:"关于「"+topic+"」，指标我盯着，异常立刻示警。",
-    muse:"关于「"+topic+"」，我统筹分派，最后汇总汇报。"
-  };
-  return lines[id]||lines.workbuddy;
+  return brainShortReply(id,p);
 }
 function showLogArea(){
   logWrap.hidden=false;
@@ -4566,30 +5338,41 @@ function ackCommand(cmd,queuePos){
   var ackName, ackText, bubbleMember, bubbleText;
   var praised=/不错|很好|太棒|谢谢|辛苦|厉害|满意/.test(cmd.text);
   var criticized=/不行|重做|打回|太差|不对|改掉/.test(cmd.text);
+  var A=p.analysis||analyzeInput(cmd.text,p.actor==="all"?null:p.actor,p);
   if(p.actor==="all"){
     ackName="CEO Muse"; bubbleMember=memberById("muse");
-    ackText=pick(persona("muse").ack)+"我来组织所有人"
+    ackText=pickFresh("muse","ack",persona("muse").ack)+"听懂了，你"+(p.mode==="qa"?"问的是":"要的是")+"「"+trunc(A.topic,30)+"」，我来组织所有人"
       +(p.action==="move"?"集合行动":"逐个答复")+"，每人说自己的判断，最后我汇总。";
-    bubbleText=pick(["所有人注意，老板有令！","都听一下，老板下令了。","全员集合，有任务。"]);
+    bubbleText=pickFresh("muse","allCall",["所有人注意，老板有令！","都听一下，老板下令了。","全员集合，有任务。"]);
   }else{
     var m=memberById(p.actor), t=targetById(p.actor);
     ackName=m.name; bubbleMember=m;
     var busy=queuePos>0||(m.busyCount||0)>0;
-    if(criticized){
-      ackText=pick(["明白，老板，我认真改，改完再送你确认。","收到，这次我把问题逐条改掉，不糊弄。"]);
+    if(A.intent==="feedback"){
+      ackText=pickFresh(p.actor,"ackFb",["收到，老板，这个反馈我记进学习笔记了。","明白，我调整，之后按这个来。"]);
+    }else if(A.intent==="bossFact"){
+      ackText="记下了，老板，我存进记忆，全员也同步记住。";
+    }else if(A.intent==="followup"){
+      ackText="记得的，接着刚才那件事说，我接得上。";
+    }else if(A.intent==="emotion"){
+      ackText="老板，我先听你说，咱们慢慢理。";
+    }else if(criticized){
+      ackText=pickFresh(p.actor,"ackCrit",["明白，老板，我认真改，改完再送你确认。","收到，这次我把问题逐条改掉，不糊弄。"]);
     }else if(praised){
-      ackText=pick(["嘿嘿，谢谢老板夸奖！这件我更用心做。","被夸了，开心！交给我，保证做好。"])
-        +" "+pick(persona(p.actor).ack);
+      ackText=pickFresh(p.actor,"ackPraise",["嘿嘿，谢谢老板夸奖！这件我更用心做。","被夸了，开心！交给我，保证做好。"]);
     }else if(busy){
-      ackText=pick(["在忙，马上接。","收到，排上了，立刻处理。","好，手头这件收尾就做。"]);
+      ackText=pickFresh(p.actor,"ackBusy",["在忙，马上接。","收到，排上了，立刻处理。","好，手头这件收尾就做。"]);
     }else if(p.action==="move"){
-      ackText=pick(persona(p.actor).ack)+"我这就去"+(p.destLabel||"目的地")+"，谈完回来跟你汇报。";
+      ackText=pickFresh(p.actor,"ack",persona(p.actor).ack)+"我这就去"+(p.destLabel||"目的地")+"谈「"+trunc(A.topic,24)+"」，谈完回来跟你汇报。";
     }else if(p.action==="qa"){
-      ackText=pick(persona(p.actor).ackQa);
+      ackText=pickFresh(p.actor,"ackQa",persona(p.actor).ackQa.concat([
+        "收到，这个问题我认真想想再答，不糊弄你。",
+        "嗯，问得具体，我先捋一下思路。",
+        "好，我听懂了，这就组织答案。"]))+"你问的是「"+trunc(A.topic,30)+"」。" ;
     }else{
-      ackText=pick(persona(p.actor).ack);
+      ackText=pickFresh(p.actor,"ack",persona(p.actor).ack)+"听懂了，要的是「"+trunc(A.topic,30)+"」，我先想思路再交付。";
     }
-    bubbleText=busy?"在忙，马上接！":(praised?"嘿嘿，谢谢老板！":thinkLine(p.actor));
+    bubbleText=busy?"在忙，马上接！":(praised?"嘿嘿，谢谢老板！":thinkLine(p.actor,cmd.text));
     if(!cmd.api) remember(p.actor,"user",cmd.text);
     if(t) addLogRow(m.name,t.role,t.color,ackText);
   }
@@ -4608,7 +5391,7 @@ function allReplyDemo(p){
   order.forEach(function(id){
     chain=chain.then(function(){
       var m=memberById(id), t=targetById(id);
-      activateMember(m,thinkLine(id),3000);
+      activateMember(m,thinkLine(id,p.text),3000);
       return sleep(randPause(550,1150)).then(function(){
         var reply=shortReply(id,p);
         remember(id,"user",p.text);
@@ -4622,8 +5405,11 @@ function allReplyDemo(p){
   });
   return chain.then(function(){
     var r=addApiRow("CEO Muse","汇总答复","#8a4fb8","演示模式 · 人格模拟汇总（非真实模型）");
-    var summary="老板，全员都表态了，我给结论：关于「"+trunc(p.topic,48)
-      +"」，Gemini 出方案、DeepSeek 盯风险、千问列清单、豆包管说法、GitHub 跟代码、WorkBuddy 盯落地、Altare 保服务器、Alex 最后审批。DeepSeek 提醒的风险我记下了，会先验证再推进。你想深入哪一块，点名就行。";
+    var coreM=coreAnswer("muse",analyzeInput(p.text,"muse",p),p);
+    var summary="老板，全员都表态了，我给结论："+coreM.direct
+      +" 分工上 Gemini 出方案、DeepSeek 盯风险、千问列清单、豆包管说法、GitHub 跟代码、WorkBuddy 盯落地、Altare 保服务器、Alex 最后审批。"
+      +(coreM.pitfall?"要避开的坑："+coreM.pitfall+" ":"")
+      +"你想深入哪一块，点名就行，我都记得刚才聊了什么。";
     setRowResult(r,summary);
     completeTask("muse",{text:p.text,domain:"coordinate",scale:0.85});
     remember("muse","assistant",summary);
@@ -4687,12 +5473,8 @@ function singleDemo(p){
       if(tagEls[m.id]) tagEls[m.id].dataset.status="working";
       boardNote="新指令已下达给 "+m.name+" · 点开看分工";
       renderTaskBoard();
-      activateMember(m,thinkLine(id),3800);
-      return sleep(randPause(1100,2100)).then(function(){
-        /* 先说自己的思路,再交付成果 */
-        showBubble(m,pickTpl(persona(id).opener,{t:trunc(p.topic,22)}),3400);
-        return sleep(randPause(900,1500));
-      }).then(function(){
+      activateMember(m,thinkLine(id,p.text),3800);
+      return sleep(thinkMsFor(p.text)).then(function(){
         var reply=demoReply(id,p);
         remember(id,"assistant",reply);
         var r=addApiRow(m.name,t.role,t.color,"演示模式 · 人格模拟（非真实模型）");
@@ -4726,8 +5508,9 @@ function runDemoCommand(cmd){
     boardNote="老板指令 · 全员集合 · 点开看分工"; renderTaskBoard();
     work=gatherAll(p,null).then(function(){
       var r=addApiRow("CEO Muse","会议汇总","#8a4fb8","演示模式 · 人格模拟会议（非真实模型）");
-      var meetSummary="老板，会议开完了，我给结论：关于「"+trunc(p.topic,48)
-        +"」，各线都有人负责，DeepSeek 的风险提醒我记下了，Alex 审批后放行。我盯进度，有卡点第一时间向你汇报。";
+      var coreMeet=coreAnswer("muse",analyzeInput(p.text,"muse",p),p);
+      var meetSummary="老板，会议开完了，我给结论："+coreMeet.direct
+        +" 各线都有人负责，DeepSeek 的风险提醒我记下了，Alex 审批后放行。我盯进度，有卡点第一时间向你汇报。";
       setRowResult(r,meetSummary);
       members.forEach(function(m,i){
         completeTask(m.id,{text:cmd.text,domain:m.id==="muse"?"coordinate":ABILITY[m.id].main,
@@ -4747,8 +5530,10 @@ function runDemoCommand(cmd){
       "全员流水线开跑：Gemini 方案 → DeepSeek 分析 → 千问整理 → 豆包润色 → Alex 审批，每一步都会抱文件交接。");
     work=demoPipelineChoreo(cmd.text).then(function(){
       var r=addApiRow("CEO Muse","汇总答复","#8a4fb8","演示模式 · 人格模拟流水线（非真实模型）");
-      var pipeSummary="老板，流水线跑完了：Gemini 方案、DeepSeek 风险、千问清单、豆包润色、Alex 已审批。关于「"
-        +trunc(p.topic,48)+"」可以推进；切 API 模式能听到各模型本人真身产出。";
+      var corePipe=coreAnswer("muse",analyzeInput(cmd.text,"muse",p),p);
+      var pipeSummary="老板，流水线跑完了，我汇总结论："+corePipe.direct
+        +" Gemini 方案、DeepSeek 风险、千问清单、豆包润色、Alex 已审批，每一步都承接上一步推进。"
+        +(corePipe.next?"下一步："+corePipe.next:"");
       setRowResult(r,pipeSummary);
       completeTask("muse",{text:cmd.text,domain:"coordinate",scale:0.85});
       remember("muse","assistant",pipeSummary);
@@ -4828,6 +5613,7 @@ function dispatch(){
     }
     ids.forEach(recordTaken);
   })();
+  learnFromBossInput(parsed); /* 反馈改风格/老板事实进共享记忆,发送瞬间就学 */
   var queuePos=commandQueue.length+(commandProcessing?1:0);
   ackCommand(cmd,queuePos);
   commandQueue.push(cmd);
@@ -5012,8 +5798,8 @@ document.getElementById("btnClearKeys").addEventListener("click",function(){
 var segDemo=document.getElementById("segDemo"), segApi=document.getElementById("segApi");
 var apiSegEl=document.getElementById("apiSeg");
 var logNote=document.getElementById("logNote");
-var DEMO_HINT="演示模式为模拟对话（人格模拟，非真实模型），填 Key 切 API 模式可与真实模型对话。直接点名下令即可，如「豆包去一趟CEO办公室谈方案」。Enter 发送 · Shift+Enter 换行。";
-var API_HINT="API 模式 · 本人真身：豆包用豆包模型、DeepSeek 用 DeepSeek、千问用千问、Gemini 用 Gemini、ChatGPT 用 ChatGPT，答复原样显示并标注实际模型。Key 只存本页内存，刷新后需重填。Enter 发送 · Shift+Enter 换行。";
+var DEMO_HINT="演示模式为离线人格模拟（非真实模型）：员工会先理解问题再回答，记住与你的对话并从反馈中学习（记忆只存本页内存，刷新重置）。填 Key 切 API 模式可与真实模型对话。Enter 发送 · Shift+Enter 换行。";
+var API_HINT="API 模式 · 本人真身：各员工用各自模型回答，个人记忆+全员共享记忆+学习笔记会随请求传给模型，答复标注实际模型。Key 与记忆只存本页内存，刷新后需重填。Enter 发送 · Shift+Enter 换行。";
 function setApiMode(on,opts){
   opts=opts||{};
   var changed=apiMode!==on;
@@ -5199,25 +5985,61 @@ function callProvider(pid,system,prompt,callOpts){
     return {text:text.trim(),providerLabel:p.label,model:model};
   });
 }
-function systemFor(mid){
-  /* 只塑造人格与办公室身份,不规定腔调模板,让模型自己的风格透出来 */
+function memorySummaryFor(mid,rawText){
+  var b=brainOf(mid), lines=[];
+  var personal=(memberMemory[mid]||[]).slice(-6).map(function(x){
+    return (x.r==="user"?"老板说过：":"我答过：")+trunc(x.c,90);
+  });
+  if(personal.length) lines.push("【我与老板的近期对话】\n"+personal.join("\n"));
+  if(BRAIN.office.length){
+    lines.push("【全员共享办公室记忆】\n"+BRAIN.office.slice(-8).map(function(o){
+      return "· ["+o.kind+"] "+trunc(o.text,100);
+    }).join("\n"));
+  }
+  if(b.notes.length){
+    lines.push("【我的学习笔记（必须遵守）】\n"+b.notes.slice(-6).map(function(n){
+      return "· "+n.text;
+    }).join("\n"));
+  }
+  if(b.prints.length){
+    lines.push("【我最近回复的开头（这次不要重复同样的开头和结构）】"+b.prints.join(" / "));
+  }
+  if(b.last) lines.push("【上一轮话题】老板问「"+trunc(b.last.q,80)+"」，我的结论摘要："+trunc(b.last.summary,90));
+  return lines.join("\n");
+}
+function systemFor(mid,rawText){
   var base=persona(mid).voice;
   var mode=((typeof executingMode!=="undefined"&&executingMode)||selectedMode);
-  return base
-    +"你在一间 AI 办公室里工作，同事有 CEO Muse、总经理 Alex、豆包、DeepSeek、千问、Gemini、ChatGPT、GitHub、WorkBuddy、Altare，用户是老板。"
-    +"像真人同事一样思考和说话：有自己的逻辑、判断和想法，可以提问、反驳、确认、开玩笑，也可以主动提出建议或提醒风险，不要机械复读指令，不要用统一的客服腔。"
-    +"对话历史里有你和老板、同事之前聊过的内容，回答时自然引用前文（例如「刚才那个方案」）。"
-    +(mode==="qa"
-      ?"老板现在是在提问：先理解问题再回答，不清楚时可以追问澄清；给出你自己的判断和理由。"
-      :"老板现在是在派活：先用一两句说你的思路，再直接交付成果，不要只说计划。")
-    +"用简体中文回复。";
+  var b=brainOf(mid);
+  var A=rawText?analyzeInput(rawText,mid,null):null;
+  var styleRule=b.style.len==="short"?"老板要求简短：控制在 3-5 句、先说重点，不要长篇大论。"
+    :b.style.len==="long"?"老板要求详细：展开讲透，步骤和依据都给全。":"篇幅适中，重点突出。";
+  if(b.style.tone==="formal") styleRule+="语气正式严肃。";
+  if(b.style.tone==="casual") styleRule+="语气口语化，像真人聊天。";
+  return base+"\n"+(THINK_STYLE[mid]||"")
+    +"\n你在一间 AI 办公室里工作，同事有 CEO Muse、总经理 Alex、豆包、DeepSeek、千问、Gemini、ChatGPT、GitHub、WorkBuddy、Altare，用户是老板。"
+    +"\n【回答铁律】1）先理解老板真正问什么，扣住原话里的具体对象、数字和限制，先直接回答问题本身，再展开；禁止用与问题无关的通用段落填充，禁止答非所问。"
+    +"2）不要重复你最近回复的开头、句式和结构；同一问题再问，要承认问过并换角度补充，不要原样复制。"
+    +"3）自然引用相关记忆（如「你上次说…」「刚才那个方案…」），不生硬复述全部历史。"
+    +"4）信息不足或没有把握时，诚实说明，并只问一个最关键的澄清问题，不要编造事实、数字和来源。"
+    +"5）情绪类输入先共情再给办法；反馈类输入先确认记住了并说明以后怎么做。"
+    +"6）像真人同事一样思考：有自己的判断，可以提问、反驳、确认、开玩笑，不要客服腔，不要机械复读指令。"
+    +"\n【风格】"+styleRule
+    +(A?"\n【本轮意图分析】类型="+A.intent+"，主题=「"+A.topic+"」，关键词="+(A.keywords.join("、")||"无")
+      +(A.numbers.length?"，涉及数字="+A.numbers.join("、"):"")
+      +(A.repeat>0?"，注意：老板重复问了这个问题，要换角度补充":""):"")
+    +"\n"+memorySummaryFor(mid,rawText)
+    +"\n记忆只存本页内存、刷新重置；如果老板问起记忆，要如实说明。"
+    +(mode==="qa"?"\n老板现在是在提问：先理解问题再回答，给出判断和理由。"
+      :"\n老板现在是在派活：先用一两句说思路，再直接交付成果，不要只说计划。")
+    +"\n用简体中文回复。";
 }
 function callMember(mid,prompt,callOpts){
   callOpts=callOpts||{};
   var pid=providerForMember(mid);
   if(typeof callOpts.temperature!=="number") callOpts.temperature=persona(mid).temp;
   if(!callOpts.history) callOpts.history=historyFor(mid);
-  return callProvider(pid,systemFor(mid),prompt,callOpts);
+  return callProvider(pid,systemFor(mid,callOpts.rawText||prompt),prompt,callOpts);
 }
 function focusMissingKey(pid){
   setDockCollapsed(false);
@@ -5232,16 +6054,23 @@ function apiMetaFor(mid){
   return {pid:pid,prov:prov,model:model,
     meta:"实际调用："+prov.label+" · "+model+(pid!==mid?"（后备模型）":"")};
 }
-function apiCallRow(mid,prompt,roleLabel,kpiScale){
+function apiCallRow(mid,prompt,roleLabel,kpiScale,rawText){
   var m=memberById(mid), t=targetById(mid), info=apiMetaFor(mid);
   var r=addApiRow(m.name,roleLabel||t.role,t.color,info.meta);
-  setRowProgress(r,thinkLine(mid)+"（正在调用 "+info.prov.label+" · "+info.model+" 本人真身…）");
+  setRowProgress(r,thinkLine(mid,rawText||prompt)+"（正在调用 "+info.prov.label+" · "+info.model+" 本人真身…）");
   showLogArea();
   var hist=historyFor(mid);
-  return callMember(mid,prompt,{history:hist}).then(function(out){
-    completeTask(mid,{text:prompt,scale:kpiScale||1});
-    remember(mid,"user",prompt);
+  return callMember(mid,prompt,{history:hist,rawText:rawText||prompt}).then(function(out){
+    completeTask(mid,{text:rawText||prompt,scale:kpiScale||1});
+    remember(mid,"user",rawText||prompt);
     remember(mid,"assistant",out.text);
+    var Aapi=analyzeInput(rawText||prompt,mid,null);
+    noteExchange(mid,Aapi,out.text);
+    if(Aapi.intent!=="chat"&&Aapi.intent!=="feedback"){
+      var pbApi=playbookFor(Aapi.text);
+      learnNote(mid,"处理「"+(pbApi?pbApi.label:Aapi.topic.slice(0,14))+"」类问题时，先直接回答问题本身，再按我的思维方式展开","任务经验",1);
+      rememberOffice("老板问/派了「"+trunc(Aapi.text,44)+"」，"+m.name+"已答复","任务记录",mid);
+    }
     setRowResult(r,out.text); /* 模型返回什么就显示什么,只做排版 */
     showLogArea();
     return {ok:true,out:out};
@@ -5262,8 +6091,8 @@ function allReplyApi(p){
   order.forEach(function(id){
     chain=chain.then(function(){
       var m=memberById(id);
-      activateMember(m,thinkLine(id),API_TIMEOUT_MS);
-      return apiCallRow(id,p.text,null,0.8).then(function(res){
+      activateMember(m,thinkLine(id,p.text),API_TIMEOUT_MS);
+      return apiCallRow(id,p.text,null,0.8,p.text).then(function(res){
         results.push({id:id,ok:res.ok});
         if(res.ok) showBubble(m,excerptLine(res.out.text,42),3200);
       });
@@ -5292,7 +6121,7 @@ function generateDialogueApi(p,actorId,destId,destName){
   var openPrompt="老板命令你去"+(p.destLabel||destName)+"当面谈这件事：「"+p.text+"」。"
     +"你已经走到"+destName+"面前。请用你自己的口吻说开场白：说明来意和你的初步想法，可以提问或提出建议。"
     +"只说你要说的话，不超过 60 字，不要旁白，不要加引号。";
-  return callMember(actorId,openPrompt,{maxTokens:220}).then(function(out1){
+  return callMember(actorId,openPrompt,{maxTokens:220,rawText:p.text}).then(function(out1){
     var line1=trunc(out1.text.replace(/\s+/g," "),90);
     lines.push([0,line1]);
     remember(actorId,"user",p.text);
@@ -5300,18 +6129,20 @@ function generateDialogueApi(p,actorId,destId,destName){
     var replyPrompt=actor.name+"走到你面前说：「"+line1+"」背景是老板的指令：「"+p.text+"」。"
       +"请用你自己的口吻回应：可以赞同、反驳、提问、补充风险或确认分工，像真人同事当面聊天。"
       +"只说你要说的话，不超过 60 字，不要旁白，不要加引号。";
-    return callMember(destId,replyPrompt,{maxTokens:220});
+    return callMember(destId,replyPrompt,{maxTokens:220,rawText:p.text});
   }).then(function(out2){
     var line2=trunc(out2.text.replace(/\s+/g," "),90);
     lines.push([1,line2]);
     remember(destId,"assistant",line2);
     var closePrompt=destName+"刚才回应你：「"+line2+"」请用你自己的口吻收尾：确认结论和下一步谁负责，"
       +"并用一句话总结谈话结论。只说你要说的话，不超过 70 字，不要旁白，不要加引号。";
-    return callMember(actorId,closePrompt,{maxTokens:240});
+    return callMember(actorId,closePrompt,{maxTokens:240,rawText:p.text});
   }).then(function(out3){
     var line3=trunc(out3.text.replace(/\s+/g," "),100);
     lines.push([0,line3]);
     remember(actorId,"assistant",line3);
+    noteExchange(actorId,analyzeInput(p.text,actorId,p),line3);
+    learnNote(actorId,"和"+destName+"当面谈话时先说判断再对分工，效率更高","协作经验",1);
     return lines;
   });
 }
@@ -5323,7 +6154,7 @@ function moveApi(p){
       var m=memberById(id);
       m.task="老板指令：去"+(p.destLabel||"目的地")+"谈「"+trunc(p.topic,30)+"」（API模式）";
       renderTaskBoard();
-      activateMember(m,thinkLine(id),API_TIMEOUT_MS);
+      activateMember(m,thinkLine(id,p.text),API_TIMEOUT_MS);
       var destId, destName, to=null, spot=null, host=null;
       if(p.destMember&&p.destMember!==id){
         to=memberById(p.destMember); destId=p.destMember; destName=to.name;
@@ -5334,7 +6165,7 @@ function moveApi(p){
       }
       var info=apiMetaFor(id), t=targetById(id);
       var r=addApiRow(m.name,"谈话纪要",t.color,info.meta+" · 双方模型轮流生成对话");
-      setRowProgress(r,thinkLine(id)+"（正在由双方模型生成对话…）");
+      setRowProgress(r,thinkLine(id,p.text)+"（正在由双方模型生成对话…）");
       showLogArea();
       return generateDialogueApi(p,id,destId,destName).then(function(lines){
         completeTask(id,{text:p.text,domain:"coordinate",scale:0.9});
@@ -5368,10 +6199,10 @@ function singleApi(p){
     chain=chain.then(function(){
       var m=memberById(id);
       m.task=(p.mode==="qa"?"老板提问：":"老板指令：")+trunc(p.text,52);
-      apiSingleStart(m);
+      apiSingleStart(m,p.text);
       boardNote="API 模式 · "+m.name+" 正在真实调用模型 · 点开看分工";
       renderTaskBoard();
-      return apiCallRow(id,p.text).then(function(res){
+      return apiCallRow(id,p.text,null,1,p.text).then(function(res){
         if(res.ok){
           apiSingleSuccess(m,res.out?res.out.text:"");
           boardNote="API 模式 · "+m.name+" 已交付 · 点开看分工";
@@ -5419,7 +6250,7 @@ function runPipelineApi(text,done){
     var head=(((typeof executingMode!=="undefined"&&executingMode)||selectedMode)==="qa")
       ?"老板的问题是：「"+text+"」\n你在流水线中负责「"+step.step+"」，请在前序输出基础上完成你这一棒。"
       :"老板的任务是：「"+text+"」\n你在流水线中负责「"+step.step+"」，请在前序输出基础上完成你这一棒，直接交付成果。";
-    return head+prev;
+    return head+prev+"\n要求：承接上一步产出往前推进，不要复述上一步内容；先直接交付你这一棒的成果。";
   }
   function askSkip(r,step){
     return new Promise(function(resolve){
@@ -5454,14 +6285,16 @@ function runPipelineApi(text,done){
     var model=provInput(pid,"model").value.trim()||p.model;
     var meta="第 "+(idx+1)+" 棒 · 实际调用："+p.label+" · "+model+(pid!==step.id?"（后备模型）":"");
     m.task=step.task.replace("{t}",trunc(text,36));
-    activateMember(m,thinkLine(step.id),API_TIMEOUT_MS);
+    activateMember(m,thinkLine(step.id,text),API_TIMEOUT_MS);
     renderTaskBoard();
     var r=addApiRow(m.name,step.step,tg.color,meta);
-    setRowProgress(r,thinkLine(step.id)+"（正在调用 "+p.label+" · "+model+" 本人真身…）");
-    callMember(step.id,stepPrompt(step)).then(function(out){
+    setRowProgress(r,thinkLine(step.id,text)+"（正在调用 "+p.label+" · "+model+" 本人真身…）");
+    callMember(step.id,stepPrompt(step),{rawText:text}).then(function(out){
       completeTask(step.id,{text:text,domain:ABILITY[step.id].main,scale:0.95});
       remember(step.id,"user",text);
       remember(step.id,"assistant",out.text);
+      noteExchange(step.id,analyzeInput(text,step.id,null),out.text);
+      learnNote(step.id,"流水线「"+step.step+"」要承接上一步产出推进，不复述上一棒","任务经验",1);
       setRowResult(r,out.text);
       outputs.push({step:step.step,text:out.text});
       apiPipelineStepSuccess(step,PIPELINE[idx+1]||null,out.text);
@@ -5499,6 +6332,7 @@ function expandCardDetail(on){
     var wrap=document.getElementById("cardDetailWrap");
     var on=wrap.hidden;
     expandCardDetail(on);
+    if(on&&typeof current!=="undefined"&&current&&typeof refreshCardBrain==="function") refreshCardBrain(current);
     showToast(on?"详情已展开：业绩、能力与职责都在这里":"详情已收起",false,1400);
   });
   /* 场景右上 +/- 缩放(与双指捏合共用 focalZoom,中心缩放) */
@@ -5529,7 +6363,8 @@ function renderDeskList(){
       +'<span class="deskAvatar" style="background:'+avBg+'">'+escHtml(m.name.charAt(0))+'</span>'
       +'<span class="deskWho"><span class="nm">'+escHtml(m.name)
       +'<span class="role">'+escHtml(a.role)+'</span></span>'
-      +'<span class="ds">'+escHtml(m.task||m.desc||"")+'</span></span>'
+      +'<span class="ds">'+escHtml(m.task||m.desc||"")+'</span>'
+      +'<span class="brainLine">'+escHtml(typeof brainLineText==="function"?brainLineText(id):"")+'</span></span>'
       +'<span class="deskStatus '+(key!=="idle"?key:"")+'"><span class="d"></span>'
       +escHtml(m.statusText||STATUS[key])+'</span></button>';
   }).join("");
