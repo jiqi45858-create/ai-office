@@ -1195,6 +1195,32 @@
   @media (prefers-reduced-motion:reduce){.deskRow{transition:none}}
 
   /* ===== 品牌与销售:灵犀智销 AI(浅色系,与全页一致) ===== */
+  /* 全自动运营状态条:打开页面即开工,状态在品牌板块明示 */
+  .autoOps{
+    display:flex;align-items:center;gap:10px;flex-wrap:wrap;
+    border-radius:14px;padding:10px 12px;margin-bottom:12px;
+    background:linear-gradient(135deg,#e9f7f4,#fdf8ec);
+    border:1px solid rgba(14,155,138,.45);
+  }
+  .autoOps.paused{background:#f7f1e2;border-color:rgba(160,140,100,.5)}
+  .aoDot{width:11px;height:11px;border-radius:50%;flex:none;background:#12b76a;
+    box-shadow:0 0 0 4px rgba(18,183,106,.18);animation:aoPulse 1.8s ease-in-out infinite}
+  .autoOps.paused .aoDot{background:#c2a15c;box-shadow:0 0 0 4px rgba(194,161,92,.18);animation:none}
+  @keyframes aoPulse{0%,100%{box-shadow:0 0 0 3px rgba(18,183,106,.22)}50%{box-shadow:0 0 0 6px rgba(18,183,106,.08)}}
+  @media (prefers-reduced-motion:reduce){.aoDot{animation:none}}
+  .aoMain{flex:1 1 220px;min-width:0}
+  .aoMain b{font-size:15px;color:#0b7a6c}
+  .autoOps.paused .aoMain b{color:#8a5f2a}
+  .aoMain span{display:block;font-size:12.5px;line-height:1.55;color:#6b6050;margin-top:2px}
+  .aoStats{flex:none;text-align:right;font-size:12.5px;font-weight:700;color:#8a5f2a;
+    line-height:1.6;font-variant-numeric:tabular-nums}
+  .autoPipeline{display:flex;flex-wrap:wrap;gap:6px;margin:-4px 0 12px;min-height:26px;align-items:center}
+  .autoPipeline .plLab{font-size:12px;font-weight:800;color:#7a6f5c}
+  .autoPipeline .plChip{font-size:12px;font-weight:700;color:#0b7a6c;background:#fff;
+    border:1px solid rgba(14,155,138,.4);border-radius:999px;padding:4px 10px;white-space:nowrap}
+  .autoPipeline .plChip i{display:inline-block;width:7px;height:7px;border-radius:50%;margin-right:5px;vertical-align:1px}
+  .autoPipeline .plEmpty{font-size:12.5px;color:#7a6f5c}
+  @media (max-width:560px){.aoStats{text-align:left;flex:1 1 100%}}
   .brandHero{
     border-radius:16px;padding:14px;
     background:linear-gradient(135deg,#e9f7f4 0%,#fdf8ec 58%,#fdf3e0 100%);
@@ -1374,7 +1400,7 @@
         </div>
       </div>
       <div class="dockFoot">
-        <span id="dockHint" aria-live="polite">直接点名下令即可，如「全员推销我们的品牌」「豆包去推销灵犀智销」「现在卖了多少了」。Enter 发送 · Shift+Enter 换行。</span>
+        <span id="dockHint" aria-live="polite">不用下令也会全自动运营、营业额自己走；想插队直接点名即可，如「全员推销我们的品牌」「现在卖了多少了」。Enter 发送 · Shift+Enter 换行。</span>
         <button id="btnCopyCmd" type="button">复制指令给CEO</button>
       </div>
     </div>
@@ -1384,6 +1410,12 @@
  <!-- ③ 品牌与销售 -->
  <section class="sec" id="brandSec" aria-label="品牌与销售：灵犀智销 AI">
    <div class="secHead"><h2>品牌与销售</h2><span class="secMeta" id="brandCycleMeta">第 1 周期 · 目标 ¥1,000,000</span></div>
+   <div class="autoOps" id="autoOpsBar">
+     <span class="aoDot" aria-hidden="true"></span>
+     <span class="aoMain"><b id="autoOpsTitle">自动运营中</b><span id="autoOpsDesc">CEO 自动派活，全员自己找客户推销灵犀智销 AI，无需老板指令，营业额自己走起来。老板指令可随时插队；自动运营不调用模型、不烧 API 额度。</span></span>
+     <span class="aoStats" id="autoOpsStats">本页自动成交 0 单<br>跟进中 0 家客户</span>
+   </div>
+   <div class="autoPipeline" id="autoPipeline" aria-label="销售漏斗进行中"></div>
    <div class="brandHero">
      <div class="brandNameRow">
        <span class="brandName">灵犀智销 AI</span>
@@ -1413,7 +1445,7 @@
    <div class="salesSubHead">十人销售排行榜<span class="meta">本周期销售额 · 点一行看个人详情</span></div>
    <div class="salesHead" aria-hidden="true"><span>名次</span><span>成员 · 销售打法</span><span class="hNum">销售额</span><span class="hNum">订单</span><span class="hNum">转化率</span><span class="hNum">占比</span></div>
    <div id="salesRankList" role="list" aria-label="十人销售排行榜"></div>
-   <div class="salesSubHead">最近销售动态<span class="meta">自主活动、派活推销与每日任务都会开单</span></div>
+   <div class="salesSubHead">最近销售动态<span class="meta">自动运营实时产生线索、跟进与成交 · 老板指令也可插队开单</span></div>
    <div id="salesFeedList" aria-label="最近销售动态"></div>
    <div class="brandNote" id="brandNote"></div>
  </section>
@@ -1458,7 +1490,7 @@
      <div class="logHead"><span>指令与答复记录</span></div>
      <div id="dispatchLog" aria-live="polite"></div>
    </div>
-   <div id="dynEmpty">暂无派活记录 — 在上方「一句话派活」发一条指令，成员的答复和走动交接都会记在这里。</div>
+   <div id="dynEmpty">自动运营马上开始 — CEO 自动派活、全员自己找客户成交，汇报和开单都会记在这里；老板也可随时在上方插队派活。</div>
  </section>
 
  <!-- ⑤ 员工工位 -->
@@ -1486,7 +1518,7 @@
    </div>
    <div id="boardActions">
      <button id="btnDaily" type="button">发布今日任务</button>
-     <button id="btnAuto" type="button" aria-pressed="true">自主活动：开</button>
+     <button id="btnAuto" type="button" aria-pressed="true" title="暂停/恢复全自动运营（自动运营不调用模型、不烧 API 额度）">自动运营：开</button>
    </div>
    <section id="apiSettings" aria-label="API 设置" aria-hidden="true">
     <div class="apiSetHead"><strong>API 设置</strong>
@@ -1503,7 +1535,7 @@
    </section>
    <div class="setFoot">
      <button id="btnKpiReset" type="button">重置业绩</button>
-     <span class="note">重置会清零销售额与完成量，恢复初始 KPI，销售目标回到首周期 ¥1,000,000。</span>
+     <span class="note">重置会清零销售额与完成量，恢复初始 KPI，销售目标回到首周期 ¥1,000,000；自动运营随即从 0 继续自己冲。</span>
    </div>
  </section>
 
@@ -1947,7 +1979,7 @@ function pickTierIdx(id){
   if(r<w[0]+w[1]) return 1;
   return 2;
 }
-function makeOrder(id,source,usedAmounts){
+function makeOrder(id,source,usedAmounts,forcedClient){
   var prof=SALES_PROFILE[id];
   var tierIdx,tier,qty,amount,tries=0;
   /* 同轮金额尽量各不相同:在本人档位/数量范围内重摇,绝不把数量撑出档案 */
@@ -1958,7 +1990,7 @@ function makeOrder(id,source,usedAmounts){
     amount=tier.price*qty; tries++;
   }while(usedAmounts&&usedAmounts[amount]&&tries<12);
   if(usedAmounts) usedAmounts[amount]=1;
-  var client=prof.clients[Math.floor(Math.random()*prof.clients.length)];
+  var client=forcedClient||prof.clients[Math.floor(Math.random()*prof.clients.length)];
   return {id:id,client:client,tierIdx:tierIdx,tierName:tier.name,price:tier.price,
     qty:qty,amount:amount,source:source||"command",t:Date.now()};
 }
@@ -2008,14 +2040,14 @@ function attemptSales(id,opts){
   opts=opts||{};
   var source=opts.source||"command";
   var leads=opts.leads||(source==="command"?3+Math.round(SALES_PROFILE[id].skill/30)
-    :source==="daily"?2:1);
+    :source==="daily"||source==="auto"?2:1);
   var cap=opts.cap||1;
   var result={id:id,orders:[],failures:[],attempts:0,amount:0,intentCount:0};
   for(var i=0;i<leads;i++){
     var s=salesOf(id);
     s.cycleAttempts++; s.totalAttempts++; result.attempts++;
     if(Math.random()<saleProbability(id)){
-      var order=makeOrder(id,source,opts.usedAmounts);
+      var order=makeOrder(id,source,opts.usedAmounts,opts.client);
       recordSale(order);
       result.orders.push(order); result.amount+=order.amount;
       if(result.orders.length>=cap) break; /* 本轮单量达标就收口,转化率按实际跟进数算 */
@@ -2166,30 +2198,48 @@ function renderBrandSection(){
   });
   var feed=document.getElementById("salesFeedList");
   if(!salesState.feed.length){
-    feed.innerHTML='<div class="feedEmpty">还没开单。发一句「全员推销我们的品牌」，或点名一位成员去推销灵犀智销，第一单马上就来；自主活动期间大家也会低频成交。</div>';
+    feed.innerHTML='<div class="feedEmpty">自动运营已开工：CEO 正在派活，全员自己找客户，第一批线索马上产生，不用老板下令。</div>';
   }else{
     feed.innerHTML=salesState.feed.slice(0,8).map(function(f){
       if(f.kind==="cycle"){
         return '<div class="feedRow"><span class="fdot" style="background:#d99a26"></span>'
           +'<span class="fmain"><b>第 '+f.cycle+' 周期目标达成</b>：实际销售额 '+fmtMoney(f.actual)
-          +'，下一周期目标重定为 '+fmtMoney(f.nextTarget)+'</span>'
+          +'，下一周期目标重定为 '+fmtMoney(f.nextTarget)+'，自动运营继续冲</span>'
           +'<span class="ftime">'+salesTime(f.t)+'</span></div>';
       }
       var m=memberById(f.id);
+      if(f.kind==="lead"){
+        return '<div class="feedRow"><span class="fdot" style="background:'+ABILITY[f.id].color+'"></span>'
+          +'<span class="fmain"><b>'+escHtml(m.name)+'</b> 接到新线索：'+escHtml(f.client)
+          +'，'+escHtml(SALES_PROFILE[f.id].channel)+'跟进中</span>'
+          +'<span class="ftime">'+salesTime(f.t)+'</span></div>';
+      }
+      if(f.kind==="fail"){
+        return '<div class="feedRow"><span class="fdot" style="background:#c2a15c"></span>'
+          +'<span class="fmain"><b>'+escHtml(m.name)+'</b> 跟进'+escHtml(f.client)
+          +'未成交：'+escHtml(f.reason)+'，已记复盘继续找下一家</span>'
+          +'<span class="ftime">'+salesTime(f.t)+'</span></div>';
+      }
+      var srcLab=f.source==="auto"?"自动运营":f.source==="command"?"老板指令"
+        :f.source==="daily"?"今日任务":"自主成交";
       return '<div class="feedRow"><span class="fdot" style="background:'+ABILITY[f.id].color+'"></span>'
         +'<span class="fmain"><b>'+escHtml(m.name)+'</b> 卖给'+escHtml(f.client)
-        +' · 灵犀智销 AI '+escHtml(f.tierName)+'×'+f.qty+'</span>'
+        +' · 灵犀智销 AI '+escHtml(f.tierName)+'×'+f.qty+'（'+srcLab+'）</span>'
         +'<span class="famt">'+fmtMoney(f.amount)+'</span>'
         +'<span class="ftime">'+salesTime(f.t)+'</span></div>';
     }).join("");
   }
+  if(typeof renderAutoOps==="function") renderAutoOps();
   var last=salesState.history[salesState.history.length-1];
   document.getElementById("brandNote").innerHTML=
     "目标周期规则：首周期目标 ¥1,000,000；达成后按实际销量重新定义下一目标——"
     +"下一目标 = 本周期实际销售额 × 1.5，向上取整到 ¥100,000"
     +(last?"（上周期实际 "+fmtMoney(last.actual)+" → 本周期目标 "+fmtMoney(last.nextTarget)+"）":"")
     +"。每人成交概率与客单档位按销售能力档案 × KPI × 学习经验 × 随机市场波动浮动，随机应变。"
-    +"销售额与周期只存本页内存，刷新或关闭后重置。";
+    +"全自动运营默认开启：打开页面 CEO 就自动派活，销售漏斗自己运转（线索→跟进→成交/未成交复盘），"
+    +"达成目标自动庆祝并重定下一目标继续冲；设置里可暂停/恢复。自动运营是本页模拟成交，"
+    +"演示与 API 模式都不自动调用模型、不烧 API 额度，老板指令仍可随时插队。"
+    +"销售额与周期只存本页内存，刷新或关闭后重置，重新打开自动从 0 开工。";
 }
 function brandCeoSummary(){
   var tot=salesTotals(), ranked=salesRanking();
@@ -2248,7 +2298,9 @@ function brandAnswerCore(id,A){
     points:[ownLine,angle,
       "三档价格：基础版 ¥2,999/年、专业版 ¥8,999/年、企业版 ¥29,999/年，客单档位按客户类型和各人打法浮动"],
     pitfall:"销售额只存本页内存，刷新后重置；目标达成后下一目标 = 实际销售额 × 1.5 向上取整到十万。",
-    next:"想加速冲目标，发一句「全员推销我们的品牌」，或者点名我去推销。"};
+    next:(typeof autonomousOn!=="undefined"&&!autonomousOn)
+      ?"自动运营现在暂停着，营业额停着；去设置恢复「自动运营」，我们立刻自己继续冲，不用你再下令。"
+      :"不用你下令，自动运营正在自己找客户冲目标；想加速也可发一句「全员推销我们的品牌」插队。"};
 }
 function brandDataForApi(id){
   var tot=salesTotals(), own=salesOf(id), prof=SALES_PROFILE[id];
@@ -2264,6 +2316,9 @@ function brandDataForApi(id){
     +"销售榜首 "+ranked[0].name+" "+fmtMoney(salesOf(ranked[0].id).cycleAmount)+"。"
     +"你负责"+prof.channel+"，本周期卖了 "+fmtMoney(own.cycleAmount)+"（"+own.cycleOrders
     +" 单，排名第 "+ownRank+"），累计 "+fmtMoney(own.totalAmount)+"。"
+    +((typeof autonomousOn!=="undefined"&&!autonomousOn)
+      ?"全自动运营当前已暂停，营业额停止增长，恢复后全员继续自己干活。"
+      :"全自动运营进行中：CEO 自动派活、全员自己找客户成交，不需要老板指令；自动运营不调用模型、不烧 API 额度。")
     +"目标达成后下一目标 = 本周期实际销售额 × 1.5，向上取整到 ¥100,000。";
 }
 function runSalesCommand(p){
@@ -2621,8 +2676,9 @@ if(btnKpiResetEl) btnKpiResetEl.addEventListener("click",function(){
   btnKpiResetEl.classList.remove("confirm");
   kpiState=kpiFreshState(); kpiDisplayed={};
   salesState=salesFreshState();
+  if(typeof autoOpsReset==="function") autoOpsReset();
   kpiSave(); renderBrandSection(); renderKpiPanel();
-  showToast("业绩已重置：销售额清零，回到首周期目标 ¥1,000,000，全员初始 KPI");
+  showToast("业绩已重置：销售额清零，回到首周期目标 ¥1,000,000，全员初始 KPI；自动运营继续从 0 自己冲");
 });
 /* 详情卡业绩区 */
 function refreshCardKpi(item){
@@ -5786,14 +5842,22 @@ var DAILY_ROUNDS=[
     ["workbuddy","收到，我拆待办跟进"],["alex","收到，预算我审批"]]}
 ];
 var dailyIdx=0, dailyRunning=false, dailyTimer=null, autonomousOn=true;
+/* CEO 自动派活/汇报调度(原自动每日任务并入全自动运营):
+   开页几秒内首次派活,之后约每 2.5-3.5 分钟自动汇报并布置下一波重点;
+   手动「发布今日任务」仍走 runDaily(true),完成后也会排一次自动汇报。 */
 function scheduleDaily(ms){
   if(dailyTimer) clearTimeout(dailyTimer);
   dailyTimer=null;
   if(!autonomousOn) return;
   dailyTimer=setTimeout(function(){
     dailyTimer=null;
-    if(choreoActive>0||dailyRunning){ scheduleDaily(15000); return; }
-    runDaily(false);
+    if(!autonomousOn) return;
+    if(choreoActive>0||dailyRunning
+      ||(typeof commandProcessing!=="undefined"&&commandProcessing)){
+      scheduleDaily(12000); return; /* 老板指令插队时顺延汇报,不冲突不丢失 */
+    }
+    if(typeof autoOpsCeoDispatch==="function") autoOpsCeoDispatch();
+    scheduleDaily(150000+Math.random()*60000);
   },ms);
 }
 function runDaily(manual){
@@ -5977,53 +6041,292 @@ btnDaily.addEventListener("click",function(){
 });
 function setAutonomous(on){
   autonomousOn=on;
-  btnAuto.textContent=on?"自主活动：开":"自主活动：关";
+  btnAuto.textContent=on?"自动运营：开":"自动运营：关";
   btnAuto.setAttribute("aria-pressed",on?"true":"false");
   if(!on){
     if(dailyTimer){ clearTimeout(dailyTimer); dailyTimer=null; }
+    if(typeof autoOpsPause==="function") autoOpsPause();
     abortAutonomous();
     Array.prototype.forEach.call(stage.querySelectorAll(".bubble"),function(b){ b.remove(); });
     Object.keys(bubbleTimers).forEach(function(id){ clearTimeout(bubbleTimers[id]); });
+    boardNote="自动运营已暂停 · 营业额停止增长 · 在设置里恢复后全员继续自己干活";
+    renderTaskBoard();
+    if(typeof renderAutoOps==="function") renderAutoOps();
+    showBubble(memberById("muse"),"自动运营已暂停，营业额先停在这里。老板恢复后我们立刻继续自己冲。",4200);
   }else{
-    scheduleDaily(90000);
+    if(typeof autoOpsResume==="function") autoOpsResume();
+    scheduleDaily(3500); /* CEO 恢复播报 + 重新派活 */
+    if(typeof renderAutoOps==="function") renderAutoOps();
   }
 }
 btnAuto.addEventListener("click",function(){
   setAutonomous(!autonomousOn);
-  showToast(autonomousOn?"自主活动已开启：大家会自己走动交接":"自主活动已暂停：大家回工位待命");
+  showToast(autonomousOn?"自动运营已恢复：全员自己找客户，营业额继续走"
+    :"自动运营已暂停：营业额停止增长，恢复后继续");
 });
-scheduleDaily(LITE?6500:2000); /* 打开后 CEO 发布今日任务(lite 延后,先让首屏站稳);之后约每 90 秒一轮 */
-/* 自主活动期间低频真实成交:约每 70-110 秒一位成员跟进客户开单或未成交,
-   气泡报喜 + 销售动态记录 + KPI/学习经验同步;打开页面先静置一分多钟,不抢首屏 */
-setInterval(function(){
-  if(!autonomousOn||document.hidden) return;
-  if(choreoActive>0||dailyRunning||dragging||inertia||tween) return;
-  if(typeof commandProcessing!=="undefined"&&commandProcessing) return;
-  var now=Date.now();
-  if(now-salesState.lastAutoAt<70000) return;
-  if(Math.random()<0.45) return;
-  var candidates=members.filter(function(m){ return (m.busyCount||0)===0&&!m.walking; });
-  if(!candidates.length) return;
-  /* 按销售能力加权抽人:强者更常成交,见习者也有机会成长 */
-  var totalW=0;
-  candidates.forEach(function(m){ totalW+=SALES_PROFILE[m.id].skill; });
-  var r=Math.random()*totalW, pickM=candidates[0];
-  for(var i=0;i<candidates.length;i++){
-    r-=SALES_PROFILE[candidates[i].id].skill;
-    if(r<=0){ pickM=candidates[i]; break; }
+/* ===== 全自动运营引擎:打开页面即开工,不需要老板任何指令 =====
+   闭环:CEO 自动派活(开页几秒内 + 周期汇报布置下一波重点)
+        → 销售漏斗自动运转(线索产生→成员跟进→成交入账/未成交复盘)
+        → 排行榜/进度条/累计营业额/KPI/学习笔记实时联动
+        → 达成目标自动庆祝、按公式重定下一目标、继续自动冲,不停摆。
+   节奏:错峰事件约每 15-23 秒一进展(lite 17-25 秒),成交尝试约每半分钟一次,
+   按销售能力加权轮换十人,金额按三档定价×数量随机——页面开着约 20-40 分钟
+   可冲完首周期 100 万量级,进度肉眼可见;不瞬间冲满,也不半天不动。
+   老板指令可随时插队:指令演出期间漏斗事件自动顺延,结束后继续,不冲突。
+   自动运营是本页模拟成交,演示/API 模式都不自动调用模型、不烧 API 额度。
+   设置里的「自动运营」开关可暂停/恢复;暂停后营业额停止增长。 */
+var AUTO_FOCUS=[
+  {name:"获客冲量",ids:["doubao","workbuddy","qianwen"],line:"文案获客、地推和售前答疑先冲量"},
+  {name:"大客户收口",ids:["alex","muse","deepseek"],line:"大客户单盯紧收口，ROI 测算跟上"},
+  {name:"方案与投放",ids:["gemini","deepseek","doubao"],line:"三条路线方案加投放优化抬转化"},
+  {name:"渠道与续费",ids:["github","altare","gpt"],line:"开发者渠道、续费保障和顾问售前补量"}
+];
+var AUTO_LEAD_LINES={
+  muse:["新线索：{c}，我用战略合作的方式去谈灵犀智销","{c}有意向，我亲自对齐他们的增长目标"],
+  alex:["新线索：{c}，我先把条款和预算摸清再收口","{c}在看企业版，我去把依据备齐"],
+  doubao:["文案钩子钓到{c}啦，我去聊聊灵犀智销～","新线索：{c}，我先给一版能直接发的说法"],
+  deepseek:["新线索：{c}，我拿投放 ROI 测算去说服","{c}的获客成本我拆完了，去谈灵犀智销"],
+  qianwen:["新线索：{c}，我把他们的疑问逐条列清单答清","{c}来咨询了，我售前答疑跟进中"],
+  gemini:["新线索：{c}，我给他们三条营销路线挑","{c}有意向，我带方案去演示灵犀智销"],
+  github:["新线索：{c}，我从开源接入示例切入","{c}在试接入示例，我去跟进采购"],
+  workbuddy:["新线索：{c}，我上门演示逐家跟进","{c}约好了，我地推演示灵犀智销去"],
+  altare:["新线索：{c}，我用续费与稳定性保障去谈","{c}快到期了，我盯续费单跟进中"],
+  gpt:["新线索：{c}，我用顾问框架帮他们权衡","{c}来咨询，我见习售前认真跟进"]
+};
+var AUTO_PROGRESS_LINES=[
+  "客户看了方案，在谈预算，我再推一把",
+  "对方决策人在评审，我把案例和报价补过去了",
+  "试点效果不错，正在谈正式签约档位",
+  "客户对价格还有顾虑，我拆开讲 ROI 给他听"
+];
+var AUTO_REPLY_LINES={
+  muse:"收到，我盯战略大单和全局进度",alex:"收到，大客户我盯紧收口",
+  doubao:"收到，文案钩子我已经撒出去了～",deepseek:"收到，我拿 ROI 测算说话",
+  qianwen:"收到，售前疑问我逐条答清",gemini:"收到，我给客户三条路线",
+  github:"收到，开发者渠道我来放大",workbuddy:"收到，我上门地推逐家跟",
+  altare:"收到，续费和系统保障我盯着",gpt:"收到，我顾问式售前认真跟进"
+};
+var autoOps={tickTimer:null,leads:[],seq:0,orders:0,amount:0,attempts:0,
+  leadsCreated:0,dispatches:0,reports:0,focusIdx:0,focus:AUTO_FOCUS[0],
+  lastMemberId:null,justResumed:false,startedAt:Date.now()};
+function autoOpsBusy(){
+  return choreoActive>0||dailyRunning
+    ||(typeof commandProcessing!=="undefined"&&commandProcessing);
+}
+function autoOpsScheduleTick(ms){
+  if(autoOps.tickTimer) clearTimeout(autoOps.tickTimer);
+  autoOps.tickTimer=null;
+  if(!autonomousOn) return;
+  autoOps.tickTimer=setTimeout(autoOpsTick,ms);
+}
+function autoOpsNextDelay(){
+  return LITE?17000+Math.random()*8000:15000+Math.random()*8000;
+}
+function renderAutoOps(){
+  var bar=document.getElementById("autoOpsBar");
+  if(!bar||typeof autoOps==="undefined"||!autoOps) return;
+  var on=(typeof autonomousOn==="undefined")?true:autonomousOn;
+  bar.classList.toggle("paused",!on);
+  document.getElementById("autoOpsTitle").textContent=on?"自动运营中":"自动运营已暂停";
+  document.getElementById("autoOpsDesc").textContent=on
+    ?"CEO 自动派活，全员自己找客户推销灵犀智销 AI，无需老板指令，营业额自己走起来。老板指令可随时插队；自动运营不调用模型、不烧 API 额度。"
+    :"营业额已停止增长。点设置里的「自动运营：关」恢复，全员立刻继续自己找客户干活。";
+  document.getElementById("autoOpsStats").innerHTML=
+    "本页自动成交 "+autoOps.orders+" 单 · "+fmtMoney(autoOps.amount)
+    +"<br>跟进中 "+autoOps.leads.length+" 家 · 本波重点："+escHtml(autoOps.focus.name);
+  var pl=document.getElementById("autoPipeline");
+  if(!pl) return;
+  if(autoOps.leads.length){
+    pl.innerHTML='<span class="plLab">销售漏斗</span>'+autoOps.leads.map(function(lead){
+      var m=memberById(lead.id);
+      return '<span class="plChip"><i style="background:'+ABILITY[lead.id].color+'"></i>'
+        +escHtml(m.name)+' · '+escHtml(lead.client)+' · '
+        +(lead.stage===0?"跟进中":"谈判中")+'</span>';
+    }).join("");
+  }else{
+    pl.innerHTML='<span class="plLab">销售漏斗</span><span class="plEmpty">'
+      +(on?"线索产生中，全员正在自己找客户…":"已冻结，恢复后继续产生线索跟进成交")
+      +'</span>';
   }
-  salesState.lastAutoAt=now;
-  var result=attemptSales(pickM.id,{source:"autonomous"});
+}
+function autoOpsBoardNote(){
+  var tot=salesTotals();
+  boardNote="自动运营中 · 灵犀智销第 "+tot.cycle+" 周期已卖 "+fmtMoney(tot.cycleAmount)
+    +" / 目标 "+fmtMoney(tot.target)+"，还差 "+fmtMoney(tot.remaining)
+    +" · 无需老板指令 · 点开看分工";
+}
+function autoOpsLog(id,role,text){
+  var m=memberById(id);
+  addLogRow(m.name,role,targetById(id).color,text);
+  /* 动态列表限长:自动运营长期运行不无限堆 DOM */
+  while(logEl.children.length>48) logEl.removeChild(logEl.firstChild);
+  showLogArea();
+}
+function autoOpsCeoDispatch(){
+  if(!autonomousOn) return;
+  var initial=autoOps.dispatches===0;
+  var resumed=autoOps.justResumed; autoOps.justResumed=false;
+  var focus=AUTO_FOCUS[autoOps.focusIdx%AUTO_FOCUS.length];
+  autoOps.focusIdx++; autoOps.focus=focus; autoOps.dispatches++;
+  var tasks=DAILY_ROUNDS[0].tasks;
+  members.forEach(function(m){
+    if(tasks[m.id]) m.task=(focus.ids.indexOf(m.id)>=0
+      ?"本波重点·"+focus.name+"：":"自动运营 · ")+tasks[m.id];
+    m.status="working";
+    if(tagEls[m.id]) tagEls[m.id].dataset.status="working";
+  });
+  var tot=salesTotals(), ranked=salesRanking(), top=ranked[0];
+  var topSales=salesOf(top.id);
+  var text;
+  if(initial){
+    text="全员自动开工！不用等老板指令：按分工推销我们的自研品牌灵犀智销 AI，"
+      +"第 "+tot.cycle+" 周期目标 "+fmtMoney(tot.target)+"，营业额自己走起来。"
+      +"本波重点「"+focus.name+"」："+focus.line+"。";
+  }else{
+    autoOps.reports++;
+    text=(resumed?"自动运营恢复，全员继续自己干活！":"自动汇报：")
+      +"灵犀智销 AI 第 "+tot.cycle+" 周期已卖 "+fmtMoney(tot.cycleAmount)
+      +" / 目标 "+fmtMoney(tot.target)+"，完成率 "+Math.round(tot.rate*1000)/10
+      +"%，还差 "+fmtMoney(tot.remaining)+"；"
+      +(topSales.cycleAmount>0
+        ?"销冠 "+top.name+" "+fmtMoney(topSales.cycleAmount)+"（"+topSales.cycleOrders+" 单）；"
+        :"销冠待产生；")
+      +"本页自动成交 "+autoOps.orders+" 单 "+fmtMoney(autoOps.amount)+"。"
+      +"下一波重点「"+focus.name+"」："+focus.line+"，全员继续自动冲，不用等指令。";
+  }
+  autoOpsBoardNote();
+  renderTaskBoard();
+  showBubble(memberById("muse"),text,5200);
+  autoOpsLog("muse",initial?"自动派活":"自动汇报",text);
+  remember("muse","assistant",text);
+  renderAutoOps();
+  /* 本波主攻成员领任务回应,错峰气泡,不刷屏 */
+  focus.ids.slice(0,2).forEach(function(id,i){
+    setTimeout(function(){
+      if(!autonomousOn||autoOpsBusy()) return;
+      showBubble(memberById(id),AUTO_REPLY_LINES[id],3000);
+    },2800+i*1800);
+  });
+}
+function autoOpsPickMember(){
+  var totalW=0, weights=members.map(function(m){
+    var prof=SALES_PROFILE[m.id];
+    var w=Math.pow(prof.skill,1.5);
+    if(autoOps.focus.ids.indexOf(m.id)>=0) w*=1.7;      /* 本波重点多开单 */
+    if(m.id===autoOps.lastMemberId) w*=0.2;              /* 不连着同一个人 */
+    if(autoOps.leads.some(function(l){return l.id===m.id;})) w*=0.35;
+    if(m.walking||(m.busyCount||0)>0) w*=0.4;
+    totalW+=w; return w;
+  });
+  var r=Math.random()*totalW;
+  for(var i=0;i<members.length;i++){
+    r-=weights[i];
+    if(r<=0) return members[i];
+  }
+  return members[members.length-1];
+}
+function autoOpsCreateLead(){
+  var m=autoOpsPickMember(), prof=SALES_PROFILE[m.id];
+  var client=prof.clients[Math.floor(Math.random()*prof.clients.length)];
+  var lead={seq:++autoOps.seq,id:m.id,client:client,stage:0,createdAt:Date.now()};
+  autoOps.leads.push(lead);
+  autoOps.leadsCreated++; autoOps.lastMemberId=m.id;
+  salesState.lastAutoAt=Date.now();
+  m.task="自动运营 · "+prof.channel+"：跟进"+client+"，推销灵犀智销 AI";
+  m.status="working";
+  if(tagEls[m.id]) tagEls[m.id].dataset.status="working";
+  salesState.feed.unshift({kind:"lead",id:m.id,client:client,t:Date.now()});
+  if(salesState.feed.length>30) salesState.feed=salesState.feed.slice(0,30);
+  var lines=AUTO_LEAD_LINES[m.id];
+  showBubble(m,lines[Math.floor(Math.random()*lines.length)].replace("{c}",client),3800);
+  autoOpsBoardNote();
+  renderTaskBoard();
+  renderBrandSection(); /* 含销售动态与漏斗状态刷新 */
+}
+function autoOpsProgressLead(lead){
+  var m=memberById(lead.id);
+  lead.stage=1;
+  m.task="自动运营 · "+SALES_PROFILE[lead.id].channel+"：与"+lead.client+"谈判中，推灵犀智销签约";
+  showBubble(m,lead.client+"："+AUTO_PROGRESS_LINES[
+    Math.floor(Math.random()*AUTO_PROGRESS_LINES.length)],3800);
+  renderTaskBoard();
+  renderAutoOps();
+}
+function autoOpsCloseLead(lead){
+  var m=memberById(lead.id), prof=SALES_PROFILE[lead.id];
+  autoOps.leads=autoOps.leads.filter(function(l){ return l!==lead; });
+  autoOps.lastMemberId=lead.id;
+  salesState.lastAutoAt=Date.now();
+  var result=attemptSales(lead.id,{source:"auto",client:lead.client,
+    leads:prof.skill>=88?3:2,cap:1});
+  autoOps.attempts+=result.attempts;
+  var reply=salesReplyText(lead.id,result);
   if(result.orders.length){
     var o=result.orders[0];
-    showBubble(pickM,"报喜！灵犀智销开单 "+fmtMoney(o.amount)
-      +"，"+o.client+"签了"+o.tierName+"×"+o.qty,4200);
-    remember(pickM.id,"assistant",salesReplyText(pickM.id,result));
-  }else if(Math.random()<0.5){
-    showBubble(pickM,"跟进了一家客户，这次没成交："+(result.failures[0]||"还在犹豫"),3600);
+    autoOps.orders+=result.orders.length; autoOps.amount+=result.amount;
+    m.task="自动运营 · "+prof.channel+"：刚成交"+lead.client+" "+fmtMoney(o.amount)+"，继续找下一家";
+    showBubble(m,"报喜！自动开单 "+fmtMoney(o.amount)+"，"+o.client
+      +"签了灵犀智销 "+o.tierName+"×"+o.qty,4400);
+  }else{
+    var reason=result.failures[0]||"客户还在犹豫";
+    salesState.feed.unshift({kind:"fail",id:lead.id,client:lead.client,
+      reason:reason,t:Date.now()});
+    if(salesState.feed.length>30) salesState.feed=salesState.feed.slice(0,30);
+    m.task="自动运营 · "+prof.channel+"："+lead.client+"未成交已复盘，继续找下一家";
+    showBubble(m,lead.client+"这单没谈下："+reason+"。我复盘了，继续找下一家",4000);
   }
-  setTimeout(flushCelebrations,500);
-},20000);
+  m.status="working";
+  if(tagEls[m.id]) tagEls[m.id].dataset.status="working";
+  remember(lead.id,"assistant",reply);
+  autoOpsLog(lead.id,"自动运营 · "+prof.channel,reply);
+  completeTask(lead.id,{text:"推销灵犀智销 AI 给"+lead.client,
+    domain:ABILITY[lead.id].main,scale:result.orders.length?0.35:0.18,autoTaken:true});
+  autoOpsBoardNote();
+  renderTaskBoard();
+  renderBrandSection(); /* 进度条/排行榜/累计营业额/漏斗全部联动 */
+  setTimeout(flushCelebrations,600); /* 达成自动庆祝+重定目标,漏斗继续不停摆 */
+}
+function autoOpsTick(){
+  autoOps.tickTimer=null;
+  if(!autonomousOn) return; /* 暂停:不再排程,营业额停止增长 */
+  if(document.hidden){ autoOpsScheduleTick(10000); return; }
+  if(autoOpsBusy()||dragging||inertia||tween){
+    autoOpsScheduleTick(5000+Math.random()*3000); return; /* 插队/拖动时顺延 */
+  }
+  var leads=autoOps.leads;
+  if(leads.length===0||(leads.length<3&&Math.random()<0.52)){
+    autoOpsCreateLead();
+  }else if(leads[0].stage===0&&leads.length>=2&&Math.random()<0.18){
+    autoOpsProgressLead(leads[0]);
+  }else{
+    autoOpsCloseLead(leads[0]);
+  }
+  autoOpsScheduleTick(autoOpsNextDelay());
+}
+function autoOpsPause(){
+  if(autoOps.tickTimer) clearTimeout(autoOps.tickTimer);
+  autoOps.tickTimer=null;
+}
+function autoOpsResume(){
+  autoOps.justResumed=true;
+  autoOpsScheduleTick(3000+Math.random()*2000);
+}
+function autoOpsReset(){
+  autoOps.leads=[]; autoOps.orders=0; autoOps.amount=0; autoOps.attempts=0;
+  autoOps.leadsCreated=0; autoOps.lastMemberId=null;
+  if(autonomousOn){
+    autoOpsBoardNote(); renderTaskBoard();
+    autoOpsScheduleTick(4000);
+    scheduleDaily(6000); /* CEO 重新自动派活,从 0 继续冲 */
+  }
+  renderAutoOps();
+}
+/* 开页即自动开工:CEO 几秒内自动派活,漏斗随即产生第一批线索 */
+boardNote="自动运营中 · CEO 即将自动派活 · 无需老板指令 · 点开看分工";
+renderTaskBoard();
+renderAutoOps();
+scheduleDaily(LITE?4200:2200);
+autoOpsScheduleTick(LITE?9000:6500);
 
 /* --- 与指令框联动的演出 --- */
 function thinkLine(id,text){ return thinkLineOf(id,text); }
