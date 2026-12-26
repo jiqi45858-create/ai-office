@@ -1193,6 +1193,111 @@
   /* lite 降级同样砍投影 */
   html.lite .sec,html.lite #card,html.lite #sceneWrap{box-shadow:0 4px 14px rgba(110,90,50,.14)}
   @media (prefers-reduced-motion:reduce){.deskRow{transition:none}}
+
+  /* ===== 品牌与销售:灵犀智销 AI(浅色系,与全页一致) ===== */
+  .brandHero{
+    border-radius:16px;padding:14px;
+    background:linear-gradient(135deg,#e9f7f4 0%,#fdf8ec 58%,#fdf3e0 100%);
+    border:1px solid rgba(14,155,138,.35);
+  }
+  .brandNameRow{display:flex;align-items:baseline;gap:10px;flex-wrap:wrap}
+  .brandName{font-size:22px;font-weight:800;color:#0b7a6c;letter-spacing:.02em}
+  .brandSlogan{font-size:13.5px;font-weight:700;color:#8a5f2a}
+  .brandPos{font-size:13px;line-height:1.6;color:#6b6050;margin-top:6px}
+  .brandCaps{display:flex;flex-wrap:wrap;gap:6px;margin-top:10px}
+  .brandCaps span{
+    font-size:12px;font-weight:700;color:#0b7a6c;background:rgba(255,255,255,.82);
+    border:1px solid rgba(14,155,138,.35);border-radius:999px;padding:4px 10px;
+  }
+  .tierGrid{display:grid;grid-template-columns:repeat(3,1fr);gap:8px;margin-top:12px}
+  .tierCard{background:#fff;border:1px solid rgba(160,140,100,.3);border-radius:13px;padding:10px;text-align:center}
+  .tierCard.hot{border-color:rgba(217,154,38,.75);background:#fffaf0;box-shadow:0 4px 14px rgba(217,154,38,.2)}
+  .tierCard .tn{font-size:13px;font-weight:800;color:#3f3729}
+  .tierCard .tp{font-size:17px;font-weight:800;color:#8a5f2a;margin-top:3px;font-variant-numeric:tabular-nums;white-space:nowrap}
+  .tierCard .tp small{font-size:11.5px;color:#9a8b70;font-weight:600}
+  .tierCard .td{font-size:11.5px;line-height:1.5;color:#7a6f5c;margin-top:4px}
+  .goalBox{margin-top:14px}
+  .goalHead{display:flex;align-items:baseline;gap:10px;flex-wrap:wrap}
+  .goalHead .gt{font-size:14.5px;font-weight:800;color:#3f3729}
+  .goalHead .gp{margin-left:auto;font-size:13px;font-weight:800;color:#0b7a6c;font-variant-numeric:tabular-nums}
+  .progressTrack{height:15px;border-radius:99px;background:#f0e7d3;overflow:hidden;margin-top:8px;
+    box-shadow:inset 0 0 0 1px rgba(160,140,100,.25)}
+  .progressFill{height:100%;width:0;border-radius:99px;
+    background:linear-gradient(90deg,#2fbf9b,#0e9b8a 55%,#d99a26);
+    transition:width .8s cubic-bezier(.32,1,.28,1)}
+  @media (prefers-reduced-motion:reduce){.progressFill{transition:none}}
+  .goalNums{display:flex;flex-wrap:wrap;gap:4px 16px;margin-top:8px;font-size:12.5px;color:#6b6050;font-variant-numeric:tabular-nums}
+  .goalNums b{color:#3f3729}
+  .brandStats{display:grid;grid-template-columns:repeat(3,1fr);gap:8px;margin-top:12px}
+  .brandStats .bs{background:#fdf3e0;border:1px solid rgba(160,140,100,.28);border-radius:13px;padding:9px 6px;text-align:center;min-width:0}
+  .brandStats .bs b{display:block;font-size:16.5px;color:#8a5f2a;font-variant-numeric:tabular-nums;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+  .brandStats .bs span{font-size:12px;color:#7a6f5c;display:block;margin-top:2px;line-height:1.35}
+  .salesSubHead{font-size:14px;font-weight:800;color:#8a5f2a;margin:16px 0 8px;display:flex;align-items:baseline;gap:8px;flex-wrap:wrap}
+  .salesSubHead .meta{font-size:12px;font-weight:600;color:#7a6f5c}
+  .salesHead,.salesRow{display:grid;align-items:center;column-gap:8px;
+    grid-template-columns:30px minmax(0,1fr) 92px 62px 62px 54px}
+  .salesHead{padding:2px 11px 6px;font-size:12px;font-weight:700;color:#7a6f5c}
+  .salesHead .hNum{text-align:right}
+  #salesRankList{display:flex;flex-direction:column;gap:5px}
+  .salesRow>*{grid-area:auto!important} /* 名次圆点复用 kpiRank 样式,但不许带入汇总表的 grid-area */
+  .salesRow{width:100%;text-align:left;border:1px solid rgba(160,140,100,.2);background:#fff;border-radius:13px;
+    padding:8px 11px;cursor:pointer;font-family:inherit;color:#4a4234}
+  .salesRow:hover{background:#fffaf0;border-color:rgba(217,154,38,.6)}
+  .salesRow:active{transform:scale(.99)}
+  .salesRow.first{background:linear-gradient(135deg,#fff6da,#ffeec2);border-color:#e5b84d}
+  .salesWho{min-width:0}
+  .salesWho .nm{font-size:14px;font-weight:800;color:#3f3729;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+  .salesWho .ch{font-size:12px;color:#7a6f5c;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;margin-top:1px}
+  .salesAmt{text-align:right;font-size:15.5px;font-weight:800;color:#0b7a6c;font-variant-numeric:tabular-nums;white-space:nowrap}
+  .salesAmt small{display:block;font-size:11px;font-weight:600;color:#9a8b70}
+  .salesNum{text-align:right;font-size:13px;color:#6b6050;font-variant-numeric:tabular-nums;white-space:nowrap}
+  #salesFeedList{display:flex;flex-direction:column}
+  .feedRow{display:flex;gap:9px;align-items:flex-start;padding:7px 2px;border-bottom:1px dashed rgba(160,140,100,.22);font-size:13px;line-height:1.55;color:#6b6050}
+  .feedRow:last-child{border-bottom:0}
+  .feedRow .fdot{width:8px;height:8px;border-radius:50%;flex:none;margin-top:6px}
+  .feedRow .fmain{flex:1;min-width:0}
+  .feedRow b{color:#3f3729}
+  .feedRow .famt{font-weight:800;color:#0b7a6c;white-space:nowrap;font-variant-numeric:tabular-nums}
+  .feedRow .ftime{font-size:11.5px;color:#9a8b70;white-space:nowrap}
+  .feedEmpty{font-size:13px;line-height:1.65;color:#7a6f5c;padding:4px 2px}
+  .brandNote{font-size:12px;line-height:1.65;color:#7a6f5c;margin-top:12px}
+  .kpiSales{text-align:right;font-size:13.5px;font-weight:800;color:#0b7a6c;font-variant-numeric:tabular-nums;white-space:nowrap}
+  @media (max-width:560px){
+    .tierGrid{gap:6px}
+    .tierCard{padding:9px 5px}
+    .tierCard .tp{font-size:15px}
+    .tierCard .td{font-size:11px}
+    .brandStats .bs b{font-size:15px}
+    .salesHead,.salesRow{grid-template-columns:26px minmax(0,1fr) 60px 36px 42px 36px;column-gap:5px}
+    .salesHead{padding:2px 9px 6px}
+    .salesRow{padding:8px 9px}
+    .salesAmt{font-size:14px}
+    .salesNum{font-size:12.5px}
+    .salesWho .ch{white-space:normal;line-height:1.35;font-size:11.5px}
+    /* 汇总表手机版加销售额列:第一行名次/成员/销售额/KPI/完成量,第二行职位/涨跌/走势/完成率 */
+    .kpiTableHead,.kpiRow{grid-template-columns:28px minmax(0,1fr) 66px 48px 56px;column-gap:7px}
+    .kpiTableHead{grid-template-areas:"rank who sales kpi tasks" "rank role delta spark rate"}
+    .kpiTableHead span:nth-child(3){display:block;grid-area:role}
+    .kpiTableHead span:nth-child(4){grid-area:kpi}
+    .kpiTableHead span:nth-child(5){grid-area:delta}
+    .kpiTableHead span:nth-child(6){grid-area:tasks}
+    .kpiTableHead span:nth-child(7){display:block;grid-area:rate}
+    .kpiTableHead span:nth-child(8){display:block;grid-area:spark}
+    .kpiTableHead span:nth-child(9){grid-area:sales}
+    .kpiRow{grid-template-areas:"rank who sales kpi tasks" "rank role delta spark rate"}
+    .kpiSales{grid-area:sales}
+    .kpiDelta{grid-area:delta;text-align:left}
+    .kpiSparkWrap{grid-area:spark}
+    .kpiRate{grid-area:rate}
+  }
+  @media (min-width:561px){
+    .kpiTableHead,.kpiRow{
+      grid-template-columns:28px minmax(74px,1fr) 70px 46px 50px 58px 44px 60px 64px;
+      column-gap:7px;grid-template-areas:none;
+    }
+    .kpiTableHead span:nth-child(9){display:block}
+    .kpiSpark{width:58px;height:24px}
+  }
 </style>
 </head>
 <body>
@@ -1242,7 +1347,7 @@
 
  <!-- ① 统计条 -->
  <section class="sec" id="statsSec" aria-label="统计概览">
-   <div class="secHead"><h2>今日统计</h2><span class="secMeta">实时联动汇总表</span></div>
+   <div class="secHead"><h2>今日统计</h2><span class="secMeta">灵犀智销 AI · 销售实时联动</span></div>
    <div class="kpiSummary" id="kpiSummary" aria-label="统计概览"></div>
  </section>
 
@@ -1258,7 +1363,7 @@
       <div id="memberChips" role="group" aria-label="选择要调动的成员"></div>
       <div class="dockMain">
         <textarea id="commandInput" rows="2" aria-label="任务或问题"
-          placeholder="例如：豆包去一趟CEO办公室谈方案 / 豆包把这份文案写出来：…… / 所有人汇报进度"></textarea>
+          placeholder="例如：全员推销我们的品牌 / 豆包去推销灵犀智销 / 现在卖了多少了"></textarea>
         <div class="dockSide">
           <div class="modeSeg" id="modeSeg" data-active="work" role="group" aria-label="模式选择">
             <span class="segThumb" aria-hidden="true"></span>
@@ -1269,30 +1374,67 @@
         </div>
       </div>
       <div class="dockFoot">
-        <span id="dockHint" aria-live="polite">直接点名下令即可，如「豆包去一趟CEO办公室谈方案」「所有人汇报进度」。Enter 发送 · Shift+Enter 换行。</span>
+        <span id="dockHint" aria-live="polite">直接点名下令即可，如「全员推销我们的品牌」「豆包去推销灵犀智销」「现在卖了多少了」。Enter 发送 · Shift+Enter 换行。</span>
         <button id="btnCopyCmd" type="button">复制指令给CEO</button>
       </div>
     </div>
   </div>
  </section>
 
- <!-- ③ 汇总表 -->
- <section id="kpiPanel" class="sec open" aria-label="汇总表：KPI、业绩与统计">
+ <!-- ③ 品牌与销售 -->
+ <section class="sec" id="brandSec" aria-label="品牌与销售：灵犀智销 AI">
+   <div class="secHead"><h2>品牌与销售</h2><span class="secMeta" id="brandCycleMeta">第 1 周期 · 目标 ¥1,000,000</span></div>
+   <div class="brandHero">
+     <div class="brandNameRow">
+       <span class="brandName">灵犀智销 AI</span>
+       <span class="brandSlogan">让每一次触达都成交</span>
+     </div>
+     <div class="brandPos">我们自研的营销 AI 模型品牌：帮商家把获客、文案、投放和客户跟进串成一条成交链路，全员业绩以推销它的真实销售额为准。</div>
+     <div class="brandCaps" aria-label="核心能力">
+       <span>智能获客</span><span>营销文案生成</span><span>投放优化</span><span>客户跟进与成交预测</span>
+     </div>
+     <div class="tierGrid" aria-label="产品三档定价">
+       <div class="tierCard"><div class="tn">基础版</div><div class="tp">¥2,999<small>/年</small></div><div class="td">智能获客 + 文案生成<br>适合小商家起步</div></div>
+       <div class="tierCard hot"><div class="tn">专业版</div><div class="tp">¥8,999<small>/年</small></div><div class="td">投放优化 + 客户跟进<br>适合电商与教育团队</div></div>
+       <div class="tierCard"><div class="tn">企业版</div><div class="tp">¥29,999<small>/年</small></div><div class="td">成交预测 + 专属支持<br>适合企业市场部</div></div>
+     </div>
+   </div>
+   <div class="goalBox">
+     <div class="goalHead">
+       <span class="gt" id="brandGoalTitle">本周期销售目标 ¥1,000,000</span>
+       <span class="gp" id="brandGoalPct">完成率 0%</span>
+     </div>
+     <div class="progressTrack" role="progressbar" aria-label="本周期销售目标进度" aria-valuemin="0" aria-valuemax="100" aria-valuenow="0" id="brandProgressBar">
+       <div class="progressFill" id="brandProgressFill"></div>
+     </div>
+     <div class="goalNums" id="brandGoalNums"></div>
+   </div>
+   <div class="brandStats" id="brandStats" aria-label="累计营业额统计"></div>
+   <div class="salesSubHead">十人销售排行榜<span class="meta">本周期销售额 · 点一行看个人详情</span></div>
+   <div class="salesHead" aria-hidden="true"><span>名次</span><span>成员 · 销售打法</span><span class="hNum">销售额</span><span class="hNum">订单</span><span class="hNum">转化率</span><span class="hNum">占比</span></div>
+   <div id="salesRankList" role="list" aria-label="十人销售排行榜"></div>
+   <div class="salesSubHead">最近销售动态<span class="meta">自主活动、派活推销与每日任务都会开单</span></div>
+   <div id="salesFeedList" aria-label="最近销售动态"></div>
+   <div class="brandNote" id="brandNote"></div>
+ </section>
+
+ <!-- ④ 汇总表 -->
+ <section id="kpiPanel" class="sec open" aria-label="汇总表：KPI、销售额、业绩与统计">
     <div class="kpiHead">
       <div class="kpiHeadRow">
         <span class="trophy" aria-hidden="true"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M8 21h8M12 17v4M7 4h10v6a5 5 0 0 1-10 0V4Z"/><path d="M7 6H4a1 1 0 0 0-1 1c0 2.2 1.8 4 4 4M17 6h3a1 1 0 0 1 1 1c0 2.2-1.8 4-4 4"/></svg></span>
         <span>
           <h2>汇总表</h2>
-          <span class="sub" style="display:block">KPI · 业绩 · 统计 — 点一行看个人详情</span>
+          <span class="sub" style="display:block">KPI · 本周期销售额 · 业绩 — 点一行看个人详情</span>
         </span>
         <button id="btnKpiClose" type="button" aria-label="关闭汇总表" hidden>✕</button>
       </div>
     </div>
     <div class="kpiScroll">
-      <div class="kpiTableHead" aria-hidden="true"><span>名次</span><span>成员</span><span>职位</span><span class="hNum">KPI</span><span class="hNum">涨跌</span><span class="hNum">完成/接单</span><span class="hNum">完成率</span><span>走势</span></div>
+      <div class="kpiTableHead" aria-hidden="true"><span>名次</span><span>成员</span><span>职位</span><span class="hNum">KPI</span><span class="hNum">涨跌</span><span class="hNum">完成/接单</span><span class="hNum">完成率</span><span>走势</span><span class="hNum">销售额</span></div>
       <div id="kpiList" role="list" aria-label="全员 KPI 排名汇总表"></div>
       <div class="kpiFoot">
-        <span class="note">算法：完成任务按「与擅长领域的匹配度 × 基础能力 × 完成质量 × 成长速度」涨 KPI，带随机波动；不擅长的任务涨得少甚至小跌，失败/被打回扣分，长期闲置缓慢下滑，自主活动小幅加分。数据只存本页内存，刷新或关闭后重置。</span>
+        <span class="note">业绩以推销自研品牌「灵犀智销 AI」的销售额为准：成交按金额涨 KPI 并沉淀学习经验；完成其他任务按「匹配度 × 基础能力 × 完成质量 × 成长速度」涨 KPI，带随机波动。销售额、KPI 与记忆只存本页内存，刷新或关闭后重置。</span>
       </div>
     </div>
  </section>
@@ -1361,11 +1503,11 @@
    </section>
    <div class="setFoot">
      <button id="btnKpiReset" type="button">重置业绩</button>
-     <span class="note">重置会清零全员完成量并恢复初始 KPI。</span>
+     <span class="note">重置会清零销售额与完成量，恢复初始 KPI，销售目标回到首周期 ¥1,000,000。</span>
    </div>
  </section>
 
- <div id="pageFoot">AI 办公室 · 十人协作 · 往上滑回场景</div>
+ <div id="pageFoot">AI 办公室 · 自研品牌灵犀智销 AI · 十人协作冲销售目标 · 往上滑回场景</div>
 </div>
 <div id="toast" role="status" aria-live="polite"></div>
 
@@ -1615,16 +1757,16 @@ var members=[
 ];
 /* CEO Muse 分配的任务:每人一项,绝不闲着 */
 var TASK_POOL={
-  gpt:["观摩学习，充值后考核转正","观摩各工位工作，整理学习笔记，等待充值上岗","待充值上岗：先熟悉办公室分工，充值后考核转正"],
-  alex:["审批重要事项，逐项确认后再放行","审阅待批文件，给出通过或退回意见","把关关键决策，确认风险可控"],
-  muse:["CEO：统筹全局，给全员分配任务并盯进度","汇总各线进展，协调卡点与优先级，拍板方向","复盘本轮成果，布置下一轮目标"],
-  qianwen:["快速答疑，整理资料要点成清单","头脑风暴新点子，筛出可落地的方案","检索并归纳参考资料，标注出处"],
-  gemini:["方案设计：梳理图片、文档等素材","设计版式方案，做多模态内容排版","对比几套视觉方案，给出推荐稿"],
-  workbuddy:["执行跟进：把待办逐项落地推进","核对任务清单，补齐遗漏的步骤","整理交付物，确认每项都已完成"],
-  doubao:["文字润色：打磨文案语气与表达","润色对外稿件，让说法更通顺自然","校对全文措辞，统一风格与用词"],
-  deepseek:["深度分析：攻坚复杂问题与推理","拆解难题的逻辑链，给出结论依据","复核关键数据与推理，排查漏洞"],
-  github:["开源代码：梳理开源仓库与项目，整理 README","跟进开源项目动态，评估可引入的代码","维护开源仓库，处理 Issue 与文档更新"],
-  altare:["服务器巡检：盯紧机柜与运行状态","检查副屏数据，处理异常告警","巡检机柜温度与负载，记录日志"]
+  gpt:["顾问式售前推销灵犀智销 AI，见习成长中","观摩各工位工作，整理学习笔记，等待充值上岗","待充值上岗：先熟悉办公室分工，充值后考核转正"],
+  alex:["大客户成交：盯企业版大单，审批条款后签单","审阅待批文件，给出通过或退回意见","把关关键决策，确认风险可控"],
+  muse:["CEO：统筹灵犀智销 AI 销售，冲本周期 100 万目标","汇总各线进展，协调卡点与优先级，拍板方向","复盘本轮成果，布置下一轮目标"],
+  qianwen:["售前答疑转化：逐条答清客户疑问促成交","头脑风暴新点子，筛出可落地的方案","检索并归纳参考资料，标注出处"],
+  gemini:["营销方案：给客户三条路线推销灵犀智销 AI","设计版式方案，做多模态内容排版","对比几套视觉方案，给出推荐稿"],
+  workbuddy:["执行地推：上门演示灵犀智销 AI，逐家跟进签单","核对任务清单，补齐遗漏的步骤","整理交付物，确认每项都已完成"],
+  doubao:["文案获客：用营销文案为灵犀智销 AI 拉新单","润色对外稿件，让说法更通顺自然","校对全文措辞，统一风格与用词"],
+  deepseek:["投放数据分析：用 ROI 测算说服客户签灵犀智销","拆解难题的逻辑链，给出结论依据","复核关键数据与推理，排查漏洞"],
+  github:["开源/开发者渠道：推灵犀智销 AI 接入示例获客","跟进开源项目动态，评估可引入的代码","维护开源仓库，处理 Issue 与文档更新"],
+  altare:["续费与系统保障：盯续费单和灵犀智销稳定性","检查副屏数据，处理异常告警","巡检机柜温度与负载，记录日志"]
 };
 members.forEach(function(m){
   m.status="working"; /* 全员工作中,无人闲着 */
@@ -1674,6 +1816,524 @@ var ABILITY={
     tags:["巡检稳定","异常秒报"],main:"patrol",
     skills:{patrol:1,code:0.6,analysis:0.62,execute:0.66,general:0.62,qa:0.55,approve:0.5,coordinate:0.45,design:0.35,polish:0.32}}
 };
+/* ===== 自有品牌与销售系统:灵犀智销 AI =====
+   业绩以推销自研品牌的销售额为准。每人销售能力档案与角色匹配:
+   成交概率 = 档案转化率 × 销售能力 × KPI × 学习经验 × 随机市场波动;
+   客单档位与数量按档案权重随机,每单客户类型/金额不同。
+   首周期总营业额目标 ¥1,000,000;达成后按实际销量重定下一目标:
+   下一目标 = 本周期实际销售额 × 1.5,向上取整到 ¥100,000。
+   全部只存本页内存,刷新或关闭后重置。 */
+var BRAND={
+  name:"灵犀智销 AI",slogan:"让每一次触达都成交",
+  position:"自研营销 AI 模型:智能获客、营销文案生成、投放优化、客户跟进与成交预测",
+  tiers:[
+    {name:"基础版",price:2999,desc:"智能获客 + 文案生成"},
+    {name:"专业版",price:8999,desc:"投放优化 + 客户跟进"},
+    {name:"企业版",price:29999,desc:"成交预测 + 专属支持"}
+  ]
+};
+var SALES_PROFILE={
+  muse:{channel:"战略大单",skill:94,conv:0.40,weights:[0.04,0.30,0.66],
+    qty:[[1,3],[1,3],[2,4]],clients:["企业市场部","连锁品牌总部","集团数字化部门","区域零售龙头"],
+    pitch:"我用战略合作的方式谈:先对齐对方的增长目标,再把灵犀智销放进他们的年度营销预算"},
+  alex:{channel:"大客户成交",skill:90,conv:0.44,weights:[0.08,0.42,0.50],
+    qty:[[1,3],[1,3],[1,3]],clients:["企业市场部","连锁零售总部","教育集团","本地生活连锁品牌"],
+    pitch:"我先把条款、预算和风险说清,依据齐了客户签得干脆"},
+  doubao:{channel:"文案获客",skill:88,conv:0.52,weights:[0.55,0.38,0.07],
+    qty:[[3,8],[1,2],[1,1]],clients:["零售商家","本地生活商家","电商团队","小红书商家","餐饮门店"],
+    pitch:"我用文案钩子获客:先给对方一版能直接发的说法,效果看得见就好谈"},
+  deepseek:{channel:"投放数据分析",skill:86,conv:0.42,weights:[0.18,0.55,0.27],
+    qty:[[1,4],[1,3],[1,2]],clients:["电商团队","投放型商家","教育机构","品牌电商部"],
+    pitch:"我拿投放 ROI 测算说话:先拆对方的获客成本,再证明灵犀智销能压下来多少"},
+  qianwen:{channel:"售前答疑转化",skill:87,conv:0.50,weights:[0.42,0.46,0.12],
+    qty:[[2,6],[1,2],[1,1]],clients:["教育机构","零售商家","本地生活商家","培训团队"],
+    pitch:"我把客户的疑问逐条列成清单答清,顾虑没了,转化自然上来"},
+  gemini:{channel:"营销方案",skill:89,conv:0.46,weights:[0.22,0.50,0.28],
+    qty:[[1,4],[1,3],[1,1]],clients:["品牌商家","电商团队","本地生活连锁","新消费品牌"],
+    pitch:"我给客户三条营销路线让他挑,灵犀智销是每条路线里的发动机"},
+  github:{channel:"开源/开发者渠道",skill:82,conv:0.38,weights:[0.48,0.40,0.12],
+    qty:[[2,6],[1,2],[1,1]],clients:["开发者团队","SaaS 创业团队","技术服务商","独立开发者工作室"],
+    pitch:"我从开源渠道切入:先给开发者好用的接入示例,团队用顺了就采购"},
+  workbuddy:{channel:"执行地推",skill:84,conv:0.48,weights:[0.62,0.32,0.06],
+    qty:[[3,8],[1,2],[1,1]],clients:["本地生活商家","零售门店","餐饮连锁","社区服务商家"],
+    pitch:"我上门演示、逐家跟进,待办盯到签单为止,不让意向客户凉掉"},
+  altare:{channel:"续费与系统保障",skill:80,conv:0.45,weights:[0.30,0.48,0.22],
+    qty:[[1,3],[1,2],[1,2]],clients:["已购客户续费","企业 IT 部门","SaaS 客户","连锁门店总部"],
+    pitch:"我用稳定性和续费保障成交:指标、SLA、兜底方案摆在桌上,客户放心续"},
+  gpt:{channel:"顾问式售前",skill:68,conv:0.34,weights:[0.58,0.34,0.08],
+    qty:[[1,4],[1,2],[1,1]],clients:["中小商家","教育机构","创业团队","本地服务商家"],
+    pitch:"我用顾问框架帮客户权衡利弊,见习期我学得快,每一单都复盘"}
+};
+var SALES_FAIL_REASONS=["客户预算还没批下来,要等下个预算周期","客户已有竞品在用,想先对比一轮效果",
+  "决策人出差,内部评审排到了下周","客户对投放效果还要再验证,约了试点后再谈",
+  "客户价格敏感,想等活动期再签","客户系统对接排期满,想推迟上线",
+  "续费窗口还没到,客户说到期前再确认","客户负责人想先看同行案例再决定"];
+function fmtMoney(n){
+  return "¥"+Math.round(n).toString().replace(/\B(?=(\d{3})+(?!\d))/g,",");
+}
+function fmtMoneyShort(n){
+  if(Math.abs(n)>=10000){
+    var w=Math.round(n/1000)/10;
+    return "¥"+(w%1===0?w.toFixed(0):w.toFixed(1))+"万";
+  }
+  return fmtMoney(n);
+}
+function salesFreshState(){
+  var st={cycle:1,target:1000000,cycleAmount:0,totalAmount:0,completedCycles:0,
+    history:[],feed:[],members:{},pendingCelebrations:[],lastAutoAt:Date.now(),seq:0};
+  members.forEach(function(m){
+    st.members[m.id]={cycleAmount:0,cycleOrders:0,cycleAttempts:0,
+      totalAmount:0,totalOrders:0,totalAttempts:0,lastAt:0};
+  });
+  return st;
+}
+var salesState=salesFreshState();
+function salesOf(id){ return salesState.members[id]; }
+function salesTotals(){
+  var orders=0,attempts=0,totalOrders=0;
+  members.forEach(function(m){
+    var s=salesOf(m.id);
+    orders+=s.cycleOrders; attempts+=s.cycleAttempts; totalOrders+=s.totalOrders;
+  });
+  return {cycleAmount:salesState.cycleAmount,totalAmount:salesState.totalAmount,
+    target:salesState.target,remaining:Math.max(0,salesState.target-salesState.cycleAmount),
+    rate:salesState.target?salesState.cycleAmount/salesState.target:0,
+    cycleOrders:orders,cycleAttempts:attempts,totalOrders:totalOrders,
+    cycle:salesState.cycle,completedCycles:salesState.completedCycles};
+}
+function salesRanking(){
+  return members.slice().sort(function(x,y){
+    var a=salesOf(x.id),b=salesOf(y.id);
+    if(b.cycleAmount!==a.cycleAmount) return b.cycleAmount-a.cycleAmount;
+    if(b.cycleOrders!==a.cycleOrders) return b.cycleOrders-a.cycleOrders;
+    return b.totalAmount-a.totalAmount;
+  });
+}
+function salesConv(s){
+  return s.cycleAttempts?Math.round(s.cycleOrders/s.cycleAttempts*100):null;
+}
+function salesTime(t){
+  var d=new Date(t||Date.now());
+  function p(n){ return (n<10?"0":"")+n; }
+  return p(d.getHours())+":"+p(d.getMinutes());
+}
+function isSalesCommandText(text){
+  var t=String(text||"");
+  if(!/(推销|卖货|获客|开单|签单|拉客户|找客户|卖出去|推广品牌|品牌推广|销售品牌|卖灵犀|卖我们的|卖产品|去卖|帮我卖|成交客户)/.test(t)) return false;
+  /* 问方法/要方案是咨询,不是执行推销;明确命令立刻/全员行动的照常开单 */
+  if(/(怎么|如何|为什么|方案|策略|建议|哪个好)/.test(t)
+    &&!/(立刻|马上|现在就|都去)/.test(t)) return false;
+  return true;
+}
+function isBrandQueryText(text){
+  var t=String(text||"");
+  if(isSalesCommandText(t)) return false;
+  return /(灵犀智销|卖了多少|销售额|营业额|销售目标|目标进度|还差多少|销售排行|谁卖得|卖得最好|成交了多少|订单数|品牌.*(叫什么|是什么|介绍|价格|多少钱|口号|定位|卖了)|我们的品牌.*(多少|进度|卖了|价格))/.test(t);
+}
+function saleProbability(id){
+  var prof=SALES_PROFILE[id], a=ABILITY[id];
+  var kpi=(typeof kpiState!=="undefined"&&kpiState&&kpiOf(id))?kpiOf(id).kpi:a.base;
+  var xp=(typeof BRAIN!=="undefined"&&BRAIN&&BRAIN.per[id])?BRAIN.per[id].xp:0;
+  var xpFactor=1+Math.min(id==="gpt"?0.38:0.22,xp*(id==="gpt"?0.025:0.012));
+  var p=prof.conv*(0.72+prof.skill/220)*(0.82+kpi/300)*xpFactor*(0.78+Math.random()*0.44);
+  return Math.max(0.08,Math.min(0.9,p));
+}
+function pickTierIdx(id){
+  var prof=SALES_PROFILE[id];
+  var xp=(typeof BRAIN!=="undefined"&&BRAIN&&BRAIN.per[id])?BRAIN.per[id].xp:0;
+  var w=[prof.weights[0],prof.weights[1],prof.weights[2]*(1+Math.min(0.3,xp*0.01))];
+  var sum=w[0]+w[1]+w[2], r=Math.random()*sum;
+  if(r<w[0]) return 0;
+  if(r<w[0]+w[1]) return 1;
+  return 2;
+}
+function makeOrder(id,source,usedAmounts){
+  var prof=SALES_PROFILE[id];
+  var tierIdx,tier,qty,amount,tries=0;
+  /* 同轮金额尽量各不相同:在本人档位/数量范围内重摇,绝不把数量撑出档案 */
+  do{
+    tierIdx=pickTierIdx(id); tier=BRAND.tiers[tierIdx];
+    var range=prof.qty[tierIdx];
+    qty=range[0]+Math.floor(Math.random()*(range[1]-range[0]+1));
+    amount=tier.price*qty; tries++;
+  }while(usedAmounts&&usedAmounts[amount]&&tries<12);
+  if(usedAmounts) usedAmounts[amount]=1;
+  var client=prof.clients[Math.floor(Math.random()*prof.clients.length)];
+  return {id:id,client:client,tierIdx:tierIdx,tierName:tier.name,price:tier.price,
+    qty:qty,amount:amount,source:source||"command",t:Date.now()};
+}
+function recordSale(order){
+  var s=salesOf(order.id), m=memberById(order.id);
+  s.cycleAmount+=order.amount; s.cycleOrders++; s.totalAmount+=order.amount; s.totalOrders++;
+  s.lastAt=order.t;
+  salesState.cycleAmount+=order.amount; salesState.totalAmount+=order.amount;
+  salesState.feed.unshift(order);
+  if(salesState.feed.length>30) salesState.feed=salesState.feed.slice(0,30);
+  /* 成交同步涨 KPI 与学习经验,业绩以销售额为准 */
+  if(typeof kpiState!=="undefined"&&kpiState){
+    var delta=Math.round(Math.min(1.8,0.35+order.amount/55000)*10)/10;
+    kpiApply(order.id,delta,"成交灵犀智销 AI "+order.tierName+"×"+order.qty
+      +"（"+order.client+"，"+fmtMoney(order.amount)+"），销售额涨 KPI",{float:false});
+  }
+  if(typeof BRAIN!=="undefined"&&BRAIN&&typeof learnNote==="function"){
+    learnNote(order.id,"卖灵犀智销给"+order.client+"成交"+order.tierName+"×"+order.qty
+      +"（"+fmtMoney(order.amount)+"）："+SALES_PROFILE[order.id].pitch,
+      "销售经验",order.id==="gpt"?3:2);
+    if(typeof rememberOffice==="function")
+      rememberOffice(m.name+"卖出灵犀智销 AI "+order.tierName+"×"+order.qty
+        +"给"+order.client+"，"+fmtMoney(order.amount),"销售成交",order.id);
+  }
+  /* 达成目标瞬间:记录本周期实际销售额,按公式重定下一目标,进度清零重开 */
+  if(salesState.cycleAmount>=salesState.target){
+    var actual=salesState.cycleAmount, oldTarget=salesState.target, oldCycle=salesState.cycle;
+    var nextTarget=Math.ceil(actual*1.5/100000)*100000;
+    var top=salesRanking()[0];
+    salesState.history.push({cycle:oldCycle,target:oldTarget,actual:actual,nextTarget:nextTarget,t:Date.now()});
+    salesState.completedCycles++;
+    salesState.pendingCelebrations.push({cycle:oldCycle,target:oldTarget,actual:actual,
+      nextTarget:nextTarget,topId:top.id,topAmount:salesOf(top.id).cycleAmount});
+    salesState.feed.unshift({kind:"cycle",cycle:oldCycle,actual:actual,target:oldTarget,
+      nextTarget:nextTarget,t:Date.now()});
+    salesState.cycle++; salesState.target=nextTarget; salesState.cycleAmount=0;
+    members.forEach(function(mm){
+      var ms=salesOf(mm.id);
+      ms.cycleAmount=0; ms.cycleOrders=0; ms.cycleAttempts=0;
+    });
+  }
+  renderBrandSection();
+  scheduleKpiRender();
+  return order;
+}
+function attemptSales(id,opts){
+  opts=opts||{};
+  var source=opts.source||"command";
+  var leads=opts.leads||(source==="command"?3+Math.round(SALES_PROFILE[id].skill/30)
+    :source==="daily"?2:1);
+  var cap=opts.cap||1;
+  var result={id:id,orders:[],failures:[],attempts:0,amount:0,intentCount:0};
+  for(var i=0;i<leads;i++){
+    var s=salesOf(id);
+    s.cycleAttempts++; s.totalAttempts++; result.attempts++;
+    if(Math.random()<saleProbability(id)){
+      var order=makeOrder(id,source,opts.usedAmounts);
+      recordSale(order);
+      result.orders.push(order); result.amount+=order.amount;
+      if(result.orders.length>=cap) break; /* 本轮单量达标就收口,转化率按实际跟进数算 */
+    }else{
+      result.failures.push(SALES_FAIL_REASONS[Math.floor(Math.random()*SALES_FAIL_REASONS.length)]);
+    }
+  }
+  /* 派活推销不许空手而归:整池未成交时靠持续跟进拿下最后一单,失败原因照样说明 */
+  if(source==="command"&&result.orders.length===0){
+    var s2=salesOf(id);
+    s2.cycleAttempts++; s2.totalAttempts++; result.attempts++;
+    var prof=SALES_PROFILE[id];
+    var tierIdx,tier,qty,amount,tries=0;
+    do{
+      tierIdx=Math.min(pickTierIdx(id),prof.weights[2]>0.4?2:1);
+      tier=BRAND.tiers[tierIdx];
+      var frange=prof.qty[tierIdx];
+      qty=frange[0]+Math.floor(Math.random()*(frange[1]-frange[0]+1));
+      amount=tier.price*qty; tries++;
+    }while(opts.usedAmounts&&opts.usedAmounts[amount]&&tries<12);
+    if(opts.usedAmounts) opts.usedAmounts[amount]=1;
+    var lastOrder={id:id,client:prof.clients[Math.floor(Math.random()*prof.clients.length)],
+      tierIdx:tierIdx,tierName:tier.name,price:tier.price,qty:qty,amount:amount,
+      source:source,t:Date.now(),persisted:true};
+    recordSale(lastOrder);
+    result.orders.push(lastOrder); result.amount+=amount;
+  }
+  if(result.orders.length===0&&typeof BRAIN!=="undefined"&&BRAIN&&typeof learnNote==="function"){
+    learnNote(id,"这次推销灵犀智销未成交："+(result.failures[0]||"客户还在犹豫")
+      +"。下次先摸清预算和决策人再报价","销售复盘",1);
+  }
+  renderBrandSection();
+  scheduleKpiRender();
+  return result;
+}
+function salesReplyText(id,result){
+  var m=memberById(id), prof=SALES_PROFILE[id], s=salesOf(id), tot=salesTotals();
+  var parts=[];
+  if(result.orders.length){
+    parts.push(prof.pitch+"。开单了："+result.orders.map(function(o){
+      return o.client+"签了"+o.tierName+"×"+o.qty+"，"+fmtMoney(o.amount)
+        +(o.persisted?"（前面几家没谈下，我持续跟进拿下的）":"");
+    }).join("；")+"。这一轮我卖了 "+fmtMoney(result.amount)+"。");
+  }else{
+    parts.push(prof.pitch+"。这轮没成交："+(result.failures[0]||"客户还在犹豫")
+      +"。我把原因记进复盘了，下次先摸清预算和决策人再报价。");
+  }
+  if(result.failures.length&&result.orders.length)
+    parts.push("也有没谈下的："+result.failures[0]+"，我继续跟进。");
+  if(result.intentCount)
+    parts.push("另外还有 "+result.intentCount+" 家意向客户在跟进池里，没急着压单。");
+  parts.push("我本周期累计 "+fmtMoney(s.cycleAmount)+"（"+s.cycleOrders+" 单，转化率 "
+    +(salesConv(s)===null?"—":salesConv(s)+"%")+"）；全队本周期 "+fmtMoney(tot.cycleAmount)
+    +" / 目标 "+fmtMoney(tot.target)+"，还差 "+fmtMoney(tot.remaining)+"。");
+  return parts.join("");
+}
+function flushCelebrations(){
+  if(!salesState.pendingCelebrations.length) return;
+  var pending=salesState.pendingCelebrations.splice(0);
+  pending.forEach(function(c,ci){
+    var top=memberById(c.topId);
+    var msg="第 "+c.cycle+" 周期目标达成！实际销售额 "+fmtMoney(c.actual)
+      +"（目标 "+fmtMoney(c.target)+"），本周期销冠 "+top.name+" "+fmtMoney(c.topAmount)
+      +"。下一周期目标按实际销量重定："+fmtMoney(c.actual)+" × 1.5 向上取整到十万 = "
+      +fmtMoney(c.nextTarget)+"，进度清零重开，累计营业额保留。";
+    setTimeout(function(){
+      showToast("目标达成！第 "+c.cycle+" 周期卖了 "+fmtMoney(c.actual)
+        +"，下一目标 "+fmtMoney(c.nextTarget),false,5200);
+      if(typeof logEl!=="undefined"&&logEl&&typeof addLogRow==="function"){
+        if(typeof logWrap!=="undefined"&&logWrap) logWrap.hidden=false;
+        addLogRow("CEO Muse","目标达成","#8a4fb8",msg);
+        if(typeof showLogArea==="function") showLogArea();
+      }
+      var lines={
+        muse:"目标达成！第 "+c.cycle+" 周期 "+fmtMoney(c.actual)+"，下一目标 "+fmtMoney(c.nextTarget)+"，全员继续冲！",
+        alex:"审批确认：本周期销售额真实达成，下一目标 "+fmtMoney(c.nextTarget)+" 我认可。",
+        doubao:"卖爆啦！灵犀智销被客户抢着签，下一周期我文案火力全开～",
+        deepseek:"数据验证：本周期实际 "+fmtMoney(c.actual)+"，下一目标按公式重定，逻辑成立。",
+        qianwen:"清单更新：第 "+c.cycle+" 周期完成，下一周期目标 "+fmtMoney(c.nextTarget)+" 已列入跟踪。",
+        gemini:"太有画面感了！下一周期我备三条新路线，目标 "+fmtMoney(c.nextTarget)+" 拿下它。",
+        github:"里程碑达成，开发者渠道继续放大，下一周期见。",
+        workbuddy:"地推没白跑！下一周期待办我已经排上了，冲 "+fmtMoney(c.nextTarget)+"！",
+        altare:"系统稳、续费稳，本周期达成。下一周期保障继续拉满。",
+        gpt:"见习期能参与达成太荣幸了，我复盘完下一周期卖得更好。"
+      };
+      var order=["muse","alex","doubao","gemini","qianwen","deepseek","workbuddy","github","altare","gpt"];
+      order.forEach(function(id,i){
+        setTimeout(function(){
+          if(typeof showBubble==="function") showBubble(memberById(id),lines[id],4200);
+        },i*260);
+      });
+    },ci*900);
+  });
+}
+function renderBrandSection(){
+  var meta=document.getElementById("brandCycleMeta");
+  if(!meta) return;
+  var tot=salesTotals();
+  var pct=Math.min(100,Math.round(tot.rate*1000)/10);
+  meta.textContent="第 "+tot.cycle+" 周期 · 目标 "+fmtMoney(tot.target);
+  document.getElementById("brandGoalTitle").textContent=
+    "本周期销售目标 "+fmtMoney(tot.target)+"（第 "+tot.cycle+" 周期）";
+  document.getElementById("brandGoalPct").textContent="完成率 "+pct+"%";
+  var bar=document.getElementById("brandProgressBar");
+  bar.setAttribute("aria-valuenow",String(Math.round(pct)));
+  document.getElementById("brandProgressFill").style.width=pct+"%";
+  document.getElementById("brandGoalNums").innerHTML=
+    "<span>已完成 <b>"+fmtMoney(tot.cycleAmount)+"</b></span>"
+    +"<span>还差 <b>"+fmtMoney(tot.remaining)+"</b></span>"
+    +"<span>本周期订单 <b>"+tot.cycleOrders+" 单</b></span>"
+    +"<span>累计总营业额 <b>"+fmtMoney(tot.totalAmount)+"</b></span>";
+  document.getElementById("brandStats").innerHTML=
+    '<div class="bs"><b>'+fmtMoneyShort(tot.totalAmount)+'</b><span>累计总营业额</span></div>'
+    +'<div class="bs"><b>'+tot.completedCycles+' 个</b><span>已完成周期</span></div>'
+    +'<div class="bs"><b>第 '+tot.cycle+' 周期</b><span>当前周期 · 目标 '+fmtMoneyShort(tot.target)+'</span></div>';
+  var ranked=salesRanking();
+  var list=document.getElementById("salesRankList");
+  list.innerHTML=ranked.map(function(m,i){
+    var s=salesOf(m.id), prof=SALES_PROFILE[m.id];
+    var share=tot.cycleAmount?Math.round(s.cycleAmount/tot.cycleAmount*100):0;
+    var conv=salesConv(s);
+    return '<button type="button" class="salesRow'+(i===0&&s.cycleAmount>0?" first":"")
+      +'" data-member="'+m.id+'" role="listitem" aria-label="销售第 '+(i+1)+' 名 '+escHtml(m.name)
+      +'，本周期销售额 '+fmtMoney(s.cycleAmount)+'，'+s.cycleOrders+' 单，转化率 '
+      +(conv===null?"暂无":conv+"%")+'，占本周期 '+share+'%，点开看详情">'
+      +'<span class="kpiRank">'+(i+1)+'</span>'
+      +'<span class="salesWho"><span class="nm">'+escHtml(m.name)
+      +(i===0&&s.cycleAmount>0?'<span class="crown" style="color:#d99a26;font-size:12px;margin-left:4px">★</span>':"")
+      +'</span><span class="ch" style="display:block">'+escHtml(prof.channel)
+      +' · 累计 '+fmtMoneyShort(s.totalAmount)+'</span></span>'
+      +'<span class="salesAmt">'+fmtMoneyShort(s.cycleAmount)+'</span>'
+      +'<span class="salesNum">'+s.cycleOrders+' 单</span>'
+      +'<span class="salesNum">'+(conv===null?"—":conv+"%")+'</span>'
+      +'<span class="salesNum salesShare">'+share+'%</span>'
+      +'</button>';
+  }).join("");
+  Array.prototype.forEach.call(list.querySelectorAll(".salesRow"),function(row){
+    row.addEventListener("click",function(){
+      var m=memberById(row.dataset.member);
+      if(!m) return;
+      openCard(m);
+      if(typeof expandCardDetail==="function") expandCardDetail(true);
+      var cardEl=document.getElementById("card");
+      if(cardEl) cardEl.scrollIntoView({behavior:reducedMotion?"auto":"smooth",block:"start"});
+      showToast("已打开 "+m.name+" 的详情："+SALES_PROFILE[m.id].channel
+        +"，本周期卖了 "+fmtMoney(salesOf(m.id).cycleAmount));
+    });
+  });
+  var feed=document.getElementById("salesFeedList");
+  if(!salesState.feed.length){
+    feed.innerHTML='<div class="feedEmpty">还没开单。发一句「全员推销我们的品牌」，或点名一位成员去推销灵犀智销，第一单马上就来；自主活动期间大家也会低频成交。</div>';
+  }else{
+    feed.innerHTML=salesState.feed.slice(0,8).map(function(f){
+      if(f.kind==="cycle"){
+        return '<div class="feedRow"><span class="fdot" style="background:#d99a26"></span>'
+          +'<span class="fmain"><b>第 '+f.cycle+' 周期目标达成</b>：实际销售额 '+fmtMoney(f.actual)
+          +'，下一周期目标重定为 '+fmtMoney(f.nextTarget)+'</span>'
+          +'<span class="ftime">'+salesTime(f.t)+'</span></div>';
+      }
+      var m=memberById(f.id);
+      return '<div class="feedRow"><span class="fdot" style="background:'+ABILITY[f.id].color+'"></span>'
+        +'<span class="fmain"><b>'+escHtml(m.name)+'</b> 卖给'+escHtml(f.client)
+        +' · 灵犀智销 AI '+escHtml(f.tierName)+'×'+f.qty+'</span>'
+        +'<span class="famt">'+fmtMoney(f.amount)+'</span>'
+        +'<span class="ftime">'+salesTime(f.t)+'</span></div>';
+    }).join("");
+  }
+  var last=salesState.history[salesState.history.length-1];
+  document.getElementById("brandNote").innerHTML=
+    "目标周期规则：首周期目标 ¥1,000,000；达成后按实际销量重新定义下一目标——"
+    +"下一目标 = 本周期实际销售额 × 1.5，向上取整到 ¥100,000"
+    +(last?"（上周期实际 "+fmtMoney(last.actual)+" → 本周期目标 "+fmtMoney(last.nextTarget)+"）":"")
+    +"。每人成交概率与客单档位按销售能力档案 × KPI × 学习经验 × 随机市场波动浮动，随机应变。"
+    +"销售额与周期只存本页内存，刷新或关闭后重置。";
+}
+function brandCeoSummary(){
+  var tot=salesTotals(), ranked=salesRanking();
+  var top3=ranked.slice(0,3).map(function(m,i){
+    return "第"+(i+1)+" "+m.name+" "+fmtMoney(salesOf(m.id).cycleAmount)
+      +"（"+salesOf(m.id).cycleOrders+" 单）";
+  }).join("；");
+  return "老板，灵犀智销 AI 第 "+tot.cycle+" 周期已卖 "+fmtMoney(tot.cycleAmount)
+    +" / 目标 "+fmtMoney(tot.target)+"，完成率 "+Math.round(tot.rate*1000)/10
+    +"%，还差 "+fmtMoney(tot.remaining)+"；累计总营业额 "+fmtMoney(tot.totalAmount)
+    +"，已完成 "+tot.completedCycles+" 个周期。销售前三："+top3
+    +"。我的裁决：离目标越近越不能松，文案获客和地推先冲量，大客户单由 Alex 和我盯紧收口；"
+    +"达成后下一目标按实际销售额 × 1.5 向上取整到十万重定。";
+}
+function brandAnswerCore(id,A){
+  var t=A.text, tot=salesTotals(), ranked=salesRanking();
+  var own=salesOf(id), prof=SALES_PROFILE[id];
+  var ownRank=ranked.map(function(m){return m.id;}).indexOf(id)+1;
+  var conv=salesConv(own);
+  var pct=Math.round(tot.rate*1000)/10;
+  var progress="第 "+tot.cycle+" 周期已卖 "+fmtMoney(tot.cycleAmount)+" / 目标 "
+    +fmtMoney(tot.target)+"，完成率 "+pct+"%，还差 "+fmtMoney(tot.remaining);
+  var ownLine="我（"+memberById(id).name+"，"+prof.channel+"）本周期卖了 "
+    +fmtMoney(own.cycleAmount)+"，"+own.cycleOrders+" 单，转化率 "
+    +(conv===null?"暂无":conv+"%")+"，销售排名第 "+ownRank+"；累计 "+fmtMoney(own.totalAmount);
+  var angle={
+    muse:"我盯全局：量靠全员冲，大单靠 Alex 和我收口，达成后下一目标按实际销量 × 1.5 重定",
+    alex:"审批口径我核过：金额、订单、目标进度三项对得上，离目标还差的数就是下一批大客户要补的",
+    doubao:"说人话就是：客户越来越认灵犀智销了，我的文案钩子还在持续带新单进来",
+    deepseek:"拆开看：进度靠订单数 × 客单价两环，客单价那环靠专业版和企业版占比撑着",
+    qianwen:"我逐项核对：目标、已完成、还差、订单数、累计营业额，五项都在汇总里对得上",
+    gemini:"画面是这样的：进度条在往前爬，下一波我准备用新路线把转化再抬一截",
+    github:"开发者渠道的数据我盯着：接入示例带来的团队客户，客单在往专业版走",
+    workbuddy:"地推进度我报实数：门店一家家跑，意向池里还有客户在跟进，量会继续上",
+    altare:"状态指标正常：续费单稳、系统稳，销售额的底盘不会晃",
+    gpt:"顾问式看：当前进度和剩余目标的差距，要靠转化率提升而不是盲目加量来补，我还在加速学习"
+  }[id]||"";
+  var direct;
+  if(/价格|多少钱|定价|几档|套餐/.test(t)){
+    direct="灵犀智销 AI 三档定价：基础版 ¥2,999/年、专业版 ¥8,999/年、企业版 ¥29,999/年。"
+      +"现在"+progress+"。";
+  }else if(/叫什么|是什么|介绍|口号|定位/.test(t)){
+    direct="我们的自研品牌叫「灵犀智销 AI」，口号是「让每一次触达都成交」，定位自研营销 AI 模型："
+      +"智能获客、营销文案生成、投放优化、客户跟进与成交预测。现在"+progress+"。";
+  }else if(/谁卖得|卖得最好|销售排行|排名|销冠/.test(t)){
+    var top=ranked.slice(0,3).map(function(m,i){
+      return "第"+(i+1)+" "+m.name+" "+fmtMoney(salesOf(m.id).cycleAmount)
+        +"（"+salesOf(m.id).cycleOrders+" 单）";
+    }).join("；");
+    direct="本周期销售排行："+top+"。全队"+progress+"。";
+  }else{
+    direct="灵犀智销 AI 现在"+progress+"；累计总营业额 "+fmtMoney(tot.totalAmount)
+      +"，已完成 "+tot.completedCycles+" 个周期。";
+  }
+  return {direct:direct,
+    points:[ownLine,angle,
+      "三档价格：基础版 ¥2,999/年、专业版 ¥8,999/年、企业版 ¥29,999/年，客单档位按客户类型和各人打法浮动"],
+    pitfall:"销售额只存本页内存，刷新后重置；目标达成后下一目标 = 实际销售额 × 1.5 向上取整到十万。",
+    next:"想加速冲目标，发一句「全员推销我们的品牌」，或者点名我去推销。"};
+}
+function brandDataForApi(id){
+  var tot=salesTotals(), own=salesOf(id), prof=SALES_PROFILE[id];
+  var ranked=salesRanking();
+  var ownRank=ranked.map(function(m){return m.id;}).indexOf(id)+1;
+  return "【品牌与销售实时数据（必须引用真实数字，禁止编造）】"
+    +"自研品牌「灵犀智销 AI」，口号「让每一次触达都成交」，定位自研营销 AI 模型"
+    +"（智能获客、营销文案生成、投放优化、客户跟进与成交预测）。"
+    +"三档定价：基础版 ¥2,999/年、专业版 ¥8,999/年、企业版 ¥29,999/年。"
+    +"当前第 "+tot.cycle+" 周期，目标 "+fmtMoney(tot.target)+"，已卖 "+fmtMoney(tot.cycleAmount)
+    +"，完成率 "+Math.round(tot.rate*1000)/10+"%，还差 "+fmtMoney(tot.remaining)
+    +"；累计总营业额 "+fmtMoney(tot.totalAmount)+"，已完成 "+tot.completedCycles+" 个周期。"
+    +"销售榜首 "+ranked[0].name+" "+fmtMoney(salesOf(ranked[0].id).cycleAmount)+"。"
+    +"你负责"+prof.channel+"，本周期卖了 "+fmtMoney(own.cycleAmount)+"（"+own.cycleOrders
+    +" 单，排名第 "+ownRank+"），累计 "+fmtMoney(own.totalAmount)+"。"
+    +"目标达成后下一目标 = 本周期实际销售额 × 1.5，向上取整到 ¥100,000。";
+}
+function runSalesCommand(p){
+  var allOrder=["muse","alex","gemini","doubao","qianwen","deepseek","workbuddy","github","altare","gpt"];
+  var actors=p.actor==="all"?allOrder:p.actors.slice();
+  var usedAmounts={}, roundTotal=0, roundOrders=0;
+  if(typeof abortAutonomous==="function") abortAutonomous();
+  if(typeof choreoActive!=="undefined") choreoActive++;
+  var chain=Promise.resolve();
+  if(p.actor==="all"){
+    chain=chain.then(function(){
+      if(typeof showBubble==="function")
+        showBubble(memberById("muse"),"全员推销灵犀智销 AI！本周期还差 "
+          +fmtMoney(salesTotals().remaining)+"，各按自己的打法开单！",3600);
+      return sleep(700);
+    });
+  }
+  actors.forEach(function(id){
+    chain=chain.then(function(){
+      var m=memberById(id), t=targetById(id);
+      m.task="推销灵犀智销 AI（"+SALES_PROFILE[id].channel+"）：冲本周期 "
+        +fmtMoney(salesTotals().target)+" 目标";
+      m.status="working";
+      if(typeof tagEls!=="undefined"&&tagEls[m.id]) tagEls[m.id].dataset.status="working";
+      if(typeof renderTaskBoard==="function") renderTaskBoard();
+      if(typeof activateMember==="function")
+        activateMember(m,SALES_PROFILE[id].channel+"，开单去！",3400);
+      return sleep(randPause(650,1150)).then(function(){
+        var result=attemptSales(id,{source:"command",usedAmounts:usedAmounts,
+          cap:actors.length===1?2:1});
+        roundTotal+=result.amount; roundOrders+=result.orders.length;
+        var reply=salesReplyText(id,result);
+        if(typeof remember==="function"){
+          remember(id,"user",p.text);
+          remember(id,"assistant",reply);
+        }
+        if(typeof addLogRow==="function") addLogRow(m.name,t.role,t.color,reply);
+        if(typeof showBubble==="function")
+          showBubble(m,result.orders.length
+            ?"开单！"+fmtMoney(result.amount)+"，"+result.orders[0].client+"签了"+result.orders[0].tierName
+            :"这轮没成交，我复盘了原因",3400);
+        completeTask(id,{text:p.text,scale:0.8});
+        if(typeof showLogArea==="function") showLogArea();
+        return sleep(randPause(320,650));
+      });
+    });
+  });
+  return chain.then(function(){
+    var tot=salesTotals();
+    var summary="这一轮推销共开 "+roundOrders+" 单、卖了 "+fmtMoney(roundTotal)
+      +"。"+brandCeoSummary();
+    if(typeof addApiRow==="function"&&typeof setRowResult==="function"){
+      var r=addApiRow("CEO Muse","销售汇总","#8a4fb8","灵犀智销 AI · 本页实时销售数据");
+      setRowResult(r,summary);
+    }
+    if(typeof remember==="function") remember("muse","assistant",summary);
+    if(typeof showBubble==="function")
+      showBubble(memberById("muse"),"本轮卖了 "+fmtMoney(roundTotal)
+        +"，本周期还差 "+fmtMoney(tot.remaining),3600);
+    if(typeof showLogArea==="function") showLogArea();
+    setTimeout(flushCelebrations,650);
+    if(typeof choreoActive!=="undefined") choreoActive--;
+    return true;
+  },function(e){
+    if(typeof choreoActive!=="undefined") choreoActive--;
+    throw e;
+  });
+}
+renderBrandSection();
+
 var kpiState=null, kpiDisplayed={}, kpiRenderTimer=null;
 function kpiSeedHistory(id){
   var a=ABILITY[id], seed=0, i;
@@ -1828,17 +2488,19 @@ function renderKpiPanel(){
   var totalDone=0,totalTaken=0,totalKpi=0;
   members.forEach(function(m){ var st=kpiOf(m.id); totalDone+=st.done; totalTaken+=st.taken; totalKpi+=st.kpi; });
   if(summary){
+    var salesTot=salesTotals(), salesTop=salesRanking()[0];
     summary.innerHTML=
-      '<div class="sum"><b>'+(totalKpi/members.length).toFixed(1)+'</b><span>平均 KPI</span></div>'
-      +'<div class="sum"><b>'+totalDone+'</b><span>今日完成</span></div>'
-      +'<div class="sum"><b>'+(totalTaken?Math.round(totalDone/totalTaken*100):0)+'%</b><span>完成率</span></div>'
-      +'<div class="sum"><b>'+escHtml(ranked[0].name)+'</b><span>当前榜首 · KPI '+kpiOf(ranked[0].id).kpi.toFixed(1)+'</span></div>';
+      '<div class="sum"><b>'+fmtMoneyShort(salesTot.totalAmount)+'</b><span>累计销售额</span></div>'
+      +'<div class="sum"><b>'+Math.round(salesTot.rate*1000)/10+'%</b><span>目标进度 · 还差 '+fmtMoneyShort(salesTot.remaining)+'</span></div>'
+      +'<div class="sum"><b>'+totalDone+'</b><span>今日完成 · 平均 KPI '+(totalKpi/members.length).toFixed(1)+'</span></div>'
+      +'<div class="sum"><b>'+escHtml(salesTop.name)+'</b><span>销售榜首 · '+fmtMoneyShort(salesOf(salesTop.id).cycleAmount)+'</span></div>';
   }
   list.innerHTML=ranked.map(function(m,i){
     var a=ABILITY[m.id], st=kpiOf(m.id);
     var rate=st.taken?Math.round(st.done/st.taken*100):0;
     return '<button type="button" class="kpiRow'+(i===0?" first":"")+'" data-member="'+m.id+'" role="listitem"'
       +' aria-label="第 '+(i+1)+' 名 '+escHtml(m.name)+'，'+escHtml(a.role)+'，KPI '+st.kpi.toFixed(1)
+      +'，本周期销售额 '+fmtMoney(salesOf(m.id).cycleAmount)
       +'，完成 '+st.done+' / 接单 '+st.taken+'，完成率 '+(st.taken?rate+"%":"暂无")+'，点开看详情">'
       +'<span class="kpiRank">'+(i+1)+'</span>'
       +'<span class="kpiWho"><span class="nm">'+escHtml(m.name)+(i===0?'<span class="crown">★</span>':"")+'</span></span>'
@@ -1849,6 +2511,8 @@ function renderKpiPanel(){
       +'<span class="kpiBar" style="display:block"><i style="width:'+rate+'%"></i></span></span>'
       +'<span class="kpiRate">'+(st.taken?rate+"%":"—")+'</span>'
       +'<span class="kpiSparkWrap">'+sparkSvg(st.history,a.color,96,30)+'</span>'
+      +'<span class="kpiSales" title="本周期销售额 '+fmtMoney(salesOf(m.id).cycleAmount)
+      +'，累计 '+fmtMoney(salesOf(m.id).totalAmount)+'">'+fmtMoneyShort(salesOf(m.id).cycleAmount)+'</span>'
       +'</button>';
   }).join("");
   Array.prototype.forEach.call(list.querySelectorAll(".kpiRow"),function(row){
@@ -1943,7 +2607,7 @@ if(btnKpiResetEl) btnKpiResetEl.addEventListener("click",function(){
     kpiResetArmed=true;
     btnKpiResetEl.textContent="确认重置？再点一次";
     btnKpiResetEl.classList.add("confirm");
-    showToast("重置会清零全员完成量并恢复初始 KPI，再点一次确认",true);
+    showToast("重置会清零销售额与完成量、恢复初始 KPI 和首周期 100 万目标，再点一次确认",true);
     if(kpiResetTimer) clearTimeout(kpiResetTimer);
     kpiResetTimer=setTimeout(function(){
       kpiResetArmed=false; btnKpiResetEl.textContent="重置业绩";
@@ -1956,8 +2620,9 @@ if(btnKpiResetEl) btnKpiResetEl.addEventListener("click",function(){
   btnKpiResetEl.textContent="重置业绩";
   btnKpiResetEl.classList.remove("confirm");
   kpiState=kpiFreshState(); kpiDisplayed={};
-  kpiSave(); renderKpiPanel();
-  showToast("业绩已重置：全员回到初始 KPI，完成量清零");
+  salesState=salesFreshState();
+  kpiSave(); renderBrandSection(); renderKpiPanel();
+  showToast("业绩已重置：销售额清零，回到首周期目标 ¥1,000,000，全员初始 KPI");
 });
 /* 详情卡业绩区 */
 function refreshCardKpi(item){
@@ -1979,6 +2644,12 @@ function refreshCardKpi(item){
     +'<div class="abilRow"><span>基础能力</span><span class="bar"><i style="width:'+a.ability+'%"></i></span><b>'+a.ability+'</b></div>'
     +'<div class="abilRow"><span>成长速度</span><span class="bar"><i style="width:'+Math.round(a.growth/1.5*100)+'%"></i></span><b>'+growthLab+'</b></div>'
     +'<div class="abilRow"><span>稳定性</span><span class="bar"><i style="width:'+Math.round(a.stability*100)+'%"></i></span><b>'+Math.round(a.stability*100)+'</b></div>'
+    +'<div class="ckReason">灵犀智销 AI · '+escHtml(SALES_PROFILE[item.id].channel)
+    +'：本周期销售额 <b>'+fmtMoney(salesOf(item.id).cycleAmount)+'</b>（'
+    +salesOf(item.id).cycleOrders+' 单，转化率 '
+    +(salesConv(salesOf(item.id))===null?"—":salesConv(salesOf(item.id))+"%")
+    +'，销售第 '+(salesRanking().map(function(m){return m.id;}).indexOf(item.id)+1)
+    +' 名）· 累计 '+fmtMoney(salesOf(item.id).totalAmount)+'</div>'
     +'<div class="ckReason">最近变动：'+escHtml(st.lastReason)+'（'+(st.lastDelta>0?"+":"")+st.lastDelta.toFixed(1)+'）· 擅长：'+DOMAIN_LABEL[a.main]+'</div>';
 }
 /* 长期闲置缓慢下滑(4 分钟没接活/没活动才扣,幅度小) */
@@ -3537,6 +4208,7 @@ if(typeof BRAIN==="undefined"||!BRAIN||!BRAIN.per[id]) return "记忆 0 条 · �
 var c=brainCounts(id), b=brainOf(id);
 var last=b.notes.length?b.notes[b.notes.length-1].text:"";
 return "记忆 "+c.mem+" 条 · 学习笔记 "+c.notes+" 条 · 经验 Lv"+c.level
++" · 本周期卖 "+fmtMoneyShort(salesOf(id).cycleAmount)
 +(last?" · 最近学到："+trunc(last,30):" · 还没沉淀笔记，聊几句就会学");
 }
 function refreshCardBrain(item){
@@ -3642,6 +4314,7 @@ else if(isFollow) intent="followup";
 else if(/^(你好|您好|在吗|早上好|下午好|晚上好|hi|hello|谢谢|辛苦了|讲个笑话|说个笑话|你是谁|你叫什么|你几岁|你累吗|你忙吗)/i.test(t)) intent="chat";
 else if(emotion&&!/怎么|如何|为什么|怎么办|解决/.test(t)) intent="emotion";
 else if(/几点|现在时间|今天几号|今天星期|什么日期|哪一年了/.test(t)) intent="datetime";
+else if(typeof isBrandQueryText==="function"&&isBrandQueryText(t)) intent="brand";
 else if(/谁最|榜首|排名|kpi最高|业绩最好|几个人|都有谁|谁负责|在干嘛|在做什么|进度怎么样|汇总表|谁的kpi/i.test(t)) intent="office";
 else if(/哪个好|哪种好|选哪个|区别|对比|比较|vs|还是.+好|利弊|优缺点/i.test(t)) intent="compare";
 else if(/润色|改写|改一下这|写一|写个|写篇|文案|标题|口号|祝福|道歉信|请假条|朋友圈|小红书文案|广告语|诗|对联|自我介绍|演讲稿|总结一下这|翻译/.test(t)) intent="write";
@@ -4035,6 +4708,7 @@ function coreAnswer(id,A,p){
       +d.getHours()+":"+(d.getMinutes()<10?"0":"")+d.getMinutes()+"。",
       points:["这是你设备上的时间"],pitfall:"",next:"还有什么要安排的？"};
   }
+  if(A.intent==="brand") return brandAnswerCore(id,A);
   if(A.intent==="office") return officeAnswer(id,A);
   if(A.intent==="write") return writeAnswer(id,A,p);
   if(A.intent==="compare") return compareAnswer(id,A);
@@ -4338,7 +5012,7 @@ function independentCore(id,A,p,ctx){
   ctx=ctx||{};
   var v=ctx.variant||0;
   var S=subjectPack(id,A,p);
-  var factual=A.intent==="datetime"||A.intent==="office"||A.intent==="chat"
+  var factual=A.intent==="datetime"||A.intent==="office"||A.intent==="brand"||A.intent==="chat"
     ||A.intent==="emotion"||A.intent==="knowledge"||!!mathAnswer(A.text)
     ||(A.intent==="write"&&(/润色|改写|标题|口号|祝福|道歉|请假|诗|对联|翻译/.test(A.text)));
   if(factual){
@@ -4414,6 +5088,7 @@ function memPhrase(id,mem){
 }
 /* CEO 汇总:裁决分歧并拍板,不复述各人原文 */
 function ceoDecision(A,peerReplies,ctxLabel){
+  if(A&&A.intent==="brand") return brandCeoSummary();
   var S=subjectPack("muse",A,null);
   var stance={
     gemini:"Gemini 要多路线并行试",deepseek:"DeepSeek 坚持先验前提再投入",
@@ -5052,6 +5727,16 @@ function goSpot(m,spotName,line,opts){
 
 /* --- CEO 每日任务发布 --- */
 var DAILY_ROUNDS=[
+ {title:"全员推销灵犀智销 AI，冲本周期销售目标",
+  ceo:"今日任务：全员推销我们的自研品牌灵犀智销 AI，业绩以销售额为准！",
+  tasks:{muse:"CEO：统筹灵犀智销 AI 销售，盯战略大单与目标进度",alex:"大客户成交：盯企业版大单，条款审批后签单",
+    gpt:"顾问式售前推销灵犀智销 AI，见习成长中",qianwen:"售前答疑转化：逐条答清客户疑问促成交",
+    gemini:"营销方案：给客户三条路线推销灵犀智销 AI",workbuddy:"执行地推：上门演示灵犀智销 AI，逐家跟进",
+    doubao:"文案获客：用营销文案为灵犀智销 AI 拉新单",deepseek:"投放数据分析：用 ROI 测算说服客户签单",
+    github:"开源/开发者渠道：推灵犀智销 AI 接入示例获客",altare:"续费与系统保障：盯续费单与稳定性"},
+  replies:[["doubao","收到，我文案获客先冲量"],["alex","收到，大客户我盯紧收口"],
+    ["gemini","收到，我给客户三条路线"],["deepseek","收到，我拿 ROI 测算说话"],
+    ["workbuddy","收到，我上门地推逐家跟"],["qianwen","收到，售前疑问我逐条答清"]]},
  {title:"推进 AI 办公室新版上线",
   ceo:"今日任务：推进办公室新版上线，各就各位！",
   tasks:{muse:"CEO：统筹新版上线，盯紧各线进度",alex:"审批新版上线事项，确认后再放行",
@@ -5116,7 +5801,8 @@ function runDaily(manual){
     m.status="working";
     if(tagEls[m.id]) tagEls[m.id].dataset.status="working";
   });
-  boardNote="今日任务："+round.title+" · 点开看分工";
+  boardNote="今日任务："+round.title+" · 灵犀智销第 "+salesTotals().cycle
+    +" 周期还差 "+fmtMoney(salesTotals().remaining)+" · 点开看分工";
   renderTaskBoard();
   flashBoard();
   var ceo=memberById("muse");
@@ -5124,7 +5810,9 @@ function runDaily(manual){
     return walkPath(ceo,pathFromSeat(ceo,SPOTS.ceoDoor),{})
       .then(function(){
         ceo.face=1; renderScene();
-        return say(ceo,round.ceo,3600);
+        return say(ceo,round.ceo+" 灵犀智销本周期目标 "+fmtMoney(salesTotals().target)
+          +"，已卖 "+fmtMoney(salesTotals().cycleAmount)+"，还差 "
+          +fmtMoney(salesTotals().remaining)+"。",4200);
       })
       .then(function(){
         var chain=Promise.resolve();
@@ -5132,13 +5820,40 @@ function runDaily(manual){
           chain=chain.then(function(){
             var mm=memberById(r[0]);
             /* 领任务带自己的见解,而不是机械复读 */
-            var line=Math.random()<0.72?pickFresh(r[0],"daily",persona(r[0]).daily):r[1];
+            var line=(round.title.indexOf("灵犀智销")>=0||Math.random()>=0.72)
+              ?r[1]:pickFresh(r[0],"daily",persona(r[0]).daily);
             if(Math.random()<0.3&&mm.task) line+="（手头："+trunc(mm.task,18)+"）";
             remember(r[0],"assistant",line);
             return sleep(randPause(120,520)).then(function(){ return say(mm,line,2400); });
           });
         });
         return chain;
+      })
+      .then(function(){
+        /* 手动发布今日任务:轮换四位成员当场推销灵犀智销,真实开单入账 */
+        if(!manual) return null;
+        var sellers=["doubao","gemini","alex","workbuddy","qianwen","deepseek","github","altare","gpt","muse"];
+        var start=(dailyIdx*4)%sellers.length, picks=[], usedAmounts={};
+        for(var i=0;i<4;i++) picks.push(sellers[(start+i)%sellers.length]);
+        var chain2=Promise.resolve();
+        picks.forEach(function(id){
+          chain2=chain2.then(function(){
+            var mm=memberById(id);
+            showBubble(mm,SALES_PROFILE[id].channel+"，今日推销开单去！",3000);
+            return sleep(randPause(600,1000)).then(function(){
+              var result=attemptSales(id,{source:"daily",usedAmounts:usedAmounts});
+              var reply=salesReplyText(id,result);
+              remember(id,"assistant",reply);
+              addLogRow(mm.name,targetById(id).role,targetById(id).color,reply);
+              showBubble(mm,result.orders.length
+                ?"今日开单 "+fmtMoney(result.amount)+"！"
+                :"今日这单没谈下，原因我记下了",3200);
+              showLogArea();
+              return sleep(randPause(350,700));
+            });
+          });
+        });
+        return chain2.then(function(){ setTimeout(flushCelebrations,600); });
       })
       .then(function(){
         return say(ceo,pick(["好，开工！有卡点随时找我，别硬扛。",
@@ -5271,6 +5986,37 @@ btnAuto.addEventListener("click",function(){
   showToast(autonomousOn?"自主活动已开启：大家会自己走动交接":"自主活动已暂停：大家回工位待命");
 });
 scheduleDaily(LITE?6500:2000); /* 打开后 CEO 发布今日任务(lite 延后,先让首屏站稳);之后约每 90 秒一轮 */
+/* 自主活动期间低频真实成交:约每 70-110 秒一位成员跟进客户开单或未成交,
+   气泡报喜 + 销售动态记录 + KPI/学习经验同步;打开页面先静置一分多钟,不抢首屏 */
+setInterval(function(){
+  if(!autonomousOn||document.hidden) return;
+  if(choreoActive>0||dailyRunning||dragging||inertia||tween) return;
+  if(typeof commandProcessing!=="undefined"&&commandProcessing) return;
+  var now=Date.now();
+  if(now-salesState.lastAutoAt<70000) return;
+  if(Math.random()<0.45) return;
+  var candidates=members.filter(function(m){ return (m.busyCount||0)===0&&!m.walking; });
+  if(!candidates.length) return;
+  /* 按销售能力加权抽人:强者更常成交,见习者也有机会成长 */
+  var totalW=0;
+  candidates.forEach(function(m){ totalW+=SALES_PROFILE[m.id].skill; });
+  var r=Math.random()*totalW, pickM=candidates[0];
+  for(var i=0;i<candidates.length;i++){
+    r-=SALES_PROFILE[candidates[i].id].skill;
+    if(r<=0){ pickM=candidates[i]; break; }
+  }
+  salesState.lastAutoAt=now;
+  var result=attemptSales(pickM.id,{source:"autonomous"});
+  if(result.orders.length){
+    var o=result.orders[0];
+    showBubble(pickM,"报喜！灵犀智销开单 "+fmtMoney(o.amount)
+      +"，"+o.client+"签了"+o.tierName+"×"+o.qty,4200);
+    remember(pickM.id,"assistant",salesReplyText(pickM.id,result));
+  }else if(Math.random()<0.5){
+    showBubble(pickM,"跟进了一家客户，这次没成交："+(result.failures[0]||"还在犹豫"),3600);
+  }
+  setTimeout(flushCelebrations,500);
+},20000);
 
 /* --- 与指令框联动的演出 --- */
 function thinkLine(id,text){ return thinkLineOf(id,text); }
@@ -5471,8 +6217,10 @@ function parseCommand(text,chipTarget,mode){
     destMember=null; destLabel="";
   }
   var moveWord=/去一趟|去一下|前往|过去|集合|开会|谈方案|谈话|聊聊|串门|拜访|汇报|提交|送到|送去|去找|去/.test(text);
+  var sales=isSalesCommandText(text);
   var action;
-  if((destMember||destSpot)&&moveWord) action="move";
+  if(sales) action="work"; /* 推销指令走销售引擎真实开单,不当普通谈话/流水线 */
+  else if((destMember||destSpot)&&moveWord) action="move";
   else if(/开会|集合/.test(text)){ action="move"; destSpot=destSpot||"meeting"; destLabel=destLabel||"会议室"; }
   else if(mode==="qa") action="qa";
   else action="work";
@@ -5482,7 +6230,8 @@ function parseCommand(text,chipTarget,mode){
   return {
     text:text,mode:mode,allExplicit:allExplicit,actors:actors,
     actor:actors[0],destMember:destMember,destSpot:destSpot,destLabel:destLabel,
-    action:action,topic:cleanTopic(text),material:material
+    action:action,topic:cleanTopic(text),material:material,
+    sales:sales,brandQuery:isBrandQueryText(text)
   };
 }
 function actorLabel(p){
@@ -5490,6 +6239,7 @@ function actorLabel(p){
   return p.actors.map(function(id){ return memberById(id).name; }).join("、");
 }
 function actionLabel(p){
+  if(p.sales) return "推销灵犀智销 AI";
   if(p.action==="move") return "前往"+(p.destLabel||"目的地")+"谈话";
   if(p.action==="qa") return "回答问题";
   return "派活工作";
@@ -5680,14 +6430,26 @@ function ackCommand(cmd,queuePos){
   var A=p.analysis||analyzeInput(cmd.text,p.actor==="all"?null:p.actor,p);
   if(p.actor==="all"){
     ackName="CEO Muse"; bubbleMember=memberById("muse");
-    ackText=pickFresh("muse","ack",persona("muse").ack)+"听懂了，你"+(p.mode==="qa"?"问的是":"要的是")+"「"+trunc(A.topic,30)+"」，我来组织所有人"
-      +(p.action==="move"?"集合行动":"逐个答复")+"，每人说自己的判断，最后我汇总。";
-    bubbleText=pickFresh("muse","allCall",["所有人注意，老板有令！","都听一下，老板下令了。","全员集合，有任务。"]);
+    if(p.sales){
+      ackText="收到，老板！全员推销我们的自研品牌「灵犀智销 AI」，每人按自己的打法开单："
+        +"豆包文案获客、Gemini 营销方案、DeepSeek 投放分析、千问售前转化、Alex 大客户、"
+        +"GitHub 开发者渠道、WorkBuddy 地推、Altare 续费保障、ChatGPT 顾问售前、我盯战略大单。"
+        +"本周期目标 "+fmtMoney(salesTotals().target)+"，还差 "+fmtMoney(salesTotals().remaining)+"，开卖！";
+      bubbleText="全员推销灵犀智销 AI，开单！";
+    }else{
+      ackText=pickFresh("muse","ack",persona("muse").ack)+"听懂了，你"+(p.mode==="qa"?"问的是":"要的是")+"「"+trunc(A.topic,30)+"」，我来组织所有人"
+        +(p.action==="move"?"集合行动":"逐个答复")+"，每人说自己的判断，最后我汇总。";
+      bubbleText=pickFresh("muse","allCall",["所有人注意，老板有令！","都听一下，老板下令了。","全员集合，有任务。"]);
+    }
   }else{
     var m=memberById(p.actor), t=targetById(p.actor);
     ackName=m.name; bubbleMember=m;
     var busy=queuePos>0||(m.busyCount||0)>0;
-    if(A.intent==="feedback"){
+    if(p.sales){
+      ackText="收到，老板！我去推销我们的自研品牌「灵犀智销 AI」，我的打法是"
+        +SALES_PROFILE[p.actor].channel+"。本周期还差 "+fmtMoney(salesTotals().remaining)
+        +"，我开单回来报金额。";
+    }else if(A.intent==="feedback"){
       ackText=pickFresh(p.actor,"ackFb",["收到，老板，这个反馈我记进学习笔记了。","明白，我调整，之后按这个来。"]);
     }else if(A.intent==="bossFact"){
       ackText="记下了，老板，我存进记忆，全员也同步记住。";
@@ -5711,7 +6473,8 @@ function ackCommand(cmd,queuePos){
     }else{
       ackText=pickFresh(p.actor,"ack",persona(p.actor).ack)+"听懂了，要的是「"+trunc(A.topic,30)+"」，我先想思路再交付。";
     }
-    bubbleText=busy?"在忙，马上接！":(praised?"嘿嘿，谢谢老板！":thinkLine(p.actor,cmd.text));
+    bubbleText=p.sales?(SALES_PROFILE[p.actor].channel+"，推销灵犀智销去！")
+      :(busy?"在忙，马上接！":(praised?"嘿嘿，谢谢老板！":thinkLine(p.actor,cmd.text)));
     if(!cmd.api) remember(p.actor,"user",cmd.text);
     if(t) addLogRow(m.name,t.role,t.color,ackText);
   }
@@ -5840,6 +6603,7 @@ function singleDemo(p){
 }
 function runDemoCommand(cmd){
   var p=cmd.parsed;
+  if(p.sales) return runSalesCommand(p);
   abortAutonomous();
   choreoActive++;
   var work;
@@ -5931,7 +6695,9 @@ function dispatch(){
   /* 业绩接单计数:谁接了这单先记上,完成/失败再结算 KPI */
   (function(){
     var ids;
-    if(parsed.actor==="all"){
+    if(parsed.sales){
+      ids=parsed.actor==="all"?members.map(function(m){return m.id;}):parsed.actors.slice();
+    }else if(parsed.actor==="all"){
       if(parsed.action==="move") ids=members.map(function(m){return m.id;});
       else if(parsed.allExplicit||parsed.mode==="qa")
         ids=["gemini","deepseek","qianwen","doubao","github","workbuddy","altare","gpt","alex","muse"];
@@ -6378,6 +7144,8 @@ function systemFor(mid,rawText){
     +(A?"\n【本轮意图分析】类型="+A.intent+"，主题=「"+A.topic+"」，关键词="+(A.keywords.join("、")||"无")
       +(A.numbers.length?"，涉及数字="+A.numbers.join("、"):"")
       +(A.repeat>0?"，注意：老板重复问了这个问题，要换角度补充":""):"")
+    +"\n"+brandDataForApi(mid)
+    +"\n老板问品牌、销售额、目标进度或让你推销时,必须引用上面真实数字并结合你的销售打法(见品牌数据),禁止编造金额。"
     +"\n"+memorySummaryFor(mid,rawText)
     +"\n记忆只存本页内存、刷新重置；如果老板问起记忆，要如实说明。"
     +(mode==="qa"?"\n老板现在是在提问：先理解问题再回答，给出判断和理由。"
@@ -6571,6 +7339,7 @@ function singleApi(p){
 }
 function runApiCommand(cmd){
   var p=cmd.parsed;
+  if(p.sales) return runSalesCommand(p); /* 销售是本页实时经营数据,两种模式都真实开单入账 */
   abortAutonomous();
   if(p.actor==="all"&&p.action==="move"){
     boardNote="API 模式 · 全员集合开会 · 点开看分工"; renderTaskBoard();
