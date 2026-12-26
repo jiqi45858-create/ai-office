@@ -73,6 +73,8 @@
   .tag .tagText{flex:none;white-space:nowrap}
   .tag[data-status="working"] .dot{background:#f5a623;box-shadow:0 0 0 2px rgba(245,166,35,.2)}
   .tag[data-status="pending"] .dot{background:#f04438;box-shadow:0 0 0 2px rgba(240,68,56,.2)}
+  .tag[data-status="resting"] .dot{background:#35c759;box-shadow:0 0 0 2px rgba(53,199,89,.25)}
+  .tag[data-status="open"] .dot{background:#2f7fc4;box-shadow:0 0 0 2px rgba(47,127,196,.22)}
   .tag.boss{background:#b98a52;color:#fff}
   .tag.ceo{background:linear-gradient(135deg,#a97c3f,#8a5f2a);color:#fff;font-weight:700;box-shadow:0 3px 10px rgba(138,95,42,.45),inset 0 0 0 1px rgba(255,225,170,.55)}
   .tag.teal{background:#0e9b8a;color:#fff}
@@ -268,6 +270,18 @@
   .shadowEll{transform-box:fill-box;transform-origin:50% 50%}
   [data-member].walking .shadowEll{animation:shadowPulse .36s ease-in-out infinite alternate}
   @keyframes shadowPulse{from{transform:scaleX(.9)}to{transform:scaleX(1.07)}}
+  /* 生活化行为:休息区喝水/看手机、开放工位笔记本办公,道具只在对应状态露出;
+     life-pose 藏起自带椅背、露出双腿,坐在沙发/坐垫/圆桌椅上不穿帮 */
+  [data-member] .cupPart,[data-member] .phonePart,[data-member] .laptopPart{display:none}
+  [data-member].life-cup .cupPart{display:block}
+  [data-member].life-phone .phonePart{display:block}
+  [data-member].life-laptop .laptopPart{display:block}
+  [data-member].life-pose .seatPart{display:none}
+  [data-member].life-pose .walkPart{display:block}
+  [data-member].life-rest .bob{animation-duration:4.4s}
+  .steam{animation:steamUp 1.8s ease-in-out infinite}
+  @keyframes steamUp{0%,100%{opacity:.25}50%{opacity:.85}}
+  @media (prefers-reduced-motion:reduce){.steam{animation:none}}
   @media (prefers-reduced-motion:reduce){
     [data-member].walking .legL,[data-member].walking .legR,
     [data-member].walking .armL,[data-member].walking .armR,
@@ -884,6 +898,8 @@
   #card .status{background:rgba(53,199,89,.16);color:#1d9e4b}
   #card .status.working{background:rgba(245,166,35,.16);color:#c47d0a}
   #card .status.pending{background:rgba(240,68,56,.16);color:#d92d20}
+  #card .status.resting{background:rgba(53,199,89,.16);color:#1d9e4b}
+  #card .status.open{background:rgba(47,127,196,.15);color:#2470ae}
   #cardTask{background:rgba(160,140,100,.12);color:#7a551f;box-shadow:inset 0 0 0 1px rgba(160,140,100,.35)}
   #cardTask b{color:#8a5f2a}
   #card p{color:#6b6050}
@@ -1100,6 +1116,10 @@
   .deskStatus.working .d{background:#f5a623}
   .deskStatus.pending{background:rgba(240,68,56,.15);color:#d92d20}
   .deskStatus.pending .d{background:#f04438}
+  .deskStatus.resting{background:rgba(53,199,89,.15);color:#1d9e4b}
+  .deskStatus.resting .d{background:#35c759}
+  .deskStatus.open{background:rgba(47,127,196,.14);color:#2470ae}
+  .deskStatus.open .d{background:#2f7fc4}
 
   /* ⑥ 设置 */
   .setRow{display:flex;gap:10px;align-items:stretch}
@@ -1763,7 +1783,7 @@ function glassU(u,v0,v1,h){
 }
 
 /* ===== 成员 ===== */
-var STATUS={idle:"空闲",working:"工作中",pending:"待拍板"};
+var STATUS={idle:"空闲",working:"工作中",pending:"待拍板",resting:"休息中",open:"开放工位办公"};
 var members=[
  {id:"alex",name:"Alex",tag:"总经理 Alex · 审批",cls:"boss",area:"总经理室",u:0.09,v:0.11,tagDy:-94,hair:"#2b2b33",style:"short",shirt:"#3d4350",skin:"#ffd9b8",desc:"负责日常经营与重要事项审批，与 CEO Muse 一起把关方向。"},
  {id:"muse",name:"Muse",tag:"CEO Muse",cls:"ceo",area:"CEO办公室",u:0.26,v:0.11,hair:"#8a4fb8",tagDy:-76,style:"long",shirt:"#f3e8fb",skin:"#ffe3c9",desc:"CEO，统筹全局、给全员分配任务并跟进进度，是团队的中枢，重要事项最后拍板。"},
@@ -1796,6 +1816,7 @@ members.forEach(function(m){
   m.homeU=m.u; m.homeV=m.v; m.cu=m.u; m.cv=m.v;
   m.face=1; m.busyCount=0; m.chain=null; m.returnPromise=null; m.walkPromise=null;
   m.walking=false; m.autoWalking=false; m.autoAbort=false; m.coolUntil=0;
+  m.lifeState=null; m.lifeAbort=false; m.lifeCoolUntil=0;
 });
 
 /* ===== 业绩 / KPI 系统 =====
@@ -3181,6 +3202,25 @@ function character(m,idx){
     +'<path d="M11,-22 L20,-22 L23,-18 L31,-18 L31,-6 L11,-6 Z" fill="#f6c177" stroke="#d99a4e" stroke-width="1.2"/>'
     +line([15,-14],[27,-14],"#d99a4e",1.6)+line([15,-10],[24,-10],"#e8b877",1.6)
     +'</g>';
+  /* 生活道具(休息喝水/看手机、开放工位笔记本办公时才露出) */
+  s+='<g class="cupPart">'
+    +'<path class="steam" d="M10,-27 Q8,-31 10,-34" fill="none" stroke="#9fc6d8" stroke-width="1.8" stroke-linecap="round"/>'
+    +'<path class="steam" d="M16,-27 Q14,-31 16,-34" fill="none" stroke="#9fc6d8" stroke-width="1.8" stroke-linecap="round"/>'
+    +rect(6,-21,14,15,3,"#ffffff",'stroke="#d8cbb2" stroke-width="1.2"')
+    +ell([13,-21],6.5,2.2,"#b5793f")
+    +'<path d="M20,-17 Q26,-15 20,-10" fill="none" stroke="#d8cbb2" stroke-width="2.4" stroke-linecap="round"/>'
+    +circ([8,-9],3.6,m.skin)+'</g>';
+  s+='<g class="phonePart"><g transform="rotate(-8 10 -13)">'
+    +rect(3,-26,14,25,3,"#333a45")+rect(5,-23.5,10,18,1.5,"#bfe6f5")
+    +line([7,-19],[13,-19],"#ffffff",1.8)+line([7,-14.5],[12,-14.5],"#f2b879",1.8)
+    +line([7,-10],[13,-10],"#ffffff",1.8)+circ([10,-3.5],1.4,"#8d99a5")
+    +'</g>'+circ([5,-8],3.4,m.skin)+'</g>';
+  s+='<g class="laptopPart">'
+    +rect(-17,-27,34,21,2.5,"#4c5866")+rect(-14.5,-24.5,29,16,1.5,"#cdeefb")
+    +'<polyline points="-11,-13 -5,-18 1,-15 7,-21 12,-17" fill="none" stroke="#2f7fc4" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"/>'
+    +poly([[-19,-6],[19,-6],[24,2],[-24,2]],"#8d99a5")
+    +line([-14,-3],[14,-3],"#6b7684",1.6)
+    +circ([-14,-4],3.6,m.skin)+circ([14,-4],3.6,m.skin)+'</g>';
   s+='</g>';
   s+=circ([0,-34],36,"rgba(0,0,0,0)");
   s+='</g>';
@@ -3439,8 +3479,8 @@ baseG.innerHTML=buildBase();
 var zones=[
  {id:"z-boss",tag:"总经理室",u:0.085,v:0.05,dy:-102,area:"办公区 · 左上",desc:"总经理 Alex 的办公室，玻璃隔断，采光很好。",statusText:"区域"},
  {id:"z-lead",tag:"CEO办公室",u:0.255,v:0.05,dy:-102,area:"办公区 · 左上",desc:"CEO Muse 的办公室，紧挨着总经理室。",statusText:"区域"},
- {id:"z-rest",tag:"休息区",u:0.085,v:0.47,dy:-66,area:"办公区 · 左侧",desc:"浅蓝沙发、坐垫和茶几，累了就来这里躺一会儿。",statusText:"区域"},
- {id:"z-open",tag:"开放工位",u:0.60,v:0.95,dy:-14,area:"办公区 · 中部",desc:"圆桌加开放工位，方便随时凑一起讨论。",statusText:"区域"},
+ {id:"z-rest",tag:"休息区",u:0.085,v:0.47,dy:-66,area:"办公区 · 左侧",desc:"浅蓝沙发、坐垫和茶几。员工会轮流来这里小憩：坐沙发喝口水、看会儿手机，充好电再回工位。",statusText:"区域"},
+ {id:"z-open",tag:"开放工位",u:0.60,v:0.95,dy:-14,area:"办公区 · 中部",desc:"圆桌加开放工位。员工会轮流来这里临时办公、摊开方案讨论，聊完再回自己工位落地。",statusText:"区域"},
  {id:"z-meet",tag:"会议室",u:0.90,v:0.05,dy:-102,area:"办公区 · 右侧",desc:"玻璃会议室，大桌能围坐十人，白板上是本季度的柱状图。",statusText:"区域"},
  {id:"z-mac",tag:"MacBook",u:0.848,v:0.39,dy:-80,area:"服务器区旁",desc:"常开的 MacBook，跑着日常的自动化任务。",status:"working"},
  {id:"z-server",tag:"服务器间",u:0.935,v:0.60,dy:-110,area:"办公区 · 右下",desc:"三台黑色机柜，Altare 在这里值守。",status:"working"},
@@ -3493,18 +3533,20 @@ function escHtml(s){
 }
 function renderTaskBoard(){
   var order=["muse","alex","gpt","qianwen","gemini","workbuddy","doubao","deepseek","github","altare"];
-  var working=0,pending=0,html="";
+  var working=0,pending=0,resting=0,html="";
   order.forEach(function(id){
     var m=members.filter(function(x){return x.id===id;})[0];
     if(!m) return;
-    if(m.status==="pending") pending++; else working++;
+    if(m.status==="pending") pending++; else if(m.status==="resting") resting++; else working++;
     html+='<div class="row'+(id==="muse"?" bossrow":"")+'"><span class="d'+(m.status==="pending"?" pending":"")+'"></span>'
         +'<span class="who">'+escHtml(m.name)+'</span><span>'+escHtml(m.task)+'</span></div>';
   });
   taskListEl.innerHTML=html;
   taskBoardSub.textContent=boardNote||(pending
-    ? working+" 人工作中 · "+pending+" 人待拍板 · 无人闲着"
-    : "全员工作中 · 无人闲着 · 点开看分工");
+    ? working+" 人工作中 · "+pending+" 人待拍板 · 点开看分工"
+    : resting
+      ? working+" 人工作中 · "+resting+" 人在休息区小憩 · 点开看分工"
+      : "全员工作中 · 点开看分工");
   if(typeof renderDeskList==="function") renderDeskList();
 }
 renderTaskBoard();
@@ -6041,7 +6083,10 @@ function abortAutonomous(){
       w.seg=0; w.segDist=0;
     }
   });
-  members.forEach(function(m){ if(m.autoWalking) m.autoAbort=true; });
+  members.forEach(function(m){
+    if(m.autoWalking) m.autoAbort=true;
+    if(m.lifeState) m.lifeAbort=true; /* 老板指令/暂停插队:小憩立刻结束,回工位接活 */
+  });
 }
 /* 走过去交接:抱文件走到对方工位旁 → 对话 → 文件转移 → 走回工位 */
 function goVisit(from,to,fromLine,toLine,opts){
@@ -6259,21 +6304,21 @@ function runDaily(manual){
 /* --- 自主活动:错峰起身走动、串门交接、巡检观摩 --- */
 var ACTIVITIES={
   alex:[{type:"visit",to:"workbuddy",from:"进度怎么样？卡点提前说",toLine:"在推进，今天能交付",carry:false},
-        {type:"spot",spot:"round",line:"站一会儿，理理审批清单"}],
-  qianwen:[{type:"spot",spot:"rest",line:"倒杯水，顺便想想清单怎么排"},
+        {type:"spot",spot:"window",line:"站一会儿，理理审批清单"}],
+  qianwen:[{type:"spot",spot:"meeting",line:"去会议室核对一遍清单排期"},
            {type:"visit",to:"doubao",from:"这段要点帮我看看说法",toLine:"好，我润一下就给你",carry:true}],
   gemini:[{type:"spot",spot:"meeting",line:"去会议室看看白板，找找灵感"},
           {type:"visit",to:"qianwen",from:"方案框架有了，帮我补资料",toLine:"好，我整理好发你",carry:true}],
   workbuddy:[{type:"visit",to:"github",from:"巡场跟进：仓库同步了吗？",toLine:"同步了，README 也更新了",carry:false},
              {type:"visit",to:"gpt",from:"观摩得怎么样？需要帮忙吗",toLine:"在记笔记，谢谢关心",carry:false},
-             {type:"spot",spot:"round",line:"巡一圈，核对各线进度"}],
-  doubao:[{type:"spot",spot:"rest",line:"润色累了，喝口茶歇歇眼睛"},
+             {type:"spot",spot:"window",line:"巡一圈，核对各线进度"}],
+  doubao:[{type:"spot",spot:"window",line:"站窗边看看，润色思路更顺"},
           {type:"visit",to:"deepseek",from:"这句结论帮我确认下准确性",toLine:"没问题，依据我补在后面",carry:true}],
   deepseek:[{type:"spot",spot:"window",line:"站窗边想想，这个逻辑链还差一环"},
             {type:"visit",to:"gemini",from:"风险点列好了，方案里记得避开",toLine:"收到，我调整备选方案",carry:true}],
   gpt:[{type:"visit",to:"doubao",from:"观摩学习中，记笔记呢",toLine:"随便看，有问题问我",carry:false},
        {type:"visit",to:"deepseek",from:"观摩一下深度分析的思路",toLine:"好，看完记得复盘",carry:false},
-       {type:"spot",spot:"round",line:"见习观摩，熟悉办公室分工"}],
+       {type:"spot",spot:"meeting",line:"见习观摩，熟悉会议分工"}],
   github:[{type:"visit",to:"altare",from:"新代码带来了，帮忙部署看看",toLine:"好，我盯着运行状态",carry:true},
           {type:"spot",spot:"server",line:"去服务器区确认部署状态",carry:true}],
   altare:[{type:"spot",spot:"phone",line:"副屏数据正常，继续巡检"},
@@ -6341,6 +6386,219 @@ setInterval(function(){
   if(m.id==="alex"&&Math.random()<0.65) return; /* 总经理少走动 */
   runActivity(m);
 },4500);
+
+
+/* --- 生活化轮换:休息区小憩 + 开放工位临时办公/讨论 ---
+   自动运营时员工按轮次错峰离座:去休息区坐沙发/坐垫喝水、看手机、放松,
+   或去开放工位圆桌带笔记本临时办公、当面讨论;一会儿自动回自己工位。
+   走动沿既有过道节点网络,名牌/气泡随人走;同时最多 2 人、休息与开放
+   工位交替安排,全员(除 CEO 坐镇)轮流,同一人冷却两分钟以上不重复。
+   休息的人不接新销售线索(其他人照常卖,营业额不受影响);老板指令或
+   暂停自动运营会立刻打断小憩,人先回工位再接活,不堵指令队列。 */
+var LIFE_SPOTS={
+  rest:[
+    {id:"sofaN",node:"WN",pt:[0.052,0.55],via:[[0.185,0.515],[0.105,0.515]],faceU:0.17,label:"沙发"},
+    {id:"sofaS",node:"WN",pt:[0.052,0.685],via:[[0.185,0.705],[0.105,0.705]],faceU:0.17,label:"沙发"},
+    {id:"cushionN",node:"W1",pt:[0.15,0.50],via:[[0.19,0.50]],faceU:0.05,label:"坐垫"},
+    {id:"cushionS",node:"W2",pt:[0.13,0.73],via:[[0.19,0.75]],faceU:0.05,label:"坐垫"}
+  ],
+  open:[
+    {id:"roundW",node:"W2",pt:[0.175,0.885],via:[[0.20,0.885]],faceU:0.26,label:"圆桌"},
+    {id:"roundE",node:"A3",pt:[0.345,0.885],via:[[0.37,0.885]],faceU:0.26,label:"圆桌"},
+    {id:"roundS",node:"S1",pt:[0.26,0.955],via:[[0.275,0.94]],faceU:0.26,label:"圆桌"}
+  ]
+};
+var lifeSpotTaken={}, lifeActive=0, lifeStarts=0, lifeKindNext="rest";
+var lifeOrder=["doubao","gemini","qianwen","workbuddy","deepseek","github","gpt","altare","alex"];
+var lifeIdx=0, lifeNextAt=Date.now()+4500;
+function setMemberStatus(m,status,statusText){
+  m.status=status; m.statusText=statusText||"";
+  if(tagEls[m.id]) tagEls[m.id].dataset.status=status;
+  if(typeof current!=="undefined"&&current&&current.id===m.id){
+    var st=document.getElementById("cardStatus");
+    if(st){
+      st.className="status"+(status!=="idle"?" "+status:"");
+      document.getElementById("cardStatusText").textContent=m.statusText||STATUS[status];
+    }
+    var ct=document.getElementById("cardTask");
+    if(ct&&m.task){
+      ct.innerHTML="<b>"+(status==="resting"||status==="open"?"当前状态："
+        :m.id==="muse"?"CEO当前工作：":"CEO分配：")+"</b>"+escHtml(m.task);
+      ct.classList.add("show");
+    }
+  }
+  if(typeof renderDeskList==="function") renderDeskList();
+}
+/* 可打断的停留:被指令/暂停打断立刻结束;切后台不烧休息时长,回来接着歇 */
+function lifeSleep(m,ms){
+  return new Promise(function(resolve){
+    var left=ms;
+    (function step(){
+      if(m.lifeAbort||!autonomousOn){ resolve(false); return; }
+      if(left<=0){ resolve(true); return; }
+      var slice=Math.min(250,left);
+      setTimeout(function(){ if(!document.hidden) left-=slice; step(); },slice);
+    })();
+  });
+}
+function lifePhases(m,kind,spot){
+  if(kind==="rest") return [
+    {prop:"life-cup",status:"resting",statusText:"休息中 · 喝水",ms:6500,
+     line:pickFresh(m.id,"lifeCup",["喝口水，歇一下眼睛","倒杯水，脑子放空一分钟",
+       "在"+spot.label+"坐会儿，喝口水缓一缓","先喝口水，刚才那阵忙过去了"])},
+    {prop:"life-phone",status:"resting",statusText:"休息中 · 看手机",ms:7500,
+     line:pickFresh(m.id,"lifePhone",["刷会儿手机，看看有没有新消息","看会儿手机，放松一下",
+       "刷刷动态，顺便瞄一眼客户群","手机看看，充会儿电再回去"])},
+    {prop:null,status:"resting",statusText:"休息中 · 放松一下",ms:4500,
+     line:pickFresh(m.id,"lifeStretch",["伸个懒腰，活动活动肩膀","靠一会儿，看看窗外","深呼吸，状态回来了"])}
+  ];
+  return [
+    {prop:"life-laptop",status:"open",statusText:"开放工位 · 临时办公",ms:7000,
+     line:pickFresh(m.id,"lifeOpenWork",["借开放工位把手头这份过一遍","在圆桌临时办公，摊开看更清楚",
+       "换个位置办公，思路打开一点","开放工位坐会儿，把方案捋顺"])},
+    {prop:"life-laptop",status:"open",statusText:"开放工位 · 讨论中",ms:6500,discuss:true,
+     line:pickFresh(m.id,"lifeOpenTalk",["这块我有个想法，咱们对一下","开放工位讨论一下，卡点在这里",
+       "我把结论放圆桌上，大家帮我挑挑毛病","就这个点聊两句，定下来我回去落地"])},
+    {prop:"life-phone",status:"open",statusText:"开放工位 · 跟进消息",ms:4200,
+     line:pickFresh(m.id,"lifeOpenPhone",["看一眼消息，确认客户那边没新变化","手机跟进一下，马上回工位",
+       "回个消息，讨论结论我记下了"])}
+  ];
+}
+/* 开放工位讨论:最近的在座同事当面回一句,不用起身 */
+function lifeDiscussReply(m){
+  var best=null,bd=1e9;
+  members.forEach(function(x){
+    if(x.id===m.id||x.id==="muse"||x.busyCount>0||x.walking||x.lifeState) return;
+    var d=Math.hypot(x.homeU-m.cu,x.homeV-m.cv);
+    if(d<bd){ bd=d; best=x; }
+  });
+  if(!best) return;
+  setTimeout(function(){
+    if(!autonomousOn||m.lifeState!=="open"||best.walking||best.lifeState) return;
+    showBubble(best,pickFresh(best.id,"lifeReply",["好，我把数据发你，你对完告诉我",
+      "这个角度可以，我补一版给你","收到，我这边同步调整","行，就按这个定，我跟进"]),3600);
+  },1400);
+}
+function goLife(m,kind,spot){
+  lifeSpotTaken[spot.id]=m.id; lifeActive++;
+  m.lifeState=kind; m.lifeAbort=false; m.autoAbort=false;
+  var prevTask=m.task;
+  var lifeTask=kind==="rest"
+    ?"休息区小憩：坐"+spot.label+"喝水、看手机，马上回工位"
+    :"开放工位临时办公：在圆桌讨论手头方案";
+  m.task=lifeTask;
+  setMemberStatus(m,kind==="rest"?"resting":"open",
+    kind==="rest"?"休息中 · 去休息区":"开放工位 · 过去讨论");
+  renderTaskBoard();
+  function clearPose(){
+    if(m.el) m.el.classList.remove("life-pose","life-rest","life-open",
+      "life-cup","life-phone","life-laptop");
+  }
+  var task=function(){
+    /* 减少动态效果:不走动动画,直接坐在休息区/圆桌,道具与气泡照常 */
+    var go=reducedMotion
+      ?(m.cu=spot.pt[0],m.cv=spot.pt[1],renderScene(),Promise.resolve(false))
+      :walkPath(m,pathFromSeat(m,spot),{autonomous:true,outbound:true});
+    return go
+    .then(function(aborted){
+      if(aborted||m.lifeAbort||!autonomousOn) return null; /* 打断时已原路回工位 */
+      if(m.el) m.el.classList.add("life-pose","life-"+kind);
+      faceTowards(m,{cu:spot.faceU,cv:spot.pt[1]});
+      var chain=Promise.resolve(true);
+      lifePhases(m,kind,spot).forEach(function(ph){
+        chain=chain.then(function(ok){
+          if(!ok) return false;
+          if(m.el){
+            m.el.classList.remove("life-cup","life-phone","life-laptop");
+            if(ph.prop) m.el.classList.add(ph.prop);
+          }
+          setMemberStatus(m,ph.status,ph.statusText);
+          showBubble(m,ph.line,ph.ms+400);
+          if(ph.discuss) lifeDiscussReply(m);
+          return lifeSleep(m,ph.ms);
+        });
+      });
+      return chain.then(function(ok){
+        clearPose();
+        if(m.task===lifeTask) m.task=prevTask;
+        setMemberStatus(m,"working","");
+        renderTaskBoard();
+        if(ok&&autonomousOn){
+          showBubble(m,kind==="rest"
+            ?pickFresh(m.id,"lifeReturnRest",["充好电了，回工位继续干活","歇够了，回去接着冲","状态回来了，回工位"])
+            :pickFresh(m.id,"lifeReturnOpen",["讨论完了，回工位落地","对齐了，回去把结论做出来","聊清楚了，回工位推进"]),2800);
+        }
+        if(reducedMotion){ m.cu=m.homeU; m.cv=m.homeV; m.face=1; renderScene(); return null; }
+        if(Math.abs(m.cu-m.homeU)>0.002||Math.abs(m.cv-m.homeV)>0.002)
+          return walkReturn(m,spot,true);
+        return null;
+      });
+    });
+  };
+  function cleanup(){
+    delete lifeSpotTaken[spot.id];
+    lifeActive--;
+    m.lifeState=null; m.lifeAbort=false;
+    m.lifeCoolUntil=Date.now()+130000+Math.random()*60000;
+    clearPose();
+    if(m.task===lifeTask) m.task=prevTask;
+    if(m.status==="resting"||m.status==="open") setMemberStatus(m,"working","");
+    renderTaskBoard();
+    /* 兜底:任何异常中断都不把人留在休息区/圆桌,走回自己工位 */
+    if(!m.walking&&(Math.abs(m.cu-m.homeU)>0.002||Math.abs(m.cv-m.homeV)>0.002)){
+      if(reducedMotion){ m.cu=m.homeU; m.cv=m.homeV; m.face=1; renderScene(); }
+      else walkReturn(m,spot,true);
+    }
+  }
+  return enqueue(m,task).then(cleanup,cleanup);
+}
+function lifeCandidate(){
+  for(var i=0;i<lifeOrder.length;i++){
+    var id=lifeOrder[(lifeIdx+i)%lifeOrder.length], m=memberById(id);
+    if(!m||m.busyCount>0||m.walking||m.returnPromise||m.lifeState) continue;
+    if(Date.now()<m.lifeCoolUntil) continue;
+    /* 手头有销售线索在跟进的人先不离座,线索不等人 */
+    if(typeof autoOps!=="undefined"&&autoOps&&autoOps.leads.some(function(l){ return l.id===id; })) continue;
+    lifeIdx=(lifeIdx+i+1)%lifeOrder.length;
+    if(lifeIdx===0){ /* 一轮轮完重新洗牌,避免总同一顺序 */
+      lifeOrder.sort(function(){ return Math.random()-0.5; });
+      if(lifeOrder[0]===id){ lifeOrder[0]=lifeOrder[1]; lifeOrder[1]=id; }
+    }
+    return m;
+  }
+  return null;
+}
+function lifeFreeSpot(kind){
+  var spots=LIFE_SPOTS[kind];
+  for(var i=0;i<spots.length;i++)
+    if(!lifeSpotTaken[spots[i].id]) return spots[i];
+  return null;
+}
+/* 用 setTimeout 自续链而非 setInterval:页面被后台冻结/节流时,
+   销售漏斗同款链能恢复推进,轮换也不会被冻住不再启动 */
+function lifeTick(){
+  setTimeout(lifeTick,2000);
+  /* 不因切后台停轮换:人先去休息区/圆桌,停留计时在后台暂停,
+     回来接着歇完再回工位;销售离线补算独立计算,不受影响 */
+  if(!autonomousOn) return;
+  if(Date.now()<lifeNextAt||lifeActive>=2) return;
+  if(choreoActive>0||dailyRunning||dragging||inertia||tween) return;
+  if(typeof commandProcessing!=="undefined"&&commandProcessing) return;
+  if(walkers.filter(function(w){ return w.autonomous; }).length>=2) return;
+  var kind=lifeKindNext, spot=lifeFreeSpot(kind);
+  if(!spot){
+    kind=kind==="rest"?"open":"rest"; spot=lifeFreeSpot(kind);
+    if(!spot){ lifeNextAt=Date.now()+8000; return; }
+  }
+  var m=lifeCandidate();
+  if(!m){ lifeNextAt=Date.now()+6000; return; }
+  lifeKindNext=kind==="rest"?"open":"rest";
+  lifeStarts++;
+  /* 开页先休息、紧接着开放工位,两处很快都用起来;之后错峰轮换 */
+  lifeNextAt=Date.now()+(lifeStarts===1?9000:22000+Math.random()*10000);
+  goLife(m,kind,spot);
+}
+setTimeout(lifeTick,2000);
 
 /* --- 看板按钮:发布今日任务 / 自主活动开关 --- */
 var btnDaily=document.getElementById("btnDaily");
@@ -6505,6 +6763,7 @@ function autoOpsCeoDispatch(){
   autoOps.focusIdx++; autoOps.focus=focus; autoOps.dispatches++;
   var tasks=DAILY_ROUNDS[0].tasks;
   members.forEach(function(m){
+    if(m.lifeState==="rest") return; /* 小憩中的人状态/任务不被派活覆盖,回来再接 */
     if(tasks[m.id]) m.task=(focus.ids.indexOf(m.id)>=0
       ?"本波重点·"+focus.name+"：":"自动运营 · ")+tasks[m.id];
     m.status="working";
@@ -6561,7 +6820,8 @@ function autoOpsPickMember(){
     if(autoOps.focus.ids.indexOf(m.id)>=0) w*=1.7;      /* 本波重点多开单 */
     if(m.id===autoOps.lastMemberId) w*=0.2;              /* 不连着同一个人 */
     if(autoOps.leads.some(function(l){return l.id===m.id;})) w*=0.35;
-    if(m.walking||(m.busyCount||0)>0) w*=0.4;
+    if(m.lifeState==="rest") w*=0.02; /* 休息中不接新线索,其他人照常卖 */
+    else if(m.walking||(m.busyCount||0)>0) w*=0.4;
     totalW+=w; return w;
   });
   var r=Math.random()*totalW;
@@ -6853,7 +7113,7 @@ function cleanTopic(text){
   });
   t=t.replace(/所有人|全员|大家|每个人/g,"")
      .replace(/谈方案/g,"方案").replace(/谈话|聊聊/g,"")
-     .replace(/办公室|会议室|服务器间|服务器区|休息区|总经理室/g,"")
+     .replace(/办公室|会议室|服务器间|服务器区|休息区|总经理室|开放工位/g,"")
      .replace(/去一趟|去一下|前往|去找|汇报一下|汇报|提交|开会|集合|一起/g,"")
      .replace(/^\s*去\s*/,"").replace(/去(?=方案|会议|谈)/g,"")
      .replace(/把这份文案写出来|把文案写出来|写一份|写出来|写一下|润色一下|润色|分析一下|整理一下/g,"")
@@ -6870,6 +7130,7 @@ function parseCommand(text,chipTarget,mode){
   else if(/会议室/.test(text)){ destSpot="meeting"; destLabel="会议室"; }
   else if(/服务器间|服务器区|机房/.test(text)){ destSpot="server"; destLabel="服务器间"; }
   else if(/休息区|沙发/.test(text)){ destSpot="rest"; destLabel="休息区"; }
+  else if(/开放工位/.test(text)){ destSpot="round"; destLabel="开放工位"; }
   else if(/圆桌/.test(text)){ destSpot="round"; destLabel="圆桌"; }
   /* 被命令者:文本点名优先;「去找X」句式里 X 是目的地不是执行者 */
   if(allExplicit){
