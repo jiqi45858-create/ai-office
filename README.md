@@ -1,5 +1,10 @@
 # AI 办公室 (AI Office)
 
+## 下载体验
+
+- 网页版（免安装）：https://jiqi45858-create.github.io/ai-office/
+- Android 安装包：在本仓库 [Releases](https://github.com/jiqi45858-create/ai-office/releases/tag/apk-latest) 下载 `AI-Office.apk` 安装即可。演示模式开箱可用；API 模式需在应用内填写自己的模型 Key（只存本机内存）。
+
 一个等距视角的 AI 办公室互动页面：多位 AI 成员在各自工位和功能区中工作，会沿过道走动、抱着文件到同事工位交接、头顶对话框自主对话；CEO Muse 会发布每日工作任务，成员冒气泡领任务。页面可以上下左右无死角拖拽旋转视角（左右 360° 环绕、上下从俯视到平视）、双指捏合缩放、平移、点击成员查看详情，并通过底部指令框调度成员派活或回答问题。
 
 ## 成员与分工
