@@ -1188,6 +1188,16 @@
   .aoMain span{display:block;font-size:12.5px;line-height:1.55;color:#6b6050;margin-top:2px}
   .aoStats{flex:none;text-align:right;font-size:12.5px;font-weight:700;color:#8a5f2a;
     line-height:1.6;font-variant-numeric:tabular-nums}
+  .aoLive{flex:1 1 100%;font-size:12.5px;font-weight:800;color:#0b7a6c;
+    font-variant-numeric:tabular-nums;line-height:1.5}
+  .autoOps.paused .aoLive{color:#8a5f2a}
+  .offlineReport{display:none;border-radius:14px;padding:11px 13px;margin:-2px 0 12px;
+    background:linear-gradient(135deg,#fff6da,#e9f7f4);
+    border:1px solid rgba(217,154,38,.55);font-size:13px;line-height:1.65;color:#6b6050}
+  .offlineReport.show{display:block}
+  .offlineReport b{color:#3f3729}
+  .offlineReport .orTitle{font-size:14.5px;font-weight:800;color:#8a5f2a}
+  .offlineReport .orNums{font-variant-numeric:tabular-nums}
   .autoPipeline{display:flex;flex-wrap:wrap;gap:6px;margin:-4px 0 12px;min-height:26px;align-items:center}
   .autoPipeline .plLab{font-size:12px;font-weight:800;color:#7a6f5c}
   .autoPipeline .plChip{font-size:12px;font-weight:700;color:#0b7a6c;background:#fff;
@@ -1374,7 +1384,7 @@
         </div>
       </div>
       <div class="dockFoot">
-        <span id="dockHint" aria-live="polite">不用下令也会全自动运营、营业额自己走并实时保存在本机（刷新退出不丢）；想插队直接点名即可，如「全员推销我们的品牌」「现在卖了多少了」。Enter 发送 · Shift+Enter 换行。</span>
+        <span id="dockHint" aria-live="polite">不用下令也会全自动运营、营业额实时走；退出或切后台后也会持续销售，回来自动补齐到账（刷新退出不丢）。想插队直接点名即可，如「全员推销我们的品牌」「现在卖了多少了」。Enter 发送 · Shift+Enter 换行。</span>
         <button id="btnCopyCmd" type="button">复制指令给CEO</button>
       </div>
     </div>
@@ -1386,9 +1396,11 @@
    <div class="secHead"><h2>品牌与销售</h2><span class="secMeta" id="brandCycleMeta">第 1 周期 · 目标 ¥1,000,000</span></div>
    <div class="autoOps" id="autoOpsBar">
      <span class="aoDot" aria-hidden="true"></span>
-     <span class="aoMain"><b id="autoOpsTitle">自动运营中</b><span id="autoOpsDesc">CEO 自动派活，全员自己找客户推销灵犀智销 AI，无需老板指令，营业额自己走起来并实时保存在本机，刷新、退出再进来接着上次进度冲，没达成绝不清零。老板指令可随时插队；自动运营不调用模型、不烧 API 额度。</span></span>
-     <span class="aoStats" id="autoOpsStats">本页自动成交 0 单<br>跟进中 0 家客户</span>
+     <span class="aoMain"><b id="autoOpsTitle">自动运营中</b><span id="autoOpsDesc">CEO 自动派活，全员自己找客户推销灵犀智销 AI，无需老板指令。营业额实时变化并保存在本机；你退出或切后台后全员也会持续销售，回来自动补齐到账并出报告，没达成绝不清零。老板指令可随时插队；自动运营不调用模型、不烧 API 额度。</span></span>
+     <span class="aoStats" id="autoOpsStats">自动成交 0 单<br>跟进中 0 家客户</span>
+     <span class="aoLive" id="autoOpsLive">实时销售中 · 退出、切后台也会持续卖，回来自动补齐到账（最多补算 7 天）</span>
    </div>
+   <div class="offlineReport" id="offlineReport" aria-live="polite"></div>
    <div class="autoPipeline" id="autoPipeline" aria-label="销售漏斗进行中"></div>
    <div class="brandHero">
      <div class="brandNameRow">
@@ -1440,7 +1452,7 @@
       <div class="kpiTableHead" aria-hidden="true"><span>名次</span><span>成员</span><span>职位</span><span class="hNum">KPI</span><span class="hNum">涨跌</span><span class="hNum">完成/接单</span><span class="hNum">完成率</span><span>走势</span><span class="hNum">销售额</span></div>
       <div id="kpiList" role="list" aria-label="全员 KPI 排名汇总表"></div>
       <div class="kpiFoot">
-        <span class="note">业绩以推销自研品牌「灵犀智销 AI」的销售额为准：成交按金额涨 KPI 并沉淀学习经验；完成其他任务按「匹配度 × 基础能力 × 完成质量 × 成长速度」涨 KPI，带随机波动。销售额与 KPI 实时保存在本机浏览器/APP 内，刷新、退出再进来都不丢、接着上次进度冲；只有本周期达成目标时才清零重定下一目标，累计营业额保留。换设备/换浏览器/清缓存是另一份数据；对话记忆只存本页内存，刷新重置。</span>
+        <span class="note">业绩以推销自研品牌「灵犀智销 AI」的销售额为准：成交按金额涨 KPI 并沉淀学习经验；完成其他任务按「匹配度 × 基础能力 × 完成质量 × 成长速度」涨 KPI，带随机波动。销售额与 KPI 实时保存在本机浏览器/APP 内，刷新不丢；退出或切后台期间也会持续销售，回来自动补齐到账并接着冲；只有本周期达成目标时才清零重定下一目标，累计营业额保留。换设备/换浏览器/清缓存是另一份数据；对话记忆只存本页内存，刷新重置。</span>
       </div>
     </div>
  </section>
@@ -1492,13 +1504,13 @@
    </div>
    <div id="boardActions">
      <button id="btnDaily" type="button">发布今日任务</button>
-     <button id="btnAuto" type="button" aria-pressed="true" title="暂停/恢复全自动运营（自动运营不调用模型、不烧 API 额度）">自动运营：开</button>
+     <button id="btnAuto" type="button" aria-pressed="true" title="暂停/恢复全自动运营（暂停期间退出也不补算；自动运营不调用模型、不烧 API 额度）">自动运营：开</button>
    </div>
    <section id="apiSettings" aria-label="API 设置" aria-hidden="true">
     <div class="apiSetHead"><strong>API 设置</strong>
       <button id="btnApiClose" type="button" aria-label="关闭 API 设置">✕</button>
     </div>
-    <div class="apiWarn">🔑 Key 只存在本页内存里、不落盘，刷新或关闭页面后需重新填写，不会上传、不会进开源代码。（营业额不同：它实时保存在本机，刷新退出不丢。）调用会消耗你各服务商账户的额度；不用时点下方「清除全部 Key」。</div>
+    <div class="apiWarn">🔑 Key 只存在本页内存里、不落盘，刷新或关闭页面后需重新填写，不会上传、不会进开源代码。（营业额不同：它实时保存在本机，退出后也会持续销售、回来补齐到账。）调用会消耗你各服务商账户的额度；不用时点下方「清除全部 Key」。</div>
     <div class="provGrid" id="provGrid"></div>
     <div class="fbTitle">无专属 API 的员工 · 后备模型（复用上面已填的 Key）</div>
     <div class="fbGrid" id="fbGrid"></div>
@@ -1509,7 +1521,7 @@
    </section>
    <div class="setFoot">
      <button id="btnKpiReset" type="button">重置业绩</button>
-     <span class="note">⚠ 这是唯一会清营业额的地方：重置会清掉本机保存的营业额存档（销售额、周期、KPI 与完成量全清），恢复初始 KPI，销售目标回到首周期 ¥1,000,000，自动运营随即从 0 继续自己冲。平时刷新、退出都不会清。需连点两次确认，防误触。</span>
+     <span class="note">⚠ 这是唯一会清营业额的地方：重置会清掉本机保存的营业额存档（销售额、周期、KPI 与完成量全清），恢复初始 KPI，销售目标回到首周期 ¥1,000,000，自动运营随即从 0 继续自己冲。平时刷新、退出都不会清，退出期间还会持续销售。需连点两次确认，防误触。</span>
    </div>
  </section>
 
@@ -1888,7 +1900,8 @@ function fmtMoneyShort(n){
 }
 function salesFreshState(){
   var st={cycle:1,target:1000000,cycleAmount:0,totalAmount:0,completedCycles:0,
-    history:[],feed:[],members:{},pendingCelebrations:[],lastAutoAt:Date.now(),seq:0};
+    history:[],feed:[],members:{},pendingCelebrations:[],lastAutoAt:Date.now(),seq:0,
+    autoOn:true,lastActiveAt:Date.now(),lastOffline:null};
   members.forEach(function(m){
     st.members[m.id]={cycleAmount:0,cycleOrders:0,cycleAttempts:0,
       totalAmount:0,totalOrders:0,totalAttempts:0,lastAt:0};
@@ -1904,6 +1917,7 @@ function salesFreshState(){
    API Key 不进存档(仍只存本页内存)。存储不可用(隐私模式等)降级内存并提示。 */
 var SALES_STORE_KEY="ai-office-lingxi-sales-v1";
 var salesStorageOk=true, salesStorageWarned=false, salesRestored=false;
+var salesBatch=null, pendingOfflineReport=null; /* 离线补算批处理/待汇报报告 */
 var persistedOffice=null;
 function storeNum(v,fb,min,max){
   v=Number(v); if(!isFinite(v)) return fb;
@@ -1919,6 +1933,10 @@ function storeMemberKnown(id){
 function sanitizeFeedItem(f){
   if(!f||typeof f!=="object") return null;
   var t=storeNum(f.t,Date.now(),0);
+  if(f.kind==="offline"){
+    return {kind:"offline",orders:storeInt(f.orders,0,0),amount:storeNum(f.amount,0,0),
+      awayMs:storeNum(f.awayMs,0,0),cycles:storeInt(f.cycles,0,0),t:t};
+  }
   if(f.kind==="cycle"){
     return {kind:"cycle",cycle:storeInt(f.cycle,1,1),actual:storeNum(f.actual,0,0),
       target:storeNum(f.target,1000000,1),nextTarget:storeNum(f.nextTarget,1000000,1),t:t};
@@ -1943,7 +1961,18 @@ function sanitizeSalesState(raw){
   st.target=storeNum(raw.target,1000000,1);
   st.completedCycles=storeInt(raw.completedCycles,0,0);
   st.seq=storeInt(raw.seq,0,0);
-  st.lastAutoAt=Date.now(); /* 恢复后从现在继续,不把离线时间算成停滞 */
+  st.autoOn=raw.autoOn!==false; /* 暂停状态也记住:暂停着退出,回来仍暂停、不补算 */
+  /* 离线锚点:上次页面还活着的时刻。旧存档没有此字段时由 savedAt 兜底,
+     升级后第一次打开也能把离开期间的销售补齐。 */
+  st.lastActiveAt=storeNum(raw.lastActiveAt,0,0);
+  if(raw.lastOffline&&typeof raw.lastOffline==="object"){
+    var lo=raw.lastOffline;
+    st.lastOffline={at:storeNum(lo.at,0,0),awayMs:storeNum(lo.awayMs,0,0),
+      countedMs:storeNum(lo.countedMs,0,0),orders:storeInt(lo.orders,0,0),
+      amount:storeNum(lo.amount,0,0),cycles:storeInt(lo.cycles,0,0),
+      fails:storeInt(lo.fails,0,0),closes:storeInt(lo.closes,0,0)};
+    if(!st.lastOffline.at) st.lastOffline=null;
+  }
   if(Array.isArray(raw.history)){
     st.history=raw.history.filter(function(h){ return h&&typeof h==="object"; })
       .slice(-20).map(function(h){
@@ -2012,6 +2041,8 @@ function persistOfficeState(){
       sales:{cycle:salesState.cycle,target:salesState.target,
         cycleAmount:salesState.cycleAmount,totalAmount:salesState.totalAmount,
         completedCycles:salesState.completedCycles,seq:salesState.seq||0,
+        autoOn:salesState.autoOn!==false,lastActiveAt:salesState.lastActiveAt||0,
+        lastOffline:salesState.lastOffline||null,
         history:salesState.history.slice(-20),feed:salesState.feed.slice(0,30),
         pendingCelebrations:salesState.pendingCelebrations.slice(-5),
         members:salesState.members},
@@ -2028,21 +2059,43 @@ function persistOfficeState(){
 }
 function salesPersistNote(){
   return salesStorageOk
-    ?"营业额实时保存在本机浏览器/APP 内，每次成交立即落盘，刷新、退出再进来都恢复到上次进度接着冲，没达成绝不清零；只有本周期达成目标时才庆祝、按公式重定下一目标并把本周期进度归 0，累计营业额与个人总成绩保留。换设备、换浏览器或清除缓存是另一份数据。API Key 不落盘、仍只存本页内存，刷新需重填。"
-    :"⚠ 当前浏览器/APP 不允许本机保存（隐私模式等），营业额只能存在本页内存，刷新或退出会重置；换普通浏览器打开即可实时保存。API Key 同样不落盘、只存本页内存。";
+    ?"营业额实时保存在本机浏览器/APP 内，每次成交立即落盘，刷新不丢；你退出或切后台后全员也会按同样节奏持续销售，回来按离开时长自动补齐到账（最多补算 7 天）并出离线报告，接着上次进度冲，没达成绝不清零；只有本周期达成目标时才庆祝、按公式重定下一目标并把本周期进度归 0，累计营业额与个人总成绩保留。暂停自动运营期间不补算。换设备、换浏览器或清除缓存是另一份数据。API Key 不落盘、仍只存本页内存，刷新需重填。"
+    :"⚠ 当前浏览器/APP 不允许本机保存（隐私模式等），营业额只能存在本页内存，刷新或退出会重置、离线销售也无法补算；换普通浏览器打开即可实时保存并离线补齐。API Key 同样不落盘、只存本页内存。";
 }
 persistedOffice=loadPersistedOffice();
+var salesSavedAtAtLoad=persistedOffice?(persistedOffice.savedAt||0):0;
 var salesState=sanitizeSalesState(persistedOffice?persistedOffice.sales:null)
   ||salesFreshState();
 salesRestored=!!(persistedOffice&&persistedOffice.sales
   &&(salesState.totalAmount>0||salesState.cycle>1||salesState.completedCycles>0));
 /* 存档若正好停在已达成未结算(极端情况),按规矩结算:庆祝待播+重定目标+本周期归0 */
 if(salesRolloverIfNeeded()) persistOfficeState();
-/* 退出/切后台前再落一次盘,双保险 */
-window.addEventListener("pagehide",persistOfficeState);
-document.addEventListener("visibilitychange",function(){
-  if(document.visibilityState==="hidden") persistOfficeState();
+/* 退出/切后台:记下离开时刻并落盘;回来时按离开时长补齐持续销售。
+   页面开着时每 15 秒心跳更新锚点,被系统杀掉没来得及 pagehide 也不丢。 */
+window.addEventListener("pagehide",function(){
+  salesState.lastActiveAt=Date.now(); persistOfficeState();
 });
+document.addEventListener("visibilitychange",function(){
+  if(document.visibilityState==="hidden"){
+    salesState.lastActiveAt=Date.now(); persistOfficeState();
+  }else if(typeof offlineCatchUp==="function"){
+    var rep2=offlineCatchUp("visible");
+    if(rep2&&typeof announceOffline==="function") announceOffline(rep2);
+  }
+});
+setInterval(function(){
+  if(document.visibilityState!=="visible") return;
+  var now=Date.now();
+  /* 锁屏/冻结唤醒:心跳迟到超过 1 分钟说明页面被挂起过,按离开时长补齐 */
+  if(salesState.autoOn!==false&&salesState.lastActiveAt
+    &&now-salesState.lastActiveAt>60000
+    &&typeof offlineCatchUp==="function"){
+    var r3=offlineCatchUp("wake");
+    if(r3&&typeof announceOffline==="function") announceOffline(r3);
+    return;
+  }
+  salesState.lastActiveAt=now; persistOfficeState();
+},15000);
 function salesOf(id){ return salesState.members[id]; }
 function salesTotals(){
   var orders=0,attempts=0,totalOrders=0;
@@ -2129,11 +2182,15 @@ function salesRolloverIfNeeded(){
     salesState.history.push({cycle:oldCycle,target:oldTarget,actual:actual,nextTarget:nextTarget,t:Date.now()});
     if(salesState.history.length>20) salesState.history=salesState.history.slice(-20);
     salesState.completedCycles++;
-    salesState.pendingCelebrations.push({cycle:oldCycle,target:oldTarget,actual:actual,
-      nextTarget:nextTarget,topId:top.id,topAmount:salesOf(top.id).cycleAmount});
-    salesState.feed.unshift({kind:"cycle",cycle:oldCycle,actual:actual,target:oldTarget,
-      nextTarget:nextTarget,t:Date.now()});
-    if(salesState.feed.length>30) salesState.feed=salesState.feed.slice(0,30);
+    if(salesBatch){
+      salesBatch.cycles++; /* 离线期间完成的周期合并进离线报告,不逐个庆祝刷屏 */
+    }else{
+      salesState.pendingCelebrations.push({cycle:oldCycle,target:oldTarget,actual:actual,
+        nextTarget:nextTarget,topId:top.id,topAmount:salesOf(top.id).cycleAmount});
+      salesState.feed.unshift({kind:"cycle",cycle:oldCycle,actual:actual,target:oldTarget,
+        nextTarget:nextTarget,t:Date.now()});
+      if(salesState.feed.length>30) salesState.feed=salesState.feed.slice(0,30);
+    }
     salesState.cycle++; salesState.target=nextTarget; salesState.cycleAmount=0;
     members.forEach(function(mm){
       var ms=salesOf(mm.id);
@@ -2148,15 +2205,22 @@ function recordSale(order){
   s.cycleAmount+=order.amount; s.cycleOrders++; s.totalAmount+=order.amount; s.totalOrders++;
   s.lastAt=order.t;
   salesState.cycleAmount+=order.amount; salesState.totalAmount+=order.amount;
-  salesState.feed.unshift(order);
-  if(salesState.feed.length>30) salesState.feed=salesState.feed.slice(0,30);
-  /* 成交同步涨 KPI 与学习经验,业绩以销售额为准 */
-  if(typeof kpiState!=="undefined"&&kpiState){
+  if(salesBatch){
+    salesBatch.orders++; salesBatch.amount+=order.amount;
+    salesBatch.ordersList.push(order);
+    var bkd=Math.round(Math.min(1.8,0.35+order.amount/55000)*10)/10;
+    salesBatch.kpi[order.id]=(salesBatch.kpi[order.id]||0)+bkd;
+  }else{
+    salesState.feed.unshift(order);
+    if(salesState.feed.length>30) salesState.feed=salesState.feed.slice(0,30);
+  }
+  /* 成交同步涨 KPI 与学习经验,业绩以销售额为准(离线批处理最后统一结算) */
+  if(!salesBatch&&typeof kpiState!=="undefined"&&kpiState){
     var delta=Math.round(Math.min(1.8,0.35+order.amount/55000)*10)/10;
     kpiApply(order.id,delta,"成交灵犀智销 AI "+order.tierName+"×"+order.qty
       +"（"+order.client+"，"+fmtMoney(order.amount)+"），销售额涨 KPI",{float:false});
   }
-  if(typeof BRAIN!=="undefined"&&BRAIN&&typeof learnNote==="function"){
+  if(!salesBatch&&typeof BRAIN!=="undefined"&&BRAIN&&typeof learnNote==="function"){
     learnNote(order.id,"卖灵犀智销给"+order.client+"成交"+order.tierName+"×"+order.qty
       +"（"+fmtMoney(order.amount)+"）："+SALES_PROFILE[order.id].pitch,
       "销售经验",order.id==="gpt"?3:2);
@@ -2166,6 +2230,8 @@ function recordSale(order){
   }
   /* 达成目标才结算清本周期并重定下一目标;未达成进度原样保留 */
   salesRolloverIfNeeded();
+  if(salesBatch) return order; /* 离线补算:不逐单落盘/渲染,整批结束统一处理 */
+  salesState.lastActiveAt=Date.now();
   persistOfficeState(); /* 成交立即落盘:刷新/退出不丢这一单 */
   renderBrandSection();
   scheduleKpiRender();
@@ -2338,6 +2404,15 @@ function renderBrandSection(){
     feed.innerHTML='<div class="feedEmpty">自动运营已开工：CEO 正在派活，全员自己找客户，第一批线索马上产生，不用老板下令。</div>';
   }else{
     feed.innerHTML=salesState.feed.slice(0,8).map(function(f){
+      if(f.kind==="offline"){
+        return '<div class="feedRow"><span class="fdot" style="background:#d99a26"></span>'
+          +'<span class="fmain"><b>你离开期间持续销售</b>：离开 '+fmtAwayDuration(f.awayMs)
+          +'，全员自动成交 '+f.orders+' 单'
+          +(f.cycles?('，完成 '+f.cycles+' 个周期并重定目标'):"")
+          +'，回来已补齐到账</span>'
+          +'<span class="famt">'+fmtMoney(f.amount)+'</span>'
+          +'<span class="ftime">'+salesTime(f.t)+'</span></div>';
+      }
       if(f.kind==="cycle"){
         return '<div class="feedRow"><span class="fdot" style="background:#d99a26"></span>'
           +'<span class="fmain"><b>第 '+f.cycle+' 周期目标达成</b>：实际销售额 '+fmtMoney(f.actual)
@@ -2358,7 +2433,7 @@ function renderBrandSection(){
           +'<span class="ftime">'+salesTime(f.t)+'</span></div>';
       }
       var srcLab=f.source==="auto"?"自动运营":f.source==="command"?"老板指令"
-        :f.source==="daily"?"今日任务":"自主成交";
+        :f.source==="daily"?"今日任务":f.source==="offline"?"离线成交":"自主成交";
       return '<div class="feedRow"><span class="fdot" style="background:'+ABILITY[f.id].color+'"></span>'
         +'<span class="fmain"><b>'+escHtml(m.name)+'</b> 卖给'+escHtml(f.client)
         +' · 灵犀智销 AI '+escHtml(f.tierName)+'×'+f.qty+'（'+srcLab+'）</span>'
@@ -2366,6 +2441,7 @@ function renderBrandSection(){
         +'<span class="ftime">'+salesTime(f.t)+'</span></div>';
     }).join("");
   }
+  if(typeof renderOfflineReport==="function") renderOfflineReport();
   if(typeof renderAutoOps==="function") renderAutoOps();
   var last=salesState.history[salesState.history.length-1];
   document.getElementById("brandNote").innerHTML=
@@ -2373,7 +2449,8 @@ function renderBrandSection(){
     +"下一目标 = 本周期实际销售额 × 1.5，向上取整到 ¥100,000"
     +(last?"（上周期实际 "+fmtMoney(last.actual)+" → 本周期目标 "+fmtMoney(last.nextTarget)+"）":"")
     +"。每人成交概率与客单档位按销售能力档案 × KPI × 学习经验 × 随机市场波动浮动，随机应变。"
-    +"全自动运营默认开启：打开页面 CEO 就自动派活，销售漏斗自己运转（线索→跟进→成交/未成交复盘），"
+    +"全自动运营默认开启：打开页面 CEO 就自动派活，销售漏斗自己运转（线索→跟进→成交/未成交复盘）；"
+    +"退出或切后台后也会按同样节奏持续销售，回来自动补齐到账并出离线报告（暂停期间不补算），"
     +"达成目标自动庆祝并重定下一目标继续冲；设置里可暂停/恢复。自动运营是本页模拟成交，"
     +"演示与 API 模式都不自动调用模型、不烧 API 额度，老板指令仍可随时插队。"
     +salesPersistNote();
@@ -2434,10 +2511,10 @@ function brandAnswerCore(id,A){
   return {direct:direct,
     points:[ownLine,angle,
       "三档价格：基础版 ¥2,999/年、专业版 ¥8,999/年、企业版 ¥29,999/年，客单档位按客户类型和各人打法浮动"],
-    pitfall:(salesStorageOk?"营业额实时保存在本机，刷新、退出再进来接着上次进度冲，没达成不清零；换设备/换浏览器/清缓存是另一份数据。":"当前浏览器不允许本机保存，营业额只存本页、刷新会重置，换普通浏览器打开即可保存。")+"目标达成后下一目标 = 实际销售额 × 1.5 向上取整到十万。",
+    pitfall:(salesStorageOk?"营业额实时保存在本机，刷新不丢；你退出或切后台后我们也会持续销售，回来自动补齐到账，没达成不清零；换设备/换浏览器/清缓存是另一份数据。":"当前浏览器不允许本机保存，营业额只存本页、刷新会重置，换普通浏览器打开即可保存。")+"目标达成后下一目标 = 实际销售额 × 1.5 向上取整到十万。",
     next:(typeof autonomousOn!=="undefined"&&!autonomousOn)
-      ?"自动运营现在暂停着，营业额停着；去设置恢复「自动运营」，我们立刻自己继续冲，不用你再下令。"
-      :"不用你下令，自动运营正在自己找客户冲目标；想加速也可发一句「全员推销我们的品牌」插队。"};
+      ?"自动运营现在暂停着，营业额停着，暂停期间退出也不补算；去设置恢复「自动运营」，我们立刻自己继续冲，不用你再下令。"
+      :"不用你下令，自动运营正在自己找客户冲目标；你退出或切后台我们也会持续卖，回来自动补齐到账。想加速也可发一句「全员推销我们的品牌」插队。"};
 }
 function brandDataForApi(id){
   var tot=salesTotals(), own=salesOf(id), prof=SALES_PROFILE[id];
@@ -2454,10 +2531,10 @@ function brandDataForApi(id){
     +"你负责"+prof.channel+"，本周期卖了 "+fmtMoney(own.cycleAmount)+"（"+own.cycleOrders
     +" 单，排名第 "+ownRank+"），累计 "+fmtMoney(own.totalAmount)+"。"
     +((typeof autonomousOn!=="undefined"&&!autonomousOn)
-      ?"全自动运营当前已暂停，营业额停止增长，恢复后全员继续自己干活。"
-      :"全自动运营进行中：CEO 自动派活、全员自己找客户成交，不需要老板指令；自动运营不调用模型、不烧 API 额度。")
+      ?"全自动运营当前已暂停，营业额停止增长，暂停期间退出也不补算，恢复后全员继续自己干活。"
+      :"全自动运营进行中：CEO 自动派活、全员自己找客户成交，不需要老板指令；老板退出或切后台后也会持续销售，回来自动补齐到账并出离线报告；自动运营不调用模型、不烧 API 额度。")
     +"目标达成后下一目标 = 本周期实际销售额 × 1.5，向上取整到 ¥100,000。"
-    +(salesStorageOk?"营业额实时保存在本机，刷新退出不丢、接着进度冲，只有达成目标才清本周期重定，累计保留；换设备/浏览器/清缓存是另一份数据。":"当前环境不允许本机保存，营业额刷新会重置。");
+    +(salesStorageOk?"营业额实时保存在本机，刷新不丢、退出期间持续销售回来补齐，只有达成目标才清本周期重定，累计保留；换设备/浏览器/清缓存是另一份数据。":"当前环境不允许本机保存，营业额刷新会重置。");
 }
 function runSalesCommand(p){
   var allOrder=["muse","alex","gemini","doubao","qianwen","deepseek","workbuddy","github","altare","gpt"];
@@ -2574,6 +2651,136 @@ function kpiSave(){
   if(kpiState){ kpiState.updated=Date.now(); persistOfficeState(); }
 }
 kpiLoad();
+/* ===== 离线持续销售:退出/切后台也卖,回来补齐到账 =====
+   页面关掉后本机没有进程在跑,所以用时间锚点补算:离开时记下时刻,
+   回来按离开时长×与在线相同的销售节奏(约每 30 秒一次成交尝试,
+   十人按销售能力加权、概率/客单与在线完全同一套档案)逐单模拟入账,
+   周期达成照样结算重定目标。结果与页面一直开着卖等价,并出离线报告。
+   暂停自动运营期间不补算;离开不足 45 秒(刷新等)不补;最多补算 7 天。 */
+var OFFLINE_MIN_MS=45000, OFFLINE_MAX_MS=7*24*3600*1000, OFFLINE_CLOSE_MS=30000;
+function fmtAwayDuration(ms){
+  var s=Math.round(ms/1000);
+  if(s<60) return s+" 秒";
+  var m=Math.floor(s/60);
+  if(m<60) return m+" 分钟";
+  var h=Math.floor(m/60);
+  if(h<24) return h+" 小时"+(m%60?(" "+(m%60)+" 分钟"):"");
+  var d=Math.floor(h/24);
+  return d+" 天"+(h%24?(" "+(h%24)+" 小时"):"");
+}
+function offlinePickMember(lastId){
+  var totalW=0, weights=members.map(function(m){
+    var w=Math.pow(SALES_PROFILE[m.id].skill,1.5);
+    if(m.id===lastId) w*=0.2; /* 不连着同一个人,与在线漏斗一致 */
+    totalW+=w; return w;
+  });
+  var r=Math.random()*totalW;
+  for(var i=0;i<members.length;i++){ r-=weights[i]; if(r<=0) return members[i]; }
+  return members[members.length-1];
+}
+function offlineCatchUp(reason){
+  if(!salesState||salesState.autoOn===false) return null; /* 暂停期间不补算 */
+  var now=Date.now();
+  var anchor=salesState.lastActiveAt||salesSavedAtAtLoad||0;
+  if(!anchor||anchor>now){ salesState.lastActiveAt=now; return null; }
+  var away=now-anchor;
+  if(away<OFFLINE_MIN_MS) return null; /* 刷新/短暂切走不补,避免重复计 */
+  var counted=Math.min(away,OFFLINE_MAX_MS);
+  var closes=Math.max(1,Math.round(counted/OFFLINE_CLOSE_MS*(0.9+Math.random()*0.2)));
+  var startAt=now-counted;
+  var batch={orders:0,amount:0,cycles:0,fails:0,kpi:{},done:{},ordersList:[]};
+  var lastId=null;
+  salesBatch=batch;
+  try{
+    for(var i=0;i<closes;i++){
+      var m=offlinePickMember(lastId); lastId=m.id;
+      var prof=SALES_PROFILE[m.id];
+      var client=prof.clients[Math.floor(Math.random()*prof.clients.length)];
+      var leads=prof.skill>=88?3:2, sold=false;
+      batch.done[m.id]=(batch.done[m.id]||0)+1;
+      for(var j=0;j<leads;j++){
+        var s=salesOf(m.id); s.cycleAttempts++; s.totalAttempts++;
+        if(Math.random()<saleProbability(m.id)){
+          var order=makeOrder(m.id,"offline",null,client);
+          order.t=Math.round(startAt+counted*(i+1)/closes); /* 订单时间摊在离开期间 */
+          recordSale(order); sold=true; break;
+        }
+      }
+      if(!sold) batch.fails++;
+    }
+  }finally{ salesBatch=null; }
+  /* 最近几单进销售动态,最上面加一条离线汇总 */
+  batch.ordersList.slice(-6).forEach(function(o){ salesState.feed.unshift(o); });
+  salesState.feed.unshift({kind:"offline",orders:batch.orders,amount:batch.amount,
+    awayMs:away,cycles:batch.cycles,t:now});
+  if(salesState.feed.length>30) salesState.feed=salesState.feed.slice(0,30);
+  var report={at:now,awayMs:away,countedMs:counted,orders:batch.orders,
+    amount:batch.amount,cycles:batch.cycles,fails:batch.fails,closes:closes};
+  salesState.lastOffline=report;
+  salesState.lastActiveAt=now; salesState.lastAutoAt=now;
+  /* KPI 与完成量按离线成交一并结算,每人只涨一次不刷屏 */
+  members.forEach(function(mm){
+    var st=kpiOf(mm.id); if(!st) return;
+    var d=batch.done[mm.id]||0;
+    if(d){ st.done+=d; st.taken+=d; st.lastAt=now; }
+    var kd=batch.kpi[mm.id]||0;
+    if(kd>0) kpiApply(mm.id,Math.round(kd*10)/10,
+      "你离开期间持续销售成交，销售额涨 KPI",{float:false});
+  });
+  persistOfficeState(); /* 补齐结果立即落盘,刷新不重复补 */
+  return report;
+}
+function renderOfflineReport(){
+  var box=document.getElementById("offlineReport");
+  if(!box) return;
+  var r=salesState.lastOffline;
+  if(!r){ box.className="offlineReport"; box.innerHTML=""; return; }
+  var tot=salesTotals(), d=new Date(r.at);
+  function p(n){ return (n<10?"0":"")+n; }
+  box.className="offlineReport show";
+  box.innerHTML='<span class="orTitle">你离开期间也在持续销售</span><br>'
+    +'<span class="orNums">离开 '+fmtAwayDuration(r.awayMs)
+    +(r.countedMs<r.awayMs?("（按最多 "+fmtAwayDuration(r.countedMs)+" 补算）"):"")
+    +(r.orders>0
+      ?('，全员自动成交 <b>'+r.orders+' 单 · '+fmtMoney(r.amount)+'</b>')
+      :'，全员跟进客户中暂未成交')
+    +(r.cycles?('，期间完成 <b>'+r.cycles+' 个周期</b>并已重定目标'):"")
+    +'，'+(d.getMonth()+1)+'月'+d.getDate()+'日 '+p(d.getHours())+':'+p(d.getMinutes())
+    +' 回来时已补齐到账。</span><br>'
+    +'<span class="orNums">现在第 '+tot.cycle+' 周期已卖 <b>'+fmtMoney(tot.cycleAmount)
+    +'</b> / 目标 '+fmtMoney(tot.target)+'，还差 '+fmtMoney(tot.remaining)
+    +'；累计总营业额 <b>'+fmtMoney(tot.totalAmount)
+    +'</b>。退出或切后台后还会继续卖，暂停自动运营期间不补算。</span>';
+}
+function announceOffline(r){
+  if(!r) return;
+  if(typeof autoOps!=="undefined"&&autoOps){
+    autoOps.orders+=r.orders; autoOps.amount+=r.amount;
+  }
+  renderBrandSection(); scheduleKpiRender();
+  var tot=salesTotals();
+  var msg="你离开的 "+fmtAwayDuration(r.awayMs)+" 里全员持续销售，自动成交 "
+    +r.orders+" 单 "+fmtMoney(r.amount)
+    +(r.cycles?("，完成 "+r.cycles+" 个周期并重定目标"):"")
+    +"，已补齐到账。现在第 "+tot.cycle+" 周期已卖 "
+    +fmtMoney(tot.cycleAmount)+" / "+fmtMoney(tot.target)+"。";
+  showToast(msg,false,5600);
+  if(typeof logEl!=="undefined"&&logEl&&typeof addLogRow==="function"){
+    if(typeof logWrap!=="undefined"&&logWrap) logWrap.hidden=false;
+    addLogRow("CEO Muse","离线销售汇报","#8a4fb8",msg);
+    if(typeof showLogArea==="function") showLogArea();
+  }
+  if(typeof showBubble==="function")
+    showBubble(memberById("muse"),"老板回来了！你离开期间我们卖了 "+r.orders
+      +" 单 "+fmtMoney(r.amount)+"，已到账，继续冲！",4600);
+  boardNote="自动运营中 · 离线期间成交 "+r.orders+" 单 "+fmtMoney(r.amount)
+    +" 已补齐 · 第 "+tot.cycle+" 周期已卖 "+fmtMoney(tot.cycleAmount)
+    +" / 目标 "+fmtMoney(tot.target)+" · 点开看分工";
+  if(typeof renderTaskBoard==="function") renderTaskBoard();
+}
+/* 开页先补齐离开期间的销售,再渲染/派活,数字一进来就是最新 */
+pendingOfflineReport=offlineCatchUp("load");
+if(pendingOfflineReport) renderBrandSection();
 function kpiOf(id){ return kpiState.members[id]; }
 function classifyDomain(text,fallback){
   var t=String(text||"");
@@ -2836,6 +3043,8 @@ if(btnKpiResetEl) btnKpiResetEl.addEventListener("click",function(){
   btnKpiResetEl.classList.remove("confirm");
   kpiState=kpiFreshState(); kpiDisplayed={};
   salesState=salesFreshState(); salesRestored=false;
+  salesState.autoOn=(typeof autonomousOn==="undefined")?true:autonomousOn;
+  pendingOfflineReport=null;
   if(typeof autoOpsReset==="function") autoOpsReset();
   persistOfficeState(); /* 新档覆盖旧存档,刷新也不会把旧营业额找回来 */
   renderBrandSection(); renderKpiPanel();
@@ -5994,7 +6203,8 @@ var DAILY_ROUNDS=[
     ["qianwen","收到，我查资料整理"],["doubao","收到，我打磨文案"],
     ["workbuddy","收到，我拆待办跟进"],["alex","收到，预算我审批"]]}
 ];
-var dailyIdx=0, dailyRunning=false, dailyTimer=null, autonomousOn=true;
+var dailyIdx=0, dailyRunning=false, dailyTimer=null,
+  autonomousOn=(salesState.autoOn!==false); /* 暂停状态跨退出保留 */
 /* CEO 自动派活/汇报调度(原自动每日任务并入全自动运营):
    开页几秒内首次派活,之后约每 2.5-3.5 分钟自动汇报并布置下一波重点;
    手动「发布今日任务」仍走 runDaily(true),完成后也会排一次自动汇报。 */
@@ -6187,6 +6397,10 @@ setInterval(function(){
 /* --- 看板按钮:发布今日任务 / 自主活动开关 --- */
 var btnDaily=document.getElementById("btnDaily");
 var btnAuto=document.getElementById("btnAuto");
+if(!autonomousOn){
+  btnAuto.textContent="自动运营：关";
+  btnAuto.setAttribute("aria-pressed","false");
+}
 btnDaily.addEventListener("click",function(){
   if(dailyRunning){ showToast("CEO 正在发布今日任务，请稍候看气泡和看板"); return; }
   showToast("CEO Muse 正在发布今日任务…");
@@ -6194,6 +6408,9 @@ btnDaily.addEventListener("click",function(){
 });
 function setAutonomous(on){
   autonomousOn=on;
+  salesState.autoOn=on;
+  salesState.lastActiveAt=Date.now(); /* 暂停/恢复都重置锚点:暂停期间不补算 */
+  persistOfficeState();
   btnAuto.textContent=on?"自动运营：开":"自动运营：关";
   btnAuto.setAttribute("aria-pressed",on?"true":"false");
   if(!on){
@@ -6202,10 +6419,10 @@ function setAutonomous(on){
     abortAutonomous();
     Array.prototype.forEach.call(stage.querySelectorAll(".bubble"),function(b){ b.remove(); });
     Object.keys(bubbleTimers).forEach(function(id){ clearTimeout(bubbleTimers[id]); });
-    boardNote="自动运营已暂停 · 营业额停止增长 · 在设置里恢复后全员继续自己干活";
+    boardNote="自动运营已暂停 · 营业额停止增长 · 暂停期间退出也不补算 · 在设置里恢复";
     renderTaskBoard();
     if(typeof renderAutoOps==="function") renderAutoOps();
-    showBubble(memberById("muse"),"自动运营已暂停，营业额先停在这里。老板恢复后我们立刻继续自己冲。",4200);
+    showBubble(memberById("muse"),"自动运营已暂停，营业额先停在这里，暂停期间退出也不会补算。老板恢复后我们立刻继续自己冲。",4200);
   }else{
     if(typeof autoOpsResume==="function") autoOpsResume();
     scheduleDaily(3500); /* CEO 恢复播报 + 重新派活 */
@@ -6214,8 +6431,8 @@ function setAutonomous(on){
 }
 btnAuto.addEventListener("click",function(){
   setAutonomous(!autonomousOn);
-  showToast(autonomousOn?"自动运营已恢复：全员自己找客户，营业额继续走"
-    :"自动运营已暂停：营业额停止增长，恢复后继续");
+  showToast(autonomousOn?"自动运营已恢复：全员自己找客户，营业额继续走，退出后也会持续卖"
+    :"自动运营已暂停：营业额停止增长，暂停期间退出不补算，恢复后继续");
 });
 /* ===== 全自动运营引擎:打开页面即开工,不需要老板任何指令 =====
    闭环:CEO 自动派活(开页几秒内 + 周期汇报布置下一波重点)
@@ -6273,8 +6490,24 @@ function autoOpsScheduleTick(ms){
   autoOps.tickTimer=setTimeout(autoOpsTick,ms);
 }
 function autoOpsNextDelay(){
-  return LITE?17000+Math.random()*8000:15000+Math.random()*8000;
+  return LITE?14000+Math.random()*6000:11000+Math.random()*6000;
 }
+function renderAutoOpsLive(){
+  var el=document.getElementById("autoOpsLive");
+  if(!el) return;
+  var on=(typeof autonomousOn==="undefined")?true:autonomousOn;
+  var d=new Date();
+  function p(n){ return (n<10?"0":"")+n; }
+  var clock=p(d.getHours())+":"+p(d.getMinutes())+":"+p(d.getSeconds());
+  var tot=salesTotals();
+  el.textContent=on
+    ?"实时销售中 "+clock+" · 本周期已卖 "+fmtMoney(tot.cycleAmount)
+      +" / "+fmtMoney(tot.target)+"（"+Math.round(tot.rate*1000)/10
+      +"%）· 退出、切后台也会持续卖，回来自动补齐到账（最多补算 7 天）"
+    :"已暂停 "+clock+" · 营业额停在 "+fmtMoney(tot.cycleAmount)
+      +" · 恢复自动运营后继续卖，暂停期间退出不补算";
+}
+setInterval(function(){ if(!document.hidden) renderAutoOpsLive(); },1000);
 function renderAutoOps(){
   var bar=document.getElementById("autoOpsBar");
   if(!bar||typeof autoOps==="undefined"||!autoOps) return;
@@ -6282,11 +6515,12 @@ function renderAutoOps(){
   bar.classList.toggle("paused",!on);
   document.getElementById("autoOpsTitle").textContent=on?"自动运营中":"自动运营已暂停";
   document.getElementById("autoOpsDesc").textContent=on
-    ?"CEO 自动派活，全员自己找客户推销灵犀智销 AI，无需老板指令，营业额自己走起来并实时保存在本机，刷新、退出再进来接着上次进度冲，没达成绝不清零。老板指令可随时插队；自动运营不调用模型、不烧 API 额度。"
-    :"营业额已停止增长。点设置里的「自动运营：关」恢复，全员立刻继续自己找客户干活。";
+    ?"CEO 自动派活，全员自己找客户推销灵犀智销 AI，无需老板指令。营业额实时变化并保存在本机；你退出或切后台后全员也会持续销售，回来自动补齐到账并出报告，没达成绝不清零。老板指令可随时插队；自动运营不调用模型、不烧 API 额度。"
+    :"营业额已停止增长，暂停期间退出也不会补算。点设置里的「自动运营：关」恢复，全员立刻继续自己找客户干活，退出后也会持续卖。";
   document.getElementById("autoOpsStats").innerHTML=
-    "本页自动成交 "+autoOps.orders+" 单 · "+fmtMoney(autoOps.amount)
+    "自动成交 "+autoOps.orders+" 单 · "+fmtMoney(autoOps.amount)
     +"<br>跟进中 "+autoOps.leads.length+" 家 · 本波重点："+escHtml(autoOps.focus.name);
+  renderAutoOpsLive();
   var pl=document.getElementById("autoPipeline");
   if(!pl) return;
   if(autoOps.leads.length){
@@ -6332,7 +6566,14 @@ function autoOpsCeoDispatch(){
   var topSales=salesOf(top.id);
   var text;
   if(initial){
-    text=(salesRestored
+    text=(pendingOfflineReport
+      ?"老板，你离开的 "+fmtAwayDuration(pendingOfflineReport.awayMs)
+        +" 里全员持续销售，自动成交 "+pendingOfflineReport.orders+" 单 "
+        +fmtMoney(pendingOfflineReport.amount)+" 已补齐到账"
+        +(pendingOfflineReport.cycles
+          ?("，期间完成 "+pendingOfflineReport.cycles+" 个周期并重定目标"):"")+"。"
+      :"")
+      +(salesRestored
       ?"老板，营业额已恢复到上次进度：第 "+tot.cycle+" 周期已卖 "+fmtMoney(tot.cycleAmount)
         +" / 目标 "+fmtMoney(tot.target)+"（完成率 "+Math.round(tot.rate*1000)/10
         +"%，累计 "+fmtMoney(tot.totalAmount)+"），没清零，全员接着冲！"
@@ -6448,7 +6689,7 @@ function autoOpsCloseLead(lead){
 function autoOpsTick(){
   autoOps.tickTimer=null;
   if(!autonomousOn) return; /* 暂停:不再排程,营业额停止增长 */
-  if(document.hidden){ autoOpsScheduleTick(10000); return; }
+  if(document.hidden){ autoOpsScheduleTick(10000); return; } /* 切后台不空转:回来按离开时长补齐持续销售 */
   if(autoOpsBusy()||dragging||inertia||tween){
     autoOpsScheduleTick(5000+Math.random()*3000); return; /* 插队/拖动时顺延 */
   }
@@ -6481,13 +6722,28 @@ function autoOpsReset(){
   renderAutoOps();
 }
 /* 开页即自动开工:CEO 几秒内自动派活,漏斗随即产生第一批线索 */
-boardNote=salesRestored
-  ?"自动运营中 · 已恢复上次营业额进度 · CEO 即将自动派活接着冲 · 点开看分工"
-  :"自动运营中 · CEO 即将自动派活 · 无需老板指令 · 点开看分工";
+boardNote=!autonomousOn
+  ?"自动运营已暂停 · 营业额停止增长 · 暂停期间退出也不补算 · 在设置里恢复"
+  :pendingOfflineReport
+    ?"自动运营中 · 离线成交 "+pendingOfflineReport.orders+" 单 "
+      +fmtMoney(pendingOfflineReport.amount)+" 已补齐到账 · CEO 即将汇报接着冲 · 点开看分工"
+    :salesRestored
+      ?"自动运营中 · 已恢复上次营业额进度 · CEO 即将自动派活接着冲 · 点开看分工"
+      :"自动运营中 · CEO 即将自动派活 · 无需老板指令 · 退出后也会持续卖 · 点开看分工";
+if(pendingOfflineReport){
+  autoOps.orders+=pendingOfflineReport.orders;
+  autoOps.amount+=pendingOfflineReport.amount;
+}
 renderTaskBoard();
 renderAutoOps();
 persistOfficeState(); /* 开页即落盘:验证本机保存可用,恢复后状态也存稳 */
-if(salesRestored&&salesStorageOk){
+if(pendingOfflineReport&&salesStorageOk){
+  setTimeout(function(){
+    showToast("你离开的 "+fmtAwayDuration(pendingOfflineReport.awayMs)
+      +" 里全员持续销售，成交 "+pendingOfflineReport.orders+" 单 "
+      +fmtMoney(pendingOfflineReport.amount)+"，已补齐到账",false,5600);
+  },700);
+}else if(salesRestored&&salesStorageOk){
   var restoredTot=salesTotals();
   setTimeout(function(){
     showToast("已恢复上次营业额 "+fmtMoney(restoredTot.cycleAmount)
