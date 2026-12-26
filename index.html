@@ -1550,7 +1550,7 @@
    <div class="bgmRow" id="bgmRow">
      <div class="bgmInfo">
        <strong>背景音乐</strong>
-       <span id="bgmStatus" aria-live="polite">默认开 · 温馨钢琴和弦循环，点一下页面任意处就开始播放（浏览器不许自动出声）。关掉后会记住，下次打开不再响。</span>
+       <span id="bgmStatus" aria-live="polite">默认开 · 国风棋局 BGM（古筝拨弦 + 笛子长音），点一下页面任意处就开始播放（浏览器不许自动出声）。关掉后会记住，下次打开不再响。</span>
      </div>
      <button id="btnBgmToggle" class="bgmSwitch" type="button" role="switch" aria-checked="true"
              aria-label="背景音乐开关" title="背景音乐开/关"><span class="knob" aria-hidden="true"></span></button>
@@ -1630,24 +1630,32 @@ function bindInstant(el,fn){
     fn(ev);
   });
 }
-/* ===== 温馨 BGM:WebAudio 代码合成,无外部音频文件,单文件离线/APK 内可用 =====
-   和弦进行 Cmaj7–Am7–Fmaj7–Gadd9 两遍(8 小节无缝循环,末小节 Gadd9 回 C),
-   62 BPM,每小节约 3.87 秒:柔和铺底(双振荡微失谐+慢起慢落交叉淡化)
-   + 钢琴感琶音(三角波基频+正弦八度泛音,指数衰减,低通+轻回声)
-   + 偶尔一两个旋律音。默认音量 40%(映射增益约 0.46),低音量不抢注意力。
+/* ===== 国风棋局 BGM:WebAudio 代码合成,无外部音频文件,单文件离线/APK 内可用 =====
+   原创旋律,只借鉴国风棋局的氛围与配器感觉,不复制任何游戏原曲。
+   A 羽调五声音阶(A C D E G),56 BPM 舒缓运筹感,8 小节无缝循环(约 34 秒),
+   和声走向 Am–F–C–G–Am–F–Dm–Am,末小节回 Am 接首小节:
+   古筝感拨弦琶音(基频+二/三泛音,快起指数衰减,乐句头偶尔轻刮奏)
+   + 笛子感柔和长音旋律(正弦+微泛音,慢起、后段轻颤音)
+   + 弦乐铺底(双振荡微失谐+慢起慢落交叉淡化)+ 古琴感低音根音
+   + 稀疏落子/木鱼点缀(带通噪声+短促木腔共鸣)+ 低沉柔和鼓点(正弦滑音下沉)。
+   默认音量 40%(映射增益约 0.46),低音量不抢注意力。
    默认开,但浏览器禁止自动出声:首次点击/触摸/按键后才创建 AudioContext
    并淡入;开关与音量偏好存 localStorage,关掉后下次打开尊重偏好不再响;
    切后台/页面隐藏淡出暂停,回来淡入恢复。API Key 不受影响、仍不落盘。 */
 var BGM_PREF_KEY="ai-office-bgm-v1";
-var BGM_BEAT=60/62, BGM_BAR=BGM_BEAT*4;
-var BGM_CHORDS=[
-  {bass:48,pad:[60,64,67,71],arp:[64,67,71,76],mel:[76,79]},   /* Cmaj7 */
-  {bass:45,pad:[57,60,64,67],arp:[60,64,67,72],mel:[72,76]},   /* Am7 */
-  {bass:53,pad:[57,60,65,69],arp:[60,65,69,72],mel:[72,69]},   /* Fmaj7 */
-  {bass:43,pad:[59,62,67,69],arp:[62,67,69,74],mel:[74,71]}    /* Gadd9 */
+var BGM_BEAT=60/56, BGM_BAR=BGM_BEAT*4;
+/* 每小节:{root 古琴低音, pad 弦乐铺底, arp 古筝音池,
+   mel 笛子旋律[拍位,MIDI,时值拍], wood 落子拍位, drum 是否落低鼓} */
+var BGM_BARS=[
+  {root:45,pad:[57,60,64],arp:[69,72,76,79,81],mel:[[0,76,2],[2.5,74,1.5]],wood:[0],drum:true},      /* Am */
+  {root:41,pad:[53,57,60],arp:[65,69,72,76,81],mel:[[0,72,3],[3,69,1]],wood:[2],drum:false},          /* F */
+  {root:48,pad:[55,60,64],arp:[67,72,76,79,84],mel:[[0,76,2],[2.5,79,1.5]],wood:[],drum:true},          /* C */
+  {root:43,pad:[55,59,62],arp:[62,67,71,74,79],mel:[[0,76,3],[3,74,1]],wood:[0,3.5],drum:false},        /* G */
+  {root:45,pad:[57,60,64],arp:[69,76,79,81,84],mel:[[0,79,2],[2.5,76,1.5]],wood:[0],drum:true},         /* Am */
+  {root:41,pad:[53,57,60],arp:[65,69,72,76,81],mel:[[0,74,2],[2.5,72,1.5]],wood:[2],drum:false},         /* F */
+  {root:50,pad:[57,62,65],arp:[69,74,77,81,84],mel:[[0,74,2],[2,76,1],[3,74,1]],wood:[],drum:true},      /* Dm */
+  {root:45,pad:[57,60,64],arp:[69,72,76,79,81],mel:[[0,69,3.5]],wood:[3.5],drum:false}                   /* Am 收束 */
 ];
-/* 旋律只在部分小节出现:[拍位, mel 下标],null=这小节不弹旋律 */
-var BGM_MELODY=[[2.5,0],null,[1.5,0],[2.5,1],[3,0],null,[2,1],[1.5,0]];
 var bgm=(function(){
   var pref={on:true,volume:40};
   try{
@@ -1658,7 +1666,8 @@ var bgm=(function(){
     }
   }catch(e){}
   return {enabled:pref.on,volume:pref.volume,unlocked:false,playing:false,
-    hiddenPaused:false,ctx:null,bus:null,volGain:null,pianoBus:null,padBus:null,
+    hiddenPaused:false,ctx:null,bus:null,volGain:null,pluckBus:null,fluteBus:null,
+    padBus:null,percBus:null,noiseBuf:null,
     timer:null,suspendTimer:null,bar:0,nextBarTime:0,lastChimeAt:0};
 })();
 function bgmSavePref(){
@@ -1697,8 +1706,8 @@ function refreshBgmUi(){
   if(slider&&document.activeElement!==slider) slider.value=String(bgm.volume);
   if(val) val.textContent=bgm.volume+"%";
   if(status) status.textContent=
-    st==="playing"?"播放中 · 温馨钢琴和弦循环（Cmaj7–Am7–Fmaj7–Gadd9），音量低、不抢注意力。场景右上小音符也可暂停。":
-    st==="waiting"?"默认开 · 温馨钢琴和弦循环，点一下页面任意处就开始播放（浏览器不许自动出声）。关掉后会记住，下次打开不再响。":
+    st==="playing"?"播放中 · 国风棋局 BGM（古筝拨弦 + 笛子长音 + 落子轻响），音量低、不抢注意力。场景右上小音符也可暂停。":
+    st==="waiting"?"默认开 · 国风棋局 BGM（古筝拨弦 + 笛子长音），点一下页面任意处就开始播放（浏览器不许自动出声）。关掉后会记住，下次打开不再响。":
     st==="paused-hidden"?"已暂停 · 页面切到后台时自动静音，回来自动恢复播放。":
     "已关 · 不会播放，下次打开也保持关闭；想听时打开开关即可。";
 }
@@ -1716,42 +1725,113 @@ function bgmEnsureCtx(){
   bgm.volGain.connect(comp);
   bgm.bus=ctx.createGain(); bgm.bus.gain.value=0; /* 淡入淡出总线 */
   bgm.bus.connect(bgm.volGain);
-  var pianoFilter=ctx.createBiquadFilter();
-  pianoFilter.type="lowpass"; pianoFilter.frequency.value=1650; pianoFilter.Q.value=0.4;
-  pianoFilter.connect(bgm.bus);
-  bgm.pianoBus=ctx.createGain(); bgm.pianoBus.gain.value=0.9;
-  bgm.pianoBus.connect(pianoFilter);
-  /* 轻回声:延迟+反馈+低通,湿声很低,只添暖意不糊 */
-  var delay=ctx.createDelay(1); delay.delayTime.value=0.42;
-  var fb=ctx.createGain(); fb.gain.value=0.26;
+  var pluckFilter=ctx.createBiquadFilter();
+  pluckFilter.type="lowpass"; pluckFilter.frequency.value=3400; pluckFilter.Q.value=0.4;
+  pluckFilter.connect(bgm.bus);
+  bgm.pluckBus=ctx.createGain(); bgm.pluckBus.gain.value=0.9;
+  bgm.pluckBus.connect(pluckFilter);
+  /* 轻回声:延迟+反馈+低通,湿声很低,只添空间感不糊 */
+  var delay=ctx.createDelay(2); delay.delayTime.value=BGM_BEAT*0.75;
+  var fb=ctx.createGain(); fb.gain.value=0.24;
   var delayFilter=ctx.createBiquadFilter();
-  delayFilter.type="lowpass"; delayFilter.frequency.value=1200;
-  var wet=ctx.createGain(); wet.gain.value=0.13;
-  bgm.pianoBus.connect(delay); delay.connect(delayFilter);
+  delayFilter.type="lowpass"; delayFilter.frequency.value=1600;
+  var wet=ctx.createGain(); wet.gain.value=0.11;
+  bgm.pluckBus.connect(delay); delay.connect(delayFilter);
   delayFilter.connect(fb); fb.connect(delay);
   delayFilter.connect(wet); wet.connect(bgm.bus);
+  var fluteFilter=ctx.createBiquadFilter();
+  fluteFilter.type="lowpass"; fluteFilter.frequency.value=2600; fluteFilter.Q.value=0.3;
+  fluteFilter.connect(bgm.bus);
+  bgm.fluteBus=ctx.createGain(); bgm.fluteBus.gain.value=1;
+  bgm.fluteBus.connect(fluteFilter);
+  bgm.fluteBus.connect(delay); /* 笛子也沾一点回声,像在厅堂里 */
   var padFilter=ctx.createBiquadFilter();
-  padFilter.type="lowpass"; padFilter.frequency.value=900; padFilter.Q.value=0.3;
+  padFilter.type="lowpass"; padFilter.frequency.value=760; padFilter.Q.value=0.3;
   padFilter.connect(bgm.bus);
   bgm.padBus=ctx.createGain(); bgm.padBus.gain.value=1;
   bgm.padBus.connect(padFilter);
+  bgm.percBus=ctx.createGain(); bgm.percBus.gain.value=1;
+  bgm.percBus.connect(bgm.bus);
+  /* 落子噪声源:一段白噪声缓冲复用,每次带通滤波成木腔短响 */
+  var nb=ctx.createBuffer(1,ctx.sampleRate*0.25,ctx.sampleRate);
+  var nd=nb.getChannelData(0);
+  for(var ni=0;ni<nd.length;ni++) nd[ni]=Math.random()*2-1;
+  bgm.noiseBuf=nb;
   ctx.onstatechange=function(){ refreshBgmUi(); };
   return ctx;
 }
 function bgmFreq(midi){ return 440*Math.pow(2,(midi-69)/12); }
-function bgmPianoTone(midi,t,peak,dur){
+/* 古筝感拨弦:三角波基频 + 正弦二/三泛音,拨弦式快起、指数衰减 */
+function bgmPluckTone(midi,t,peak,dur){
   var ctx=bgm.ctx; if(!ctx) return;
   var g=ctx.createGain();
   g.gain.setValueAtTime(0,t);
-  g.gain.linearRampToValueAtTime(peak,t+0.012);
-  g.gain.exponentialRampToValueAtTime(Math.max(peak*0.32,0.0002),t+0.38);
+  g.gain.linearRampToValueAtTime(peak,t+0.006);
+  g.gain.exponentialRampToValueAtTime(Math.max(peak*0.28,0.0002),t+0.32);
   g.gain.exponentialRampToValueAtTime(0.0001,t+dur);
-  g.connect(bgm.pianoBus);
-  var o1=ctx.createOscillator(); o1.type="triangle"; o1.frequency.value=bgmFreq(midi);
+  g.connect(bgm.pluckBus);
+  var f=bgmFreq(midi);
+  var o1=ctx.createOscillator(); o1.type="triangle"; o1.frequency.value=f;
   o1.connect(g); o1.start(t); o1.stop(t+dur+0.05);
-  var hg=ctx.createGain(); hg.gain.value=0.3; hg.connect(g);
-  var o2=ctx.createOscillator(); o2.type="sine"; o2.frequency.value=bgmFreq(midi)*2;
+  [[2,0.34],[3,0.13]].forEach(function(h){
+    var hg=ctx.createGain(); hg.gain.value=h[1]; hg.connect(g);
+    var o=ctx.createOscillator(); o.type="sine"; o.frequency.value=f*h[0];
+    o.connect(hg); o.start(t); o.stop(t+dur+0.05);
+  });
+}
+/* 笛子感长音:正弦基频+微泛音,慢起慢落,后段渐入轻颤音 */
+function bgmFluteTone(midi,t,peak,dur){
+  var ctx=bgm.ctx; if(!ctx) return;
+  var g=ctx.createGain();
+  g.gain.setValueAtTime(0,t);
+  g.gain.linearRampToValueAtTime(peak,t+0.28);
+  g.gain.setValueAtTime(peak,t+Math.max(0.3,dur-0.45));
+  g.gain.linearRampToValueAtTime(0,t+dur);
+  g.connect(bgm.fluteBus);
+  var f=bgmFreq(midi);
+  var o1=ctx.createOscillator(); o1.type="sine"; o1.frequency.value=f;
+  o1.connect(g); o1.start(t); o1.stop(t+dur+0.05);
+  var hg=ctx.createGain(); hg.gain.value=0.16; hg.connect(g);
+  var o2=ctx.createOscillator(); o2.type="sine"; o2.frequency.value=f*2;
   o2.connect(hg); o2.start(t); o2.stop(t+dur+0.05);
+  /* 颤音:5Hz LFO 调制音高,深度随时间渐入(约 ±6 音分),只作用于基频 */
+  var lfo=ctx.createOscillator(); lfo.type="sine"; lfo.frequency.value=5;
+  var lfoGain=ctx.createGain();
+  lfoGain.gain.setValueAtTime(0,t);
+  lfoGain.gain.linearRampToValueAtTime(f*0.0035,t+Math.min(dur,1.4));
+  lfo.connect(lfoGain); lfoGain.connect(o1.frequency);
+  lfo.start(t); lfo.stop(t+dur+0.05);
+}
+/* 落子/木鱼:带通噪声短响 + 木腔共鸣正弦,极短衰减 */
+function bgmWoodTap(t,peak){
+  var ctx=bgm.ctx; if(!ctx||!bgm.noiseBuf) return;
+  var src=ctx.createBufferSource(); src.buffer=bgm.noiseBuf;
+  var bp=ctx.createBiquadFilter(); bp.type="bandpass";
+  bp.frequency.value=1500; bp.Q.value=7;
+  var ng=ctx.createGain();
+  ng.gain.setValueAtTime(peak,t);
+  ng.gain.exponentialRampToValueAtTime(0.0001,t+0.07);
+  src.connect(bp); bp.connect(ng); ng.connect(bgm.percBus);
+  src.start(t); src.stop(t+0.1);
+  var og=ctx.createGain();
+  og.gain.setValueAtTime(peak*0.8,t);
+  og.gain.exponentialRampToValueAtTime(0.0001,t+0.09);
+  og.connect(bgm.percBus);
+  var o=ctx.createOscillator(); o.type="sine"; o.frequency.value=880;
+  o.connect(og); o.start(t); o.stop(t+0.12);
+}
+/* 低沉柔和鼓点:正弦音高下沉,慢衰减,不抢戏 */
+function bgmDrum(t,peak){
+  var ctx=bgm.ctx; if(!ctx) return;
+  var g=ctx.createGain();
+  g.gain.setValueAtTime(0,t);
+  g.gain.linearRampToValueAtTime(peak,t+0.015);
+  g.gain.exponentialRampToValueAtTime(0.0001,t+0.85);
+  g.connect(bgm.percBus);
+  var o=ctx.createOscillator(); o.type="sine";
+  o.frequency.setValueAtTime(96,t);
+  o.frequency.exponentialRampToValueAtTime(54,t+0.4);
+  o.connect(g); o.start(t); o.stop(t+0.9);
 }
 function bgmPadNote(midi,t,dur){
   var ctx=bgm.ctx; if(!ctx) return;
@@ -1768,19 +1848,29 @@ function bgmPadNote(midi,t,dur){
   });
 }
 function bgmScheduleBar(barIndex,t){
-  var chord=BGM_CHORDS[barIndex%4];
-  var secondLoop=(Math.floor(barIndex/4)%2)===1;
+  var bar=BGM_BARS[barIndex%8];
   var i;
-  for(i=0;i<chord.pad.length;i++) bgmPadNote(chord.pad[i],t,BGM_BAR+1.9);
-  bgmPianoTone(chord.bass,t,0.055,3.4);
-  bgmPianoTone(chord.bass+7,t+BGM_BEAT*2,0.028,2.6);
-  var arp=secondLoop?[chord.arp[3],chord.arp[2],chord.arp[1],chord.arp[2]]:chord.arp;
-  var steps=[[0,arp[0],0.05],[1,arp[1],0.042],[1.5,arp[2],0.034],
-             [2,arp[3],0.046],[3,arp[2],0.04],[3.5,arp[1],0.03]];
+  for(i=0;i<bar.pad.length;i++) bgmPadNote(bar.pad[i],t,BGM_BAR+1.9);
+  /* 古琴感低音:根音落在拍头,五度在第三拍轻应 */
+  bgmPluckTone(bar.root,t,0.052,3.6);
+  bgmPluckTone(bar.root+7,t+BGM_BEAT*2,0.026,2.8);
+  if(bar.drum) bgmDrum(t,0.05);
+  for(i=0;i<bar.wood.length;i++) bgmWoodTap(t+bar.wood[i]*BGM_BEAT,0.02);
+  /* 乐句头(第 1、5 小节)古筝轻刮奏:五声音阶快速上行,音量压得很低 */
+  if(barIndex%8===0||barIndex%8===4){
+    for(i=0;i<bar.arp.length;i++)
+      bgmPluckTone(bar.arp[i],t+i*0.055,0.016+i*0.002,1.6);
+  }
+  /* 古筝琶音:奇偶小节走向不同,留白多、每拍至多一音 */
+  var a=bar.arp;
+  var steps=(barIndex%2===0)
+    ? [[0.5,a[1],0.04],[1,a[2],0.036],[1.5,a[3],0.032],[2.5,a[2],0.034],[3,a[1],0.03],[3.5,a[2],0.026]]
+    : [[0.5,a[3],0.038],[1.5,a[2],0.034],[2,a[4],0.04],[2.5,a[3],0.032],[3.5,a[1],0.028]];
   for(i=0;i<steps.length;i++)
-    bgmPianoTone(steps[i][1],t+steps[i][0]*BGM_BEAT,steps[i][2],2.7);
-  var mel=BGM_MELODY[barIndex%8];
-  if(mel) bgmPianoTone(chord.mel[mel[1]],t+mel[0]*BGM_BEAT,0.04,3.4);
+    bgmPluckTone(steps[i][1],t+steps[i][0]*BGM_BEAT,steps[i][2],2.4);
+  /* 笛子旋律长音 */
+  for(i=0;i<bar.mel.length;i++)
+    bgmFluteTone(bar.mel[i][1],t+bar.mel[i][0]*BGM_BEAT,0.03,bar.mel[i][2]*BGM_BEAT+0.35);
 }
 function bgmSchedule(){
   if(!bgm.playing||!bgm.ctx) return;
@@ -1835,7 +1925,7 @@ function setBgmEnabled(on,quiet){
   else { bgm.hiddenPaused=false; bgmStop(true); }
   refreshBgmUi();
   if(!quiet) showToast(bgm.enabled
-    ?"背景音乐已开：温馨钢琴和弦循环，音量可在设置里调"
+    ?"背景音乐已开：国风棋局 BGM，音量可在设置里调"
     :"背景音乐已关：下次打开也保持关闭，想听时再打开",false,2200);
 }
 /* 成交极轻提示音:两个柔和音,不盖 BGM、不做游戏音效;限频防连单叠声 */
@@ -1845,8 +1935,9 @@ function bgmSaleChime(){
   if(now-bgm.lastChimeAt<9000) return;
   bgm.lastChimeAt=now;
   var t=bgm.ctx.currentTime+0.02;
-  bgmPianoTone(76,t,0.016,1.9);
-  bgmPianoTone(79,t+0.22,0.013,2.1);
+  bgmWoodTap(t,0.012);
+  bgmPluckTone(76,t+0.05,0.016,1.9);
+  bgmPluckTone(81,t+0.27,0.013,2.1);
 }
 (function initBgm(){
   var note=document.getElementById("btnBgmNote");
@@ -1859,7 +1950,7 @@ function bgmSaleChime(){
     /* 等待首次触摸时点音符=开始播放(这一下就是手势);播放中点=暂停;关着点=开启 */
     if(bgm.enabled&&!bgm.playing&&!bgm.unlocked){
       bgmStart(); refreshBgmUi();
-      showToast("温馨 BGM 开始播放：设置里可关、可调音量",false,2200);
+      showToast("国风棋局 BGM 开始播放：设置里可关、可调音量",false,2200);
     }else setBgmEnabled(!bgm.enabled);
   });
   if(slider){
