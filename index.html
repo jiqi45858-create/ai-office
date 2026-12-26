@@ -1304,9 +1304,9 @@
 <div id="app">
  <!-- 首屏:大场景卡(浅色等距办公室),悬浮控件只留提示+旋转/全景 -->
  <div id="sceneWrap">
-  <div id="viewHint" aria-hidden="true">360° 拖动 · 双指缩放</div>
+  <div id="viewHint" aria-hidden="true">360° 拖动 · 双指/滚轮缩放</div>
   <div id="stage" tabindex="0" role="application"
-       aria-label="AI办公室场景：左右拖动可360度旋转视角，上下拖动调整俯角，双指捏合缩放，点击小人查看详情。键盘方向键也可旋转。"></div>
+       aria-label="AI办公室场景：左右拖动可360度旋转视角，上下拖动调整俯角，双指捏合或鼠标滚轮缩放，点击小人查看详情。键盘方向键也可旋转。"></div>
   <div id="controls">
     <div class="ctlRow">
       <button id="btnMode" class="pill" type="button" aria-pressed="false"
@@ -3765,14 +3765,21 @@ function endPointer(ev,cancelled){
 }
 sceneWrap.addEventListener("pointerup",function(ev){ endPointer(ev,false); },{passive:true});
 sceneWrap.addEventListener("pointercancel",function(ev){ endPointer(ev,true); },{passive:true});
+/* 鼠标滚轮 / 触控板双指滚动缩放:悬停在场景卡上(含右上旋转/全景键
+   区域)滚轮向上放大、向下缩小,以鼠标位置为缩放中心(focalZoom 锚定,
+   建筑/人物/名牌同在 #stage 一体跟随不脱节),上下限 SCMIN~SCMAX
+   与双指捏合一致;目标值累积、cur 在 rAF 里插值,平滑跟手不跳变。
+   场景上滚轮一律 preventDefault,不带动整页滚动;鼠标移到场景外
+   本监听不触发,整页滚动照常。触控板双指滚动走同一 wheel 事件;
+   双指捏合在桌面浏览器同样以 ctrlKey 的 wheel 事件送达,一并生效。 */
 sceneWrap.addEventListener("wheel",function(ev){
-  if(isUiTarget(ev)) return;
-  if(!ev.ctrlKey&&!ev.metaKey) return; /* 普通滚轮 = 整页下滑看内容;Ctrl/⌘+滚轮才缩放场景 */
   ev.preventDefault();
   hideHint();
+  var dy=ev.deltaY||ev.deltaX; /* 纯横向滚动也按同一方向缩放,不留死区 */
+  if(!dy) return;
   viewTouched=true;
   cancelMotionKeepTarget();
-  var factor=Math.exp(-ev.deltaY*(ev.deltaMode?0.05:0.0016));
+  var factor=Math.exp(-dy*(ev.deltaMode?0.05:0.0016));
   focalZoom(tgt.sc*factor,wrapPoint(ev));
   ensureLoop();
 },{passive:false});
