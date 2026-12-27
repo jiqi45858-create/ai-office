@@ -1426,7 +1426,7 @@
 
  <!-- ① 统计条 -->
  <section class="sec" id="statsSec" aria-label="统计概览">
-   <div class="secHead"><h2>今日统计</h2><span class="secMeta">灵犀智销 AI · 销售实时联动 · v1.30</span></div>
+   <div class="secHead"><h2>今日统计</h2><span class="secMeta">灵犀智销 AI · 销售实时联动 · v1.31</span></div>
    <div class="kpiSummary" id="kpiSummary" aria-label="统计概览"></div>
  </section>
 
@@ -1594,7 +1594,7 @@
    </div>
  </section>
 
- <div id="pageFoot">AI 办公室 v1.30 · 自研品牌灵犀智销 AI · 十二人协作冲销售目标 · 往上滑回场景</div>
+ <div id="pageFoot">AI 办公室 v1.31 · 自研品牌灵犀智销 AI · 十二人协作冲销售目标 · 往上滑回场景</div>
 </div>
 <div id="toast" role="status" aria-live="polite"></div>
 <div id="baseConfirmBackdrop" hidden>
@@ -8615,7 +8615,7 @@ var PROVIDERS=[
  {id:"gpt",label:"ChatGPT",color:"#7d8b99",kind:"openai",
   base:"https://api.openai.com/v1",model:"gpt-4o-mini"},
  {id:"kimi",label:"Kimi",color:"#3b4470",kind:"openai",
-  base:"https://api.moonshot.cn/v1",model:"kimi-k3"}
+  base:"https://api.moonshot.cn/v1",model:"kimi-k3",fixedTemp:1} /* kimi-k3 只接受 temperature=1,传其他值接口返回 HTTP 400 */
 ];
 var FALLBACKS=[
  {id:"alex",label:"Alex（审批）",def:"qianwen"},
@@ -8988,6 +8988,7 @@ function callProvider(pid,system,prompt,callOpts){
   return confirmBaseHost(p.label,parsed,true).then(function(base){
   var history=(callOpts.history||[]).slice(-8);
   var temperature=(typeof callOpts.temperature==="number")?callOpts.temperature:0.7;
+  if(typeof p.fixedTemp==="number") temperature=p.fixedTemp; /* Kimi(kimi-k3)只允许 temperature=1,覆盖人格温度 */
   var maxTokens=callOpts.maxTokens||2048;
   var url,opts;
   if(p.kind==="gemini"){
