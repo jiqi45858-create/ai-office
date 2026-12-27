@@ -18,11 +18,21 @@ jobs:
         run: |
           mkdir -p android/app/src/main/assets
           cp index.html android/app/src/main/assets/index.html
-      - name: Build debug APK
+      - name: Decode release keystore
+        env:
+          KEYSTORE_BASE64: ${{ secrets.AI_OFFICE_KEYSTORE_BASE64 }}
+        run: |
+          echo "$KEYSTORE_BASE64" | base64 -d > "$RUNNER_TEMP/ai-office-release.jks"
+      - name: Build release APK
         working-directory: android
-        run: gradle assembleDebug --no-daemon
+        env:
+          AI_OFFICE_KEYSTORE: ${{ runner.temp }}/ai-office-release.jks
+          AI_OFFICE_KEYSTORE_PASSWORD: ${{ secrets.AI_OFFICE_KEYSTORE_PASSWORD }}
+          AI_OFFICE_KEY_ALIAS: ai-office
+          AI_OFFICE_KEY_PASSWORD: ${{ secrets.AI_OFFICE_KEYSTORE_PASSWORD }}
+        run: gradle assembleRelease --no-daemon
       - name: Rename APK
-        run: cp android/app/build/outputs/apk/debug/app-debug.apk AI-Office.apk
+        run: cp android/app/build/outputs/apk/release/app-release.apk AI-Office.apk
       - uses: actions/upload-artifact@v4
         with: { name: AI-Office-APK, path: AI-Office.apk }
       - name: Publish release
