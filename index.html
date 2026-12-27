@@ -1426,7 +1426,7 @@
 
  <!-- ① 统计条 -->
  <section class="sec" id="statsSec" aria-label="统计概览">
-   <div class="secHead"><h2>今日统计</h2><span class="secMeta">灵犀智销 AI · 销售实时联动 · v1.31</span></div>
+   <div class="secHead"><h2>今日统计</h2><span class="secMeta">灵犀智销 AI · 销售实时联动 · v1.32</span></div>
    <div class="kpiSummary" id="kpiSummary" aria-label="统计概览"></div>
  </section>
 
@@ -1594,7 +1594,7 @@
    </div>
  </section>
 
- <div id="pageFoot">AI 办公室 v1.31 · 自研品牌灵犀智销 AI · 十二人协作冲销售目标 · 往上滑回场景</div>
+ <div id="pageFoot">AI 办公室 v1.32 · 自研品牌灵犀智销 AI · 十二人协作冲销售目标 · 往上滑回场景</div>
 </div>
 <div id="toast" role="status" aria-live="polite"></div>
 <div id="baseConfirmBackdrop" hidden>
@@ -7987,8 +7987,41 @@ function cleanTopic(text){
      .replace(/[：:，,。！!？?\s]+/g," ").trim();
   return t||"本次主题";
 }
+/* 状态询问识别:「你在开会吗/在忙什么/在吗」是问现状,不是派人去谈话。
+   只有明确祈使(让/请/能去/去会议室聊聊等)才不算状态询问。 */
+function isStatusQueryText(text){
+  var t=String(text||"").trim();
+  var talkVerb=/谈谈|聊聊|谈一谈|聊一聊|谈一下|聊一下|当面谈|当面聊/.test(t);
+  var imperative=/(让|叫|派|麻烦|请(?!问))[^。！？?]{0,24}(去|谈|聊|集合|开会|汇报)/.test(t)
+    ||/(能|可以)(去|和|跟|与)/.test(t)
+    ||(/去(会议室|找|CEO办公室|总经理室|服务器间|休息区|开放工位|圆桌)/i.test(t)&&talkVerb);
+  if(imperative&&talkVerb) return false;
+  if(/在吗[？?。！!\s]*$/.test(t)||(/^在吗/.test(t)&&t.length<=10)) return true;
+  if(/在不在|在忙吗|你忙吗|忙不忙|是不是在(开会|忙|休息|工作)/.test(t)) return true;
+  if(/(^|[，,、：:\s])忙吗/.test(t)) return true;
+  if(/(在|正在)(忙什么|忙啥|干什么|干嘛|做什么|聊什么|谈什么|开什么会)/.test(t)) return true;
+  if(/(在|正在)[^？?]{0,12}(聊什么|谈什么)/.test(t)) return true;
+  if(/忙什么(呢|呀|啊)?[？?\s]*$/.test(t)) return true;
+  if(/(你|你们)(现在)?在(哪|哪里|哪儿|什么地方)/.test(t)) return true;
+  if(/(会议|会)(开完|结束)了?(吗|没|没有)/.test(t)) return true;
+  if(/去了吗|到了吗|去过[^？?]{0,8}吗/.test(t)) return true;
+  if(/现在(什么状态|在干嘛)|状态怎么样/.test(t)) return true;
+  if(/(会议室|休息区|服务器间)(现在)?(有人|空着|空吗)/.test(t)) return true;
+  /* 「开会吗/集合吗/在会议室吗」这类带「吗」的现状确认,不是召集命令;
+     真要召集会说「集合/开会吧/去会议室开会」,不带疑问语气。 */
+  if(!imperative&&/(开会中|开会|集合)(吗|么|了没|没有)/.test(t)) return true;
+  if(!imperative&&/(在|到)(会议室|工位|休息区|办公室)吗/.test(t)) return true;
+  if(!imperative&&/去(会议室|CEO办公室|总经理室|服务器间|休息区|开放工位|圆桌)(吗|么)/i.test(t)) return true;
+  if(!imperative&&/(你|你们)(现在)?(在|正在)[^？?吗]{0,8}吗/.test(t)) return true;
+  return false;
+}
+function hasTalkVerb(text){
+  return /谈谈|聊聊|谈一谈|聊一聊|谈一下|聊一下|当面谈|当面聊|面谈|进行对话|对话一下|讨论一下|商量一下/.test(String(text||""));
+}
 function parseCommand(text,chipTarget,mode){
   var allExplicit=/所有人|全员|大家|每个人|全部成员|所有成员|全体/.test(text);
+  var statusQuery=isStatusQueryText(text);
+  var talkVerb=hasTalkVerb(text);
   var mentions=findMentions(text);
   var actors=[], destMember=null, destSpot=null, destLabel="";
   /* 目的地:地点词优先 */
@@ -8005,10 +8038,18 @@ function parseCommand(text,chipTarget,mode){
   }else if(mentions.length){
     var first=mentions[0];
     var before=text.slice(Math.max(0,first.idx-4),first.idx);
-    var destFirst=/去找|去|到|找|向|给$/.test(before)&&!/命令|让|请|叫/.test(text.slice(0,first.idx));
+    /* 已选中成员时说「你能和DeepSeek谈谈吗/你和DeepSeek在聊什么」:
+       被点名的是谈话对方,执行者是选中的那位,不是对方本人 */
+    var chipTalkDest=chipTarget&&chipTarget!=="all"&&chipTarget!==first.id
+      &&(talkVerb||statusQuery)&&/(和|跟|与)$/.test(before);
+    var destFirst=chipTalkDest
+      ||(/去找|去|到|找|向|给$/.test(before)&&!/命令|让|请|叫/.test(text.slice(0,first.idx)));
     if(destFirst&&chipTarget&&chipTarget!=="all"){
       actors=[chipTarget];
-      if(!destMember&&!destSpot){ destMember=first.id; destLabel=memberById(first.id).name+"工位"; }
+      if(!destMember){
+        destMember=first.id;
+        if(!destSpot) destLabel=memberById(first.id).name+"工位";
+      }
     }else{
       actors=[first.id];
       /* 「豆包和千问一起…」多执行者 */
@@ -8029,10 +8070,23 @@ function parseCommand(text,chipTarget,mode){
   if(destMember&&actors.length===1&&actors[0]===destMember&&destLabel.indexOf("办公室")<0&&destLabel.indexOf("总经理室")<0){
     destMember=null; destLabel="";
   }
+  /* 两人谈话:「让Kimi和DeepSeek谈谈」里第二位是谈话对方,不是共同执行者 */
+  if(talkVerb&&!statusQuery&&actors.length>1){
+    destMember=actors[1];
+    actors=[actors[0]];
+    if(!destSpot) destLabel=memberById(destMember).name+"工位";
+  }
+  if(statusQuery){
+    /* 状态询问只由被点名者直接答复,不前往任何地点、不拉第三人谈话 */
+    destMember=null; destSpot=null; destLabel="";
+    if(actors.length>1) actors=[actors[0]];
+  }
   var moveWord=/去一趟|去一下|前往|过去|集合|开会|谈方案|谈话|聊聊|串门|拜访|汇报|提交|送到|送去|去找|去/.test(text);
-  var sales=isSalesCommandText(text);
+  var sales=!statusQuery&&isSalesCommandText(text);
   var action;
-  if(sales) action="work"; /* 推销指令走销售引擎真实开单,不当普通谈话/流水线 */
+  if(statusQuery) action="qa"; /* 疑问句/状态询问按答疑处理,绝不触发会议室谈话 */
+  else if(sales) action="work"; /* 推销指令走销售引擎真实开单,不当普通谈话/流水线 */
+  else if(talkVerb&&(destMember||destSpot)) action="move"; /* 明确谈话意图且对方/地点明确才谈话 */
   else if((destMember||destSpot)&&moveWord) action="move";
   else if(/开会|集合/.test(text)){ action="move"; destSpot=destSpot||"meeting"; destLabel=destLabel||"会议室"; }
   else if(mode==="qa") action="qa";
@@ -8041,10 +8095,10 @@ function parseCommand(text,chipTarget,mode){
   var colon=text.search(/[：:]/);
   if(colon>=0) material=text.slice(colon+1).trim();
   return {
-    text:text,mode:mode,allExplicit:allExplicit,actors:actors,
+    text:text,mode:statusQuery?"qa":mode,allExplicit:allExplicit,actors:actors,
     actor:actors[0],destMember:destMember,destSpot:destSpot,destLabel:destLabel,
     action:action,topic:cleanTopic(text),material:material,
-    sales:sales,brandQuery:isBrandQueryText(text)
+    sales:sales,brandQuery:isBrandQueryText(text),statusQuery:statusQuery
   };
 }
 function actorLabel(p){
@@ -8483,7 +8537,10 @@ function processQueue(){
     run=Promise.reject(e);
   }
   Promise.resolve(run).then(function(v){
-    if(v===false){
+    if(v==="needsKey"){
+      setHint("谈话还差 Key：按记录区提示填任意一位成员的 Key 后重发，或切演示模式。这次没有生成谈话记录。","warn");
+      showToast("还差 Key，提示在记录区",true);
+    }else if(v===false){
       setHint("指令已处理，但有失败项，原因已原样显示在记录区，修好后可重新发送。","warn");
       showToast("有失败项，原因在记录区",true);
     }else{
@@ -8506,7 +8563,7 @@ function dispatch(){
   var parsed=parseCommand(text,selectedTarget,selectedMode);
   if(parsed.actor!=="all") selectTarget(parsed.actor);
   else selectTarget("all");
-  var cmd={text:text,mode:selectedMode,api:apiMode,parsed:parsed};
+  var cmd={text:text,mode:parsed.mode,api:apiMode,parsed:parsed};
   /* 业绩接单计数:谁接了这单先记上,完成/失败再结算 KPI */
   (function(){
     var ids;
@@ -8517,8 +8574,8 @@ function dispatch(){
       else if(parsed.allExplicit||parsed.mode==="qa")
         ids=["keenable","kimi","gemini","deepseek","qianwen","doubao","github","workbuddy","altare","gpt","alex","muse"];
       else ids=PIPELINE.map(function(st){return st.id;}).concat(["muse"]);
-    }else if(parsed.actor==="muse"&&apiMode){
-      /* API 模式点名 CEO = 全员流水线,五棒+CEO 都算接单 */
+    }else if(parsed.actor==="muse"&&apiMode&&!parsed.statusQuery){
+      /* API 模式点名 CEO = 全员流水线,五棒+CEO 都算接单;状态询问只算 CEO 本人 */
       ids=PIPELINE.map(function(st){return st.id;}).concat(["muse"]);
     }else{
       ids=parsed.actors.slice();
@@ -9335,8 +9392,22 @@ function generateDialogueApi(p,actorId,destId,destName){
     return lines;
   });
 }
+/* 谈话对方 Key 预检:对方没填 Key 时先改选已填 Key 的成员,
+   不先烧本人一次调用、轮到对方才报错失败 */
+function memberHasApiKey(mid){
+  return !!providerKey(providerForMember(mid));
+}
+function pickTalkPartner(actorId,origId){
+  var order=["deepseek","qianwen","doubao","gemini","kimi","gpt",
+    "keenable","alex","github","workbuddy","altare","muse"];
+  for(var i=0;i<order.length;i++){
+    var id=order[i];
+    if(id!==actorId&&id!==origId&&memberHasApiKey(id)) return id;
+  }
+  return null;
+}
 function moveApi(p){
-  var anyFail=false;
+  var anyFail=false, needsKey=false;
   var chain=Promise.resolve();
   p.actors.forEach(function(id){
     chain=chain.then(function(){
@@ -9346,14 +9417,68 @@ function moveApi(p){
       activateMember(m,thinkLine(id,p.text),API_TIMEOUT_MS);
       var destId, destName, to=null, spot=null, host=null;
       if(p.destMember&&p.destMember!==id){
-        to=memberById(p.destMember); destId=p.destMember; destName=to.name;
+        to=memberById(p.destMember); destId=p.destMember;
       }else{
         spot=p.destSpot||"meeting";
         host=spot==="server"?memberById("altare"):(spot==="rest"?memberById("doubao"):memberById("muse"));
-        destId=host.id; destName=p.destLabel||host.name;
+        destId=host.id;
+      }
+      var origDestId=destId, origDestName=memberById(destId).name;
+      var swapped=false;
+      if(!memberHasApiKey(destId)){
+        var altId=pickTalkPartner(id,destId);
+        if(altId){
+          destId=altId; swapped=true;
+          if(to) to=memberById(altId); else host=memberById(altId);
+        }
+      }
+      destName=memberById(destId).name;
+      var swapNote=swapped
+        ?"原定谈话对方 "+origDestName+" 未填 Key，已自动改选 "+destName+" 参加谈话":"";
+      if(swapped){
+        m.task="老板指令：去"+(spot?(p.destLabel||"目的地"):destName+"工位")
+          +"和"+destName+"谈「"+trunc(p.topic,30)+"」（API模式）";
+        renderTaskBoard();
+        showToast(swapNote,false,2600);
       }
       var info=apiMetaFor(id), t=targetById(id);
-      var r=addApiRow(m.name,"谈话纪要",t.color,info.meta+" · 双方模型轮流生成对话");
+      var partnerInfo=apiMetaFor(destId);
+      /* 本人或对方仍缺 Key:只提示填 Key/切演示,不生成失败记录、不扣分 */
+      if(!memberHasApiKey(id)||!memberHasApiKey(destId)){
+        needsKey=true;
+        var actorProv=providerById(providerForMember(id));
+        var destProv=providerById(providerForMember(origDestId));
+        var msg;
+        if(!memberHasApiKey(id)&&!memberHasApiKey(destId)){
+          msg="老板，这次谈话还开不起来："+m.name+" 本人（"+actorProv.label+"）和谈话对方都还没填 Key。"
+            +"\n请点「API 设置」填好 "+m.name+" 的 Key，再填任意一位其他成员的 Key，然后重新发送这条指令；"
+            +"或者切到演示模式，谈话会用人格模拟进行。"
+            +"\n这次没有生成谈话记录，也没有假装谈过。";
+        }else if(!memberHasApiKey(id)){
+          msg="老板，这次谈话还差 "+m.name+" 本人的 Key（"+actorProv.label+"）。"
+            +"\n请点「API 设置」填好后重新发送这条指令；或者切到演示模式，谈话会用人格模拟进行。"
+            +"\n这次没有生成谈话记录，也没有假装谈过。";
+        }else{
+          msg="老板，这次谈话需要两个人："+m.name+" 的 Key 已填，但除他以外还没有其他成员填 Key，原定对方 "
+            +origDestName+"（"+destProv.label+"）也没填。"
+            +"\n请点「API 设置」再填任意一位成员的 Key（比如 "+destProv.label+" 的），然后重新发送这条指令；"
+            +"或者切到演示模式，谈话会用人格模拟进行。"
+            +"\n这次没有生成谈话记录，也没有假装谈过。";
+        }
+        var pr=addApiRow(m.name,"谈话提示",t.color,
+          info.meta+" · 谈话对方："+destName+"（"+partnerInfo.meta+"）");
+        setRowResult(pr,msg);
+        m.task="老板指令：谈话待填 Key 后重发（"+trunc(p.topic,24)+"）";
+        renderTaskBoard();
+        showBubble(m,"还差 Key，填好我再去谈。",3200);
+        focusMissingKey(!memberHasApiKey(id)
+          ?providerForMember(id):providerForMember(origDestId));
+        showLogArea();
+        return null;
+      }
+      var r=addApiRow(m.name,"谈话纪要",t.color,info.meta
+        +" · 谈话对方："+destName+"（"+partnerInfo.meta+"）"
+        +(swapped?" · "+swapNote:"")+" · 双方模型轮流生成对话");
       setRowProgress(r,thinkLine(id,p.text)+"（正在由双方模型生成对话…）");
       showLogArea();
       return generateDialogueApi(p,id,destId,destName).then(function(lines){
@@ -9363,7 +9488,8 @@ function moveApi(p){
         var transcript=lines.map(function(l){
           return (l[0]===0?m.name:memberById(destId).name)+"："+l[1];
         }).join("\n");
-        setRowResult(r,"【谈话实录 · 双方模型生成】\n"+transcript);
+        setRowResult(r,(swapped?"（"+swapNote+"。）\n":"")
+          +"【谈话实录 · 双方模型生成】\n"+transcript);
         showLogArea();
         if(to) return goVisitDialogue(m,to,lines);
         return goSpotDialogue(m,spot,lines,host);
@@ -9379,7 +9505,7 @@ function moveApi(p){
       });
     });
   });
-  return chain.then(function(){ return !anyFail; });
+  return chain.then(function(){ return needsKey?"needsKey":!anyFail; });
 }
 function singleApi(p){
   var anyFail=false;
@@ -9416,6 +9542,7 @@ function runApiCommand(cmd){
   if(p.allExplicit||(p.actor==="all"&&p.mode==="qa")){
     return allReplyApi(p);
   }
+  if(p.statusQuery) return singleApi(p); /* 状态询问由被点名者直接答,不走流水线/谈话 */
   if(p.actor==="all"||p.actor==="muse"){
     return new Promise(function(resolve){ runPipelineApi(cmd.text,resolve); });
   }
