@@ -1426,7 +1426,7 @@
 
  <!-- ① 统计条 -->
  <section class="sec" id="statsSec" aria-label="统计概览">
-   <div class="secHead"><h2>今日统计</h2><span class="secMeta">灵犀智销 AI · 销售实时联动 · v1.32</span></div>
+   <div class="secHead"><h2>今日统计</h2><span class="secMeta">灵犀智销 AI · 销售实时联动 · v1.33</span></div>
    <div class="kpiSummary" id="kpiSummary" aria-label="统计概览"></div>
  </section>
 
@@ -1594,7 +1594,7 @@
    </div>
  </section>
 
- <div id="pageFoot">AI 办公室 v1.32 · 自研品牌灵犀智销 AI · 十二人协作冲销售目标 · 往上滑回场景</div>
+ <div id="pageFoot">AI 办公室 v1.33 · 自研品牌灵犀智销 AI · 十二人协作冲销售目标 · 往上滑回场景</div>
 </div>
 <div id="toast" role="status" aria-live="polite"></div>
 <div id="baseConfirmBackdrop" hidden>
@@ -8032,19 +8032,41 @@ function parseCommand(text,chipTarget,mode){
   else if(/休息区|沙发/.test(text)){ destSpot="rest"; destLabel="休息区"; }
   else if(/开放工位/.test(text)){ destSpot="round"; destLabel="开放工位"; }
   else if(/圆桌/.test(text)){ destSpot="round"; destLabel="圆桌"; }
-  /* 被命令者:文本点名优先;「去找X」句式里 X 是目的地不是执行者 */
+  /* 被命令者:老板点选的成员(chip 选中态,非全员)优先级最高,正文里
+     提到的其他成员只是话题对象,不得改派——选中 Kimi 问「你跟豆包是
+     什么关系」必须由 Kimi 答复;正文以「豆包，…/让豆包…」开头也以
+     选中成员为准。只有未点选具体成员(全员/默认)时才用正文点名决定
+     收件人。例外:明确「让Kimi和DeepSeek谈谈」的双人谈话,双方识别
+     不受影响。「去找X」句式里 X 是目的地不是执行者。 */
+  var chipSelected=!!(chipTarget&&chipTarget!=="all");
+  var talkPair=talkVerb&&!statusQuery&&mentions.length>1
+    &&/和|、|与|跟/.test(text.slice(mentions[0].idx+mentions[0].name.length,mentions[1].idx))
+    &&(mentions[1].idx-(mentions[0].idx+mentions[0].name.length))<=3;
   if(allExplicit){
     actors=["all"];
+  }else if(chipSelected&&!talkPair){
+    actors=[chipTarget];
+    /* 选中成员仍可被派去找人谈话:「你能和DeepSeek谈谈吗/去找豆包汇报」
+       里被点名的是谈话对方/目的地;其余提及(话题对象)不设目的地 */
+    for(var mi=0;mi<mentions.length;mi++){
+      var mm=mentions[mi];
+      if(mm.id===chipTarget) continue;
+      var mBefore=text.slice(Math.max(0,mm.idx-4),mm.idx);
+      var isTalkDest=(talkVerb||statusQuery)&&/(和|跟|与)$/.test(mBefore);
+      var isMoveDest=/(去找|去|到|找|向|给)$/.test(mBefore);
+      if(isTalkDest||isMoveDest){
+        if(!destMember){
+          destMember=mm.id;
+          if(!destSpot) destLabel=memberById(mm.id).name+"工位";
+        }
+        break;
+      }
+    }
   }else if(mentions.length){
     var first=mentions[0];
     var before=text.slice(Math.max(0,first.idx-4),first.idx);
-    /* 已选中成员时说「你能和DeepSeek谈谈吗/你和DeepSeek在聊什么」:
-       被点名的是谈话对方,执行者是选中的那位,不是对方本人 */
-    var chipTalkDest=chipTarget&&chipTarget!=="all"&&chipTarget!==first.id
-      &&(talkVerb||statusQuery)&&/(和|跟|与)$/.test(before);
-    var destFirst=chipTalkDest
-      ||(/去找|去|到|找|向|给$/.test(before)&&!/命令|让|请|叫/.test(text.slice(0,first.idx)));
-    if(destFirst&&chipTarget&&chipTarget!=="all"){
+    var destFirst=(/去找|去|到|找|向|给$/.test(before)&&!/命令|让|请|叫/.test(text.slice(0,first.idx)));
+    if(destFirst&&chipSelected){
       actors=[chipTarget];
       if(!destMember){
         destMember=first.id;
