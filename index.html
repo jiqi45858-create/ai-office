@@ -91,6 +91,7 @@
   .tag.teal{background:#0e9b8a;color:#fff}
   .tag.github{background:#24292f;color:#fff;font-weight:700;box-shadow:0 3px 10px rgba(36,41,47,.4),inset 0 0 0 1px rgba(255,255,255,.35)}
   .tag.keen{background:#0b8a5f;color:#fff;font-weight:700;box-shadow:0 3px 10px rgba(11,138,95,.4),inset 0 0 0 1px rgba(255,255,255,.35)}
+  .tag.kimi{background:#232946;color:#fff;font-weight:700;box-shadow:0 3px 10px rgba(35,41,70,.45),inset 0 0 0 1px rgba(255,217,104,.55)}
   .tag.zone{z-index:4;font-weight:500;color:#7a6f5c;padding:2px 7px;min-height:20px;font-size:clamp(9px,.92vw,11.5px);box-shadow:0 1px 5px rgba(120,100,60,.16)}
   .tag.selected{outline:2px solid #f0a13c;outline-offset:1px}
   .tag.ceo::after{
@@ -811,7 +812,7 @@
     #boardActions{display:grid;grid-template-columns:1fr 1fr;gap:8px;margin-top:0}
     #boardActions button{min-height:0;height:36px;padding:0 8px;font-size:13.5px;
       display:inline-flex;align-items:center;justify-content:center}
-    /* 成员 chips:6 列网格,全员+十一人共 12 个正好两行排满,等高对齐;
+    /* 成员 chips:6 列网格,全员+十二人共 12 个正好两行排满,等高对齐;
        列宽按各列最长名字加权(WorkBuddy 列最宽、DeepSeek/Keenable 列次之),
        360px 窄屏下长名也完整在框内,不贴边不裁切 */
     #memberChips{display:grid;grid-template-columns:1.34fr .92fr 1.28fr .78fr 1.02fr 1.14fr;gap:5px;margin-top:0}
@@ -1425,7 +1426,7 @@
 
  <!-- ① 统计条 -->
  <section class="sec" id="statsSec" aria-label="统计概览">
-   <div class="secHead"><h2>今日统计</h2><span class="secMeta">灵犀智销 AI · 销售实时联动</span></div>
+   <div class="secHead"><h2>今日统计</h2><span class="secMeta">灵犀智销 AI · 销售实时联动 · v1.30</span></div>
    <div class="kpiSummary" id="kpiSummary" aria-label="统计概览"></div>
  </section>
 
@@ -1496,9 +1497,9 @@
      <div class="goalNums" id="brandGoalNums"></div>
    </div>
    <div class="brandStats" id="brandStats" aria-label="累计营业额统计"></div>
-   <div class="salesSubHead">十一人销售排行榜<span class="meta">本周期销售额 · 点一行看个人详情</span></div>
+   <div class="salesSubHead">十二人销售排行榜<span class="meta">本周期销售额 · 点一行看个人详情</span></div>
    <div class="salesHead" aria-hidden="true"><span>名次</span><span>成员 · 销售打法</span><span class="hNum">销售额</span><span class="hNum">订单</span><span class="hNum">转化率</span><span class="hNum">占比</span></div>
-   <div id="salesRankList" role="list" aria-label="十一人销售排行榜"></div>
+   <div id="salesRankList" role="list" aria-label="十二人销售排行榜"></div>
    <div class="salesSubHead">最近销售动态<span class="meta">自动运营实时产生线索、跟进与成交 · 老板指令也可插队开单</span></div>
    <div id="salesFeedList" aria-label="最近销售动态"></div>
    <div class="brandNote" id="brandNote"></div>
@@ -1549,7 +1550,7 @@
 
  <!-- ⑤ 员工工位 -->
  <section class="sec" id="deskSec" aria-label="员工工位">
-   <div class="secHead"><h2>员工工位</h2><span class="secMeta">11 人在岗</span></div>
+   <div class="secHead"><h2>员工工位</h2><span class="secMeta">12 人在岗</span></div>
    <div id="legend" aria-label="状态图例">
      <span class="item"><span class="d" style="background:#35c759"></span>空闲</span>
      <span class="item"><span class="d" style="background:#f5a623"></span>工作中</span>
@@ -1578,7 +1579,7 @@
     <div class="apiSetHead"><strong>API 设置</strong>
       <button id="btnApiClose" type="button" aria-label="关闭 API 设置">✕</button>
     </div>
-    <div class="apiWarn">🔑 Key 只存在本页内存里、不落盘，刷新或关闭页面后需重新填写，不会上传、不会进开源代码。（营业额不同：它实时保存在本机，退出后也会持续销售、回来补齐到账。）调用会消耗你各服务商账户的额度；不用时点下方「清除全部 Key」。Keenable 是搜索接口（非大模型）：只在老板派活/提问、轮到她答复时先真检索再生成答复并标注来源，自动运营不调用、不烧她的额度；没填她的 Key 时走免 Key 公共层并在答复里标注。</div>
+    <div class="apiWarn">🔑 Key 只存在本页内存里、不落盘，刷新或关闭页面后需重新填写，不会上传、不会进开源代码。（营业额不同：它实时保存在本机，退出后也会持续销售、回来补齐到账。）调用会消耗你各服务商账户的额度；不用时点下方「清除全部 Key」。Kimi（月之暗面）与豆包、DeepSeek、千问、Gemini、ChatGPT 并列，填好 Key 后本人真身答复。Keenable 是搜索接口（非大模型）：只在老板派活/提问、轮到她答复时先真检索再生成答复并标注来源，自动运营不调用、不烧她的额度；没填她的 Key 时走免 Key 公共层并在答复里标注。</div>
     <div class="provGrid" id="provGrid"></div>
     <div class="fbTitle">无专属模型的员工 · 后备/生成模型（复用上面已填的 Key；Keenable 用它把检索结果写成答复）</div>
     <div class="fbGrid" id="fbGrid"></div>
@@ -1593,7 +1594,7 @@
    </div>
  </section>
 
- <div id="pageFoot">AI 办公室 · 自研品牌灵犀智销 AI · 十一人协作冲销售目标 · 往上滑回场景</div>
+ <div id="pageFoot">AI 办公室 v1.30 · 自研品牌灵犀智销 AI · 十二人协作冲销售目标 · 往上滑回场景</div>
 </div>
 <div id="toast" role="status" aria-live="polite"></div>
 <div id="baseConfirmBackdrop" hidden>
@@ -1849,9 +1850,10 @@ var members=[
  {id:"workbuddy",name:"WorkBuddy",tag:"WorkBuddy",area:"开放工位",u:0.465,v:0.64,hair:"#4a7a44",tagDy:-58,style:"cap",shirt:"#e7f4e2",skin:"#ffd9b8",desc:"埋头干活型，负责把任务一项项落地推进。"},
  {id:"doubao",name:"豆包",tag:"豆包 · 润色",area:"靠窗工位",u:0.465,v:0.415,hair:"#e8873a",tagDy:-80,style:"bun",shirt:"#fdeeda",skin:"#ffe3c9",desc:"负责文字润色，让文案更通顺自然；亲和力满分，也负责沟通和日常陪聊。"},
  {id:"deepseek",name:"DeepSeek",tag:"DeepSeek",area:"靠窗工位",u:0.655,v:0.415,hair:"#2c3e70",tagDy:-64,style:"spiky",shirt:"#dfe8fb",skin:"#ffd9b8",desc:"深度推理担当，难题先过他这一关。"},
- {id:"gpt",name:"ChatGPT",tag:"ChatGPT · 见习顾问",area:"见习顾问（待充值上岗）· 开放工位",u:0.465,v:0.865,hair:"#7d8b99",tagDy:-66,style:"short",shirt:"#dff0ee",skin:"#ffd9b8",desc:"Key 已接通，但 OpenAI 账户还没充值，至今没有产出，先定为见习顾问观摩学习；等账户充值后重新考核，再定正式岗位。"},
+ {id:"gpt",name:"ChatGPT",tag:"ChatGPT · 见习顾问",area:"见习顾问（待充值上岗）· 开放工位",u:0.375,v:0.865,hair:"#7d8b99",tagDy:-66,style:"short",shirt:"#dff0ee",skin:"#ffd9b8",desc:"Key 已接通，但 OpenAI 账户还没充值，至今没有产出，先定为见习顾问观摩学习；等账户充值后重新考核，再定正式岗位。"},
  {id:"github",name:"GitHub",tag:"GitHub · 开源代码",cls:"github",area:"开放工位 · 新朋友",u:0.655,v:0.64,hair:"#24292f",tagDy:-97,style:"spiky",shirt:"#24292f",skin:"#ffd9b8",desc:"欢迎新朋友 GitHub 加入办公室！负责开源代码：维护开源仓库、跟进开源项目，把好用的代码和文档整理出来分享给大家。"},
- {id:"keenable",name:"Keenable",tag:"Keenable · 情报检索",cls:"keen",area:"开放工位 · 情报检索",u:0.655,v:0.865,hair:"#0ea47a",tagDy:-76,style:"bob",shirt:"#e2f7ee",skin:"#ffe3c9",desc:"欢迎新成员 Keenable 加入办公室！负责情报检索：上网搜资料、查价格查新闻、抓网页正文，先查证再下结论，给全员提供实时依据；销售上负责市场情报与竞品线索。"},
+ {id:"keenable",name:"Keenable",tag:"Keenable · 情报检索",cls:"keen",area:"开放工位 · 情报检索",u:0.515,v:0.865,hair:"#0ea47a",tagDy:-76,style:"bob",shirt:"#e2f7ee",skin:"#ffe3c9",desc:"欢迎新成员 Keenable 加入办公室！负责情报检索：上网搜资料、查价格查新闻、抓网页正文，先查证再下结论，给全员提供实时依据；销售上负责市场情报与竞品线索。"},
+ {id:"kimi",name:"Kimi",tag:"Kimi · 资料研读",cls:"kimi",area:"开放工位 · 资料研读",u:0.655,v:0.865,hair:"#232946",tagDy:-76,style:"short",shirt:"#e6e9f7",skin:"#ffe3c9",desc:"欢迎新成员 Kimi（月之暗面）加入办公室！负责资料研读：长文本研读、资料消化与客户背景调研，再厚的文档也能啃完提炼成要点；销售上负责大客户资料研读与方案素材。"},
  {id:"altare",name:"Altare",tag:"Altare",area:"服务器间",u:0.848,v:0.545,hair:"#ece7db",style:"spiky",shirt:"#f4f1ea",skin:"#ffe3c9",standing:true,desc:"守着服务器间，盯着机柜和副屏，保障系统稳定运行。"}
 ];
 /* CEO Muse 分配的任务:每人一项,绝不闲着 */
@@ -1866,7 +1868,8 @@ var TASK_POOL={
   deepseek:["投放数据分析：用 ROI 测算说服客户签灵犀智销","拆解难题的逻辑链，给出结论依据","复核关键数据与推理，排查漏洞"],
   github:["开源/开发者渠道：推灵犀智销 AI 接入示例获客","跟进开源项目动态，评估可引入的代码","维护开源仓库，处理 Issue 与文档更新"],
   altare:["续费与系统保障：盯续费单和灵犀智销稳定性","检查副屏数据，处理异常告警","巡检机柜温度与负载，记录日志"],
-  keenable:["市场情报与竞品线索：检索竞品动态与价格，给销售备实时依据","上网搜资料、查新闻抓网页，核实后再同步全员","盯行业热点与客户公开信息，整理成情报简报"]
+  keenable:["市场情报与竞品线索：检索竞品动态与价格，给销售备实时依据","上网搜资料、查新闻抓网页，核实后再同步全员","盯行业热点与客户公开信息，整理成情报简报"],
+  kimi:["大客户资料研读与方案素材：研读客户背景资料，提炼方案要点","长文本研读：啃完厚文档，消化成条理化摘要同步全员","客户背景调研：梳理客户资料与需求，备齐谈判素材"]
 };
 members.forEach(function(m){
   m.status="working"; /* 全员工作中,无人闲着 */
@@ -1885,7 +1888,7 @@ members.forEach(function(m){
    刷新/退出重进恢复,不重置。 */
 var DOMAIN_LABEL={polish:"润色",analysis:"深度分析",qa:"答疑整理",design:"方案设计",
   code:"开源代码",execute:"执行跟进",patrol:"服务器巡检",approve:"审批把关",
-  coordinate:"统筹协调",general:"综合任务",intel:"情报检索"};
+  coordinate:"统筹协调",general:"综合任务",intel:"情报检索",research:"资料研读"};
 var ABILITY={
   muse:{role:"CEO · 统筹分配",color:"#8a4fb8",base:86,ability:92,growth:0.70,stability:0.90,
     tags:["统筹全局","拍板果断"],main:"coordinate",
@@ -1919,7 +1922,10 @@ var ABILITY={
     skills:{patrol:1,code:0.6,analysis:0.62,execute:0.66,general:0.62,qa:0.55,approve:0.5,coordinate:0.45,design:0.35,polish:0.32}},
   keenable:{role:"情报检索",color:"#0b8a5f",base:81,ability:88,growth:0.85,stability:0.91,
     tags:["查证再下结论","来源标注清"],main:"intel",
-    skills:{intel:1,qa:0.78,analysis:0.72,general:0.74,execute:0.6,polish:0.55,design:0.5,coordinate:0.55,approve:0.5,code:0.45,patrol:0.35}}
+    skills:{intel:1,qa:0.78,analysis:0.72,general:0.74,execute:0.6,polish:0.55,design:0.5,coordinate:0.55,approve:0.5,code:0.45,patrol:0.35}},
+  kimi:{role:"资料研读",color:"#3b4470",base:82,ability:89,growth:0.80,stability:0.92,
+    tags:["长文本研读","提炼要点准"],main:"research",
+    skills:{research:1,qa:0.8,analysis:0.74,general:0.76,polish:0.62,execute:0.58,design:0.5,coordinate:0.55,approve:0.52,code:0.45,patrol:0.3,intel:0.66}}
 };
 /* ===== 自有品牌与销售系统:灵犀智销 AI =====
    业绩以推销自研品牌的销售额为准。每人销售能力档案与角色匹配:
@@ -1971,7 +1977,10 @@ var SALES_PROFILE={
     pitch:"我用顾问框架帮客户权衡利弊,见习期我学得快,每一单都复盘"},
   keenable:{channel:"市场情报与竞品线索",skill:85,conv:0.44,weights:[0.30,0.48,0.22],
     qty:[[2,5],[1,2],[1,1]],clients:["关注竞品动态的品牌商家","电商团队","本地生活连锁","新消费品牌"],
-    pitch:"我先把竞品价格和市场动态查清摆在桌上,客户一看实时数据,就知道灵犀智销值在哪"}
+    pitch:"我先把竞品价格和市场动态查清摆在桌上,客户一看实时数据,就知道灵犀智销值在哪"},
+  kimi:{channel:"大客户资料研读与方案素材",skill:86,conv:0.45,weights:[0.22,0.50,0.28],
+    qty:[[1,4],[1,3],[1,1]],clients:["企业市场部","品牌商家","教育集团","连锁品牌总部"],
+    pitch:"我先把客户的背景资料和历史需求研读透,方案素材句句对着他们的痛点,谈起来句句在点上"}
 };
 var SALES_FAIL_REASONS=["客户预算还没批下来,要等下个预算周期","客户已有竞品在用,想先对比一轮效果",
   "决策人出差,内部评审排到了下周","客户对投放效果还要再验证,约了试点后再谈",
@@ -2001,7 +2010,7 @@ function salesFreshState(){
    老板要求:没完成不要重置、要实时的、刷新或退出不能重置,
    只有营业额完成才重置本周期并重新定营业额。
    存:周期序号/目标/本周期已卖/累计营业额/已完成周期/历史/最近动态/
-      待庆祝/十一人各自销售额·订单·尝试(转化率),以及 KPI(见 kpiLoad)。
+      待庆祝/十二人各自销售额·订单·尝试(转化率),以及 KPI(见 kpiLoad)。
    每次成交与状态变化立即落盘;打开/刷新/退出重进先恢复再开工。
    API Key 不进存档(仍只存本页内存)。存储不可用(隐私模式等)降级内存并提示。 */
 var SALES_STORE_KEY="ai-office-lingxi-sales-v1";
@@ -2100,7 +2109,7 @@ function sanitizeSalesState(raw){
     d.lastAt=storeNum(sm.lastAt,0,0);
     cycleSum+=d.cycleAmount; totalSum+=d.totalAmount;
   });
-  /* 总额以十一人明细之和为准,保证进度条/排行榜/累计三处永远对得上 */
+  /* 总额以十二人明细之和为准,保证进度条/排行榜/累计三处永远对得上 */
   st.cycleAmount=anyMember?cycleSum:storeNum(raw.cycleAmount,0,0);
   st.totalAmount=anyMember?Math.max(totalSum,st.cycleAmount)
     :Math.max(st.cycleAmount,storeNum(raw.totalAmount,0,0));
@@ -2424,9 +2433,10 @@ function flushCelebrations(){
         workbuddy:"地推没白跑！下一周期待办我已经排上了，冲 "+fmtMoney(c.nextTarget)+"！",
         altare:"系统稳、续费稳，本周期达成。下一周期保障继续拉满。",
         keenable:"情报没白查！竞品动态都给销售备齐了，下一周期继续盯。",
+        kimi:"资料研读没白做！大客户背景摸透了，下一周期方案素材我继续备齐。",
         gpt:"见习期能参与达成太荣幸了，我复盘完下一周期卖得更好。"
       };
-      var order=["muse","alex","doubao","gemini","qianwen","deepseek","workbuddy","github","keenable","altare","gpt"];
+      var order=["muse","alex","doubao","gemini","qianwen","deepseek","workbuddy","github","keenable","kimi","altare","gpt"];
       order.forEach(function(id,i){
         setTimeout(function(){
           if(typeof showBubble==="function") showBubble(memberById(id),lines[id],4200);
@@ -2580,6 +2590,7 @@ function brandAnswerCore(id,A){
     workbuddy:"地推进度我报实数：门店一家家跑，意向池里还有客户在跟进，量会继续上",
     altare:"状态指标正常：续费单稳、系统稳，销售额的底盘不会晃",
     keenable:"我查过竞品价格和市场动态：咱们的定价有竞争力，情报都给销售备齐了",
+    kimi:"我研读过大客户的背景资料：他们的需求和预算节点都摸清了，方案素材对着痛点备，转化有底",
     gpt:"顾问式看：当前进度和剩余目标的差距，要靠转化率提升而不是盲目加量来补，我还在加速学习"
   }[id]||"";
   var direct;
@@ -2628,7 +2639,7 @@ function brandDataForApi(id){
     +(salesStorageOk?"营业额实时保存在本机，刷新不丢、退出期间持续销售回来补齐，只有达成目标才清本周期重定，累计保留；换设备/浏览器/清缓存是另一份数据。":"当前环境不允许本机保存，营业额刷新会重置。");
 }
 function runSalesCommand(p){
-  var allOrder=["muse","alex","gemini","doubao","qianwen","deepseek","workbuddy","github","keenable","altare","gpt"];
+  var allOrder=["muse","alex","gemini","doubao","qianwen","deepseek","workbuddy","github","keenable","kimi","altare","gpt"];
   var actors=p.actor==="all"?allOrder:p.actors.slice();
   var usedAmounts={}, roundTotal=0, roundOrders=0;
   if(typeof abortAutonomous==="function") abortAutonomous();
@@ -2745,7 +2756,7 @@ kpiLoad();
 /* ===== 离线持续销售:退出/切后台也卖,回来补齐到账 =====
    页面关掉后本机没有进程在跑,所以用时间锚点补算:离开时记下时刻,
    回来按离开时长×与在线相同的销售节奏(约每 30 秒一次成交尝试,
-   十一人按销售能力加权、概率/客单与在线完全同一套档案)逐单模拟入账,
+   十二人按销售能力加权、概率/客单与在线完全同一套档案)逐单模拟入账,
    周期达成照样结算重定目标。结果与页面一直开着卖等价,并出离线报告。
    暂停自动运营期间不补算;离开不足 45 秒(刷新等)不补;最多补算 7 天。 */
 var OFFLINE_MIN_MS=45000, OFFLINE_MAX_MS=7*24*3600*1000, OFFLINE_CLOSE_MS=30000;
@@ -2881,6 +2892,7 @@ function classifyDomain(text,fallback){
   if(/审批|批准|放行|把关|预算|打回/.test(t)) return "approve";
   if(/分析|风险|推理|漏洞|根因|为什么|数据依据/.test(t)) return "analysis";
   if(/方案|设计|创意|版式|活动策划|备选/.test(t)) return "design";
+  if(/长文本|长文|研读|背景调研|客户背景|方案素材|读完这|消化资料/.test(t)) return "research";
   if(/整理|清单|答疑|资料|要点|概念|归纳/.test(t)) return "qa";
   if(/执行|待办|跟进|落地|进度|核对|推进/.test(t)) return "execute";
   if(/统筹|分配|汇总|安排|全员|流水线|汇报|开会|集合|谈方案|协调/.test(t)) return "coordinate";
@@ -3241,6 +3253,8 @@ function character(m,idx){
   if(m.id==="muse") s+=circ([0,-24],3.4,"#c99ae0");
   if(m.id==="keenable") s+='<circle cx="-1" cy="-20" r="5.6" fill="rgba(255,255,255,.75)" stroke="#0b8a5f" stroke-width="2.2"/>'
     +line([3,-15.6],[7.4,-11.2],"#0b8a5f",2.6)+circ([-3,-22],1.5,"#bfe9d8");
+  if(m.id==="kimi") s+=circ([-1,-20],6.4,"#ffd968")+circ([1.6,-21.6],5.4,m.shirt)
+    +circ([7.5,-14],1.5,"#3b4470");
   if(m.id==="github") s+=circ([0,-19],7,"#ffffff")
     +'<polyline points="-2.6,-22.4 -5.4,-19 -2.6,-15.6" fill="none" stroke="#24292f" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round"/>'
     +'<polyline points="2.6,-22.4 5.4,-19 2.6,-15.6" fill="none" stroke="#24292f" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round"/>'
@@ -3461,7 +3475,7 @@ function wallBoardSvg(){
   /* 标题带 */
   s+='<path d="M9,20 Q9,9 20,9 L620,9 Q631,9 631,20 L631,80 L9,80 Z" fill="#14365c"/>'
     +T(28,48,"团队汇总表",44,"#ffffff",800)
-    +T(29,71,"灵犀智销 AI · 十一人实时排名 · 点按看完整表",20,"#bcd6ea",600)
+    +T(29,71,"灵犀智销 AI · 十二人实时排名 · 点按看完整表",20,"#bcd6ea",600)
     +T(612,44,fmtMoneyShort(tot.cycleAmount),38,"#ffd166",800,"end")
     +T(612,70,"本周期销售额 / 目标 "+fmtMoneyShort(tot.target),19,"#bcd6ea",600,"end");
   /* 表头 */
@@ -3472,24 +3486,24 @@ function wallBoardSvg(){
     +T(252,hy+21,"职位",21,"#47617a",800)
     +T(468,hy+21,"KPI",21,"#47617a",800,"end")
     +T(612,hy+21,"销售额（销名次）",21,"#47617a",800,"end");
-  /* 十一行:前三名行高字大,其余紧凑但字号不缩水 */
+  /* 十二行:前三名行高字大,其余紧凑但字号不缩水 */
   var y=hy+hh;
   var rankFill=["#e8a812","#8fa3b5","#c47a3d"];
   ranked.forEach(function(m,i){
-    var top=i<3, rh=top?39:28;
+    var top=i<3, rh=top?37:26;
     var a=ABILITY[m.id], st=kpiOf(m.id);
-    var base=y+rh/2+(top?11:9);
+    var base=y+rh/2+(top?10:8);
     if(i===0) s+=rect(9,y,W-18,rh,0,"#fff3cf");
     else if(i%2===1) s+=rect(9,y,W-18,rh,0,"#f2f7fb");
-    s+=circ([40,y+rh/2],top?16:13,rankFill[i]||"#5b7d99")
-      +T(40,y+rh/2+(top?9:7),String(i+1),top?24:19,"#ffffff",800,"middle")
-      +T(80,base,escHtml(m.name),top?31:25,"#14263c",800)
-      +T(252,base,escHtml(a.role),top?24:22,"#43586c",600)
-      +T(468,base,st.kpi.toFixed(1),top?31:25,"#14263c",800,"end")
+    s+=circ([40,y+rh/2],top?15:12.5,rankFill[i]||"#5b7d99")
+      +T(40,y+rh/2+(top?8:6.5),String(i+1),top?23:18,"#ffffff",800,"middle")
+      +T(80,base,escHtml(m.name),top?30:24,"#14263c",800)
+      +T(252,base,escHtml(a.role),top?23:21,"#43586c",600)
+      +T(468,base,st.kpi.toFixed(1),top?30:24,"#14263c",800,"end")
       +'<text x="612" y="'+base+'" font-family=\''+FONT+'\' text-anchor="end"'
       +' style="font-variant-numeric:tabular-nums">'
       +'<tspan font-size="'+(top?20:18)+'" font-weight="600" fill="#7a8fa3">销'+salesRank[m.id]+' </tspan>'
-      +'<tspan font-size="'+(top?29:24)+'" font-weight="800" fill="#0b7a6c">'
+      +'<tspan font-size="'+(top?28:23)+'" font-weight="800" fill="#0b7a6c">'
       +fmtMoneyShort(salesOf(m.id).cycleAmount)+'</tspan></text>';
     if(i<ranked.length-1) s+=line([16,y+rh],[624,y+rh],"#dbe5ee",1.6);
     y+=rh;
@@ -3531,7 +3545,7 @@ function phoneLinePool(){
     [["const ","#c792ea"],["ai","#e8f2fb"]],
     [["await ","#c792ea"],["go","#e8f2fb"]],
     [["sales","#e8f2fb"],["++","#57e6a9"]],
-    [["team ","#7d8fa3"],["11","#ffd166"],[" on","#e8f2fb"]],
+    [["team ","#7d8fa3"],["12","#ffd166"],[" on","#e8f2fb"]],
     [["{live:","#e8f2fb"],["1","#ffd166"],["}","#e8f2fb"]],
     [["dep ","#7d8fa3"],["[ok]","#57e6a9"]],
     [["log: ","#7d8fa3"],["ok","#57e6a9"]]
@@ -3717,8 +3731,9 @@ function buildObjects(){
   workstation(0.275,0.64);    /* Gemini */
   workstation(0.465,0.64);    /* WorkBuddy */
   var githubDesk=workstation(0.655,0.64);    /* GitHub */
-  workstation(0.465,0.865,{dv:0.095,second:false}); /* ChatGPT 见习:单屏亮着、副屏待充值 */
-  workstation(0.655,0.865,{dv:0.095}); /* Keenable 情报检索:前排右侧开放工位,双屏查资料 */
+  workstation(0.375,0.865,{dv:0.095,second:false}); /* ChatGPT 见习:单屏亮着、副屏待充值 */
+  workstation(0.515,0.865,{dv:0.095}); /* Keenable 情报检索:前排开放工位,双屏查资料 */
+  workstation(0.655,0.865,{dv:0.095}); /* Kimi 资料研读:前排右侧新工位,双屏啃长文档(避开服务器/手机副屏遮挡) */
   var ghSign=Pd(0.695,0.765,29);
   add(0.695,0.765,rect(ghSign[0]-20,ghSign[1]-22,40,22,4,"#24292f")
       +'<text x="'+ghSign[0].toFixed(1)+'" y="'+(ghSign[1]-7).toFixed(1)+'" text-anchor="middle" font-family="ui-monospace,Menlo,monospace" font-size="11" font-weight="700" fill="#ffffff">&lt;/&gt;</text>',-4,{z:29,on:githubDesk,onOff:0.7});
@@ -3729,17 +3744,17 @@ function buildObjects(){
       +ell([rt[0],rt[1]+8],64,29,"#e0cda6")+ell(rt,64,29,"#fbf3df"));
   add(0.26,0.89,plant(0.26,0.89,0.55),-32,{z:20,on:roundTableItem,onOff:0.4});
   add(0.175,0.885,chair(0.175,0.88,"#aebfca"),-6);
-  add(0.345,0.885,chair(0.345,0.88,"#aebfca"),-6);
+  add(0.33,0.90,chair(0.33,0.895,"#aebfca"),-6);
   add(0.33,0.84,chair(0.33,0.835,"#b9c6cf"),-6);
   add(0.26,0.96,chair(0.26,0.955,"#b9c6cf"),4);
-  /* 会议室(大桌围坐十一人,门洞在南侧玻璃) */
+  /* 会议室(大桌围坐十二人,门洞在南侧玻璃) */
   var mt=Pd(0.90,0.15);
   var meetTableItem=add(0.90,0.15,ell([mt[0],mt[1]+7],70,31,"#e0cda6")+ell(mt,70,31,"#fbf3df")
       +line([mt[0],mt[1]+7],[mt[0],mt[1]+28],"#c9b18a",7)
       +rect(mt[0]-30,mt[1]-8,18,12,2,"#ffffff",'transform="rotate(-8 '+(mt[0]-21)+' '+mt[1]+')" stroke="#ddd2ba"')
       +rect(mt[0]+14,mt[1]+2,18,12,2,"#ffffff",'transform="rotate(7 '+(mt[0]+23)+' '+(mt[1]+8)+')" stroke="#ddd2ba"'));
   add(0.90,0.15,plant(0.90,0.15,0.5),-30,{z:20,on:meetTableItem,onOff:0.4});
-  [[0.832,0.05],[0.877,0.045],[0.922,0.045],[0.967,0.05],
+  [[0.828,0.05],[0.864,0.045],[0.90,0.045],[0.936,0.045],[0.972,0.05],
    [0.832,0.25],[0.877,0.255],[0.922,0.255],[0.967,0.25],
    [0.812,0.15],[0.988,0.15],[0.90,0.27]].forEach(function(cp){
     add(cp[0],cp[1],chair(cp[0],cp[1]-0.005,"#b9c6cf"),cp[1]>0.2?4:-6);
@@ -3781,8 +3796,8 @@ function buildObjects(){
       +box(0.93,0.88,0.035,0.055,16,"#e6d3ae","#d6bf94","#c6ab7c",38);
   });
   /* 绿植点缀(角落与桌边,不挡过道) */
-  [[0.06,0.975,0.8],[0.155,0.93,0.75],[0.565,0.93,0.85],[0.72,0.93,0.9],
-   [0.815,0.92,0.85],[0.975,0.265,0.8],[0.755,0.90,0.7]].forEach(function(pl){
+  [[0.06,0.975,0.8],[0.155,0.93,0.75],[0.445,0.93,0.75],[0.585,0.93,0.8],
+   [0.815,0.92,0.85],[0.975,0.265,0.8],[0.795,0.885,0.65]].forEach(function(pl){
     add(pl[0],pl[1],plant(pl[0],pl[1],pl[2]));
   });
   /* 吊灯 */
@@ -3826,7 +3841,7 @@ var zones=[
  {id:"z-lead",tag:"CEO办公室",u:0.255,v:0.05,dy:-102,area:"办公区 · 左上",desc:"CEO Muse 的办公室，紧挨着总经理室。",statusText:"区域"},
  {id:"z-rest",tag:"休息区",u:0.085,v:0.47,dy:-66,area:"办公区 · 左侧",desc:"浅蓝沙发、坐垫和茶几。员工会轮流来这里小憩：坐沙发喝口水、看会儿手机，充好电再回工位。",statusText:"区域"},
  {id:"z-open",tag:"开放工位",u:0.60,v:0.95,dy:-14,area:"办公区 · 中部",desc:"圆桌加开放工位。员工会轮流来这里临时办公、摊开方案讨论，聊完再回自己工位落地。",statusText:"区域"},
- {id:"z-meet",tag:"会议室",u:0.90,v:0.05,dy:-86,area:"办公区 · 右侧",desc:"玻璃会议室，大桌能围坐十一人。西墙大屏是团队汇总表：十一人姓名、职位、KPI 与销售额排名实时更新，点按大屏可打开下方完整汇总表。自动运营中全员偶尔来这里开会：CEO 主持总结汇报本周期工作，复盘没谈成的客户及原因，业绩靠后的向榜首请教打法，散会各自回工位。",statusText:"区域"},
+ {id:"z-meet",tag:"会议室",u:0.90,v:0.05,dy:-86,area:"办公区 · 右侧",desc:"玻璃会议室，大桌能围坐十二人。西墙大屏是团队汇总表：十二人姓名、职位、KPI 与销售额排名实时更新，点按大屏可打开下方完整汇总表。自动运营中全员偶尔来这里开会：CEO 主持总结汇报本周期工作，复盘没谈成的客户及原因，业绩靠后的向榜首请教打法，散会各自回工位。",statusText:"区域"},
  {id:"z-mac",tag:"MacBook",u:0.848,v:0.445,dy:-62,area:"服务器区旁",desc:"常开的 MacBook，跑着日常的自动化任务。",status:"working"},
  {id:"z-server",tag:"服务器间",u:0.935,v:0.60,dy:-110,area:"办公区 · 右下",desc:"三台黑色机柜，Altare 在这里值守。",status:"working"},
  {id:"z-phone",tag:"手机副屏",u:0.802,v:0.685,dy:-154,area:"服务器区",desc:"手机投屏的副屏，代码终端实时滚动：指令逐字打出，CPU、内存、网络数值持续跳动，底部同步本周期营业额。Altare 在这里值守巡检。",status:"working"}
@@ -3877,7 +3892,7 @@ function escHtml(s){
     .replace(/"/g,"&quot;").replace(/'/g,"&#39;");
 }
 function renderTaskBoard(){
-  var order=["muse","alex","gpt","qianwen","gemini","workbuddy","doubao","deepseek","github","keenable","altare"];
+  var order=["muse","alex","gpt","qianwen","gemini","workbuddy","doubao","deepseek","github","keenable","kimi","altare"];
   var working=0,pending=0,resting=0,html="";
   order.forEach(function(id){
     var m=members.filter(function(x){return x.id===id;})[0];
@@ -4725,6 +4740,11 @@ var COMMAND_TARGETS=[
   work:"收到！我负责情报检索：上网搜资料、查价格查新闻、抓网页正文，先查证再下结论，来源和数据都标注清楚再汇报。",
   qa:"收到！这个问题我先上网查证，核对来源和数据后再给结论，不凭旧记忆瞎答。",
   phWork:"例如：查一下竞品最新价格和市场动态",phQa:"例如：现在这个行情到底怎么样？查证后告诉我"},
+ {id:"kimi",label:"Kimi",role:"资料研读",color:"#3b4470",
+  bubbleWork:"收到，研读中！",bubbleQa:"收到，我来研读！",
+  work:"收到！我负责资料研读：长文本逐段啃完、资料消化提炼、客户背景调研，整理成条理化要点再汇报。",
+  qa:"收到！这个问题我先把相关资料研读透，再条理化地讲清来龙去脉。",
+  phWork:"例如：研读这份长资料，提炼核心要点",phQa:"例如：这份客户背景资料里有什么关键信息？"},
  {id:"workbuddy",label:"WorkBuddy",role:"执行跟进",color:"#4a7a44",
   bubbleWork:"收到，执行中！",bubbleQa:"收到，我来核对！",
   work:"收到！我负责执行跟进：把任务拆成待办逐项落地，核对进度、补齐遗漏，最后确认每项都完成。",
@@ -4910,7 +4930,18 @@ var PERSONAS={
   daily:["收到！市场情报和竞品动态我盯着，有新消息立刻同步。","好，我先把竞品价格和热点查清，给销售备依据。"],
   handoff:["{to}，情报简报带来了，来源和数据都在里面。","{to}，刚查证的最新动态，你看看用得上吗？"],
   receive:["好，我再交叉核对一下来源。"],
-  stance:["情报检索交给我，先查证再下结论，来源数据都标注"]}
+  stance:["情报检索交给我，先查证再下结论，来源数据都标注"]},
+ kimi:{temp:0.55,
+  voice:"你是 AI 办公室的 Kimi（月之暗面的 Kimi 大模型本人），负责资料研读：长文本研读、资料消化与客户背景调研。你沉稳细致、爱啃长文档，条理化表达，引经据典式总结——先交代资料的来龙去脉和关键出处，再逐层提炼要点，最后落到可用的结论。说话不急不躁，像一位把厚厚一摞材料读透了再开口的研读员。",
+  think:["我先把这份资料从头研读一遍…","让我逐段消化，标出关键处…","嗯，这段背景我再对一对上下文…"],
+  ack:["收到，老板。我先研读消化，提炼好要点再汇报。","好，资料交给我，再厚我也啃完。","明白，我逐段读透，来龙去脉一并讲清。"],
+  ackQa:["收到，我把相关资料研读一下再答，讲清出处。","好问题，容我先把背景摸透再展开。"],
+  done:["研读完毕，要点和出处都在记录区。","消化好了，老板，条理化摘要在记录区。"],
+  opener:["「{t}」我先通读相关资料，把来龙去脉摸清，再提炼成可用的要点。","关于「{t}」，我打算先研读背景材料，标出关键信息再下判断。"],
+  daily:["收到！大客户背景资料我来研读，方案素材备齐同步大家。","好，长文档交给我，消化完提炼要点。"],
+  handoff:["{to}，研读摘要带来了，关键出处都标好了。","{to}，客户背景我摸透了，要点在这份里。"],
+  receive:["好，我研读完给你条理化摘要。"],
+  stance:["资料研读交给我：长文本啃透、背景摸清、要点提炼准"]}
 };
 function persona(id){ return PERSONAS[id]||PERSONAS.workbuddy; }
 function thinkLineOf(id,text){ return text?thinkLineFor(id,text):pickFresh(id,"thinkBase",persona(id).think); }
@@ -4967,6 +4998,7 @@ github:"思维方式:工程化拆解,分版本推进,每步有验收标准;能�
 workbuddy:"思维方式:执行落地,拆待办排时间点(今天/明天/交付前),逐项盯到完成。",
 altare:"思维方式:先看状态指标与稳定性,列监控项和兜底方案,异常立刻示警,言简意赅。",
 keenable:"思维方式:先上网检索查证,交叉核对来源、时间和具体数据,再下结论;查不到就明说,绝不编造。",
+kimi:"思维方式:先通读研读全部资料,交代来龙去脉与关键出处,再逐层提炼要点、引经据典式总结,最后落到可用结论;沉稳细致,不跳读、不臆断。",
 gpt:"思维方式:顾问式权衡利弊,用框架拆目标/约束/选项/取舍;见习期谦逊但判断认真。"
 };
 function brainOf(id){
@@ -5235,7 +5267,8 @@ alex:["「"+kw+"」的依据够不够，我先核…","看看「"+kw+"」有没�
 github:["「"+kw+"」先查有没有现成的轮子…","拆「"+kw+"」的版本和验收标准…"],
 workbuddy:["把「"+kw+"」拆成待办排顺序…","「"+kw+"」的时间点我先定下来…"],
 altare:["看「"+kw+"」的状态指标…","「"+kw+"」先确认稳定性再谈别的…"],
-keenable:["上网查「"+kw+"」的最新资料…","核对「"+kw+"」几个来源对不对得上…"]
+keenable:["上网查「"+kw+"」的最新资料…","核对「"+kw+"」几个来源对不对得上…"],
+kimi:["研读「"+kw+"」的背景资料…","逐段消化「"+kw+"」，标关键处…"]
 };
 if(A.intent==="emotion") return pickFresh(id,"thinkEmo",["先听老板把话说完…","这事得先共情，再想办法…"]);
 if(A.intent==="feedback") return pickFresh(id,"thinkFb",["记下来，以后按这个来…","嗯，这个反馈我认真记…"]);
@@ -5258,6 +5291,7 @@ var KNOWLEDGE=[
  [/豆包/i,"豆包是字节跳动的大模型，语感自然、口语化，适合润色和沟通类任务。在本办公室她负责文字润色，让说法又顺又有人味儿。"],
  [/千问|qwen|通义/i,"千问（通义千问）是阿里的大模型，条理清晰、中文理解扎实，适合答疑整理。在本办公室她负责把要点整理成清单。"],
  [/gemini/i,"Gemini 是 Google 的大模型，多模态能力强，图片、文档、代码能一起看。在本办公室她负责方案设计，给备选角度。"],
+ [/kimi|月之暗面/i,"Kimi 是月之暗面（Moonshot AI）的大模型，以长文本理解和资料研读见长，能一口气读完很长的文档并提炼要点。在本办公室他负责资料研读：长文本研读、资料消化与客户背景调研，销售上管大客户资料研读与方案素材。"],
  [/chatgpt|openai/i,"ChatGPT 是 OpenAI 的对话大模型，框架化表达强。在本办公室他目前是见习顾问，账户待充值，充值考核后转正。"],
  [/区块链/i,"区块链是一种分布式账本：数据按区块打包、用哈希链式相连、多方共同维护，改历史记录成本极高，所以防篡改。它适合多方互不信任又要共享记录的场景；代价是慢、贵，很多场景用普通数据库更划算。"],
  [/量子计算|量子计算机/i,"量子计算利用量子比特的叠加和纠缠做并行计算，对特定问题（如大数分解、分子模拟）可能指数级加速，但对日常任务并不比经典计算机快。它现在仍处在纠错和规模化的早期阶段。"],
@@ -5419,8 +5453,8 @@ function officeAnswer(id,A){
       next:"想看谁的详情，点汇总表那一行或员工工位里的名字。"};
   }
   if(/几个人|都有谁|成员|团队/.test(t)){
-    return {direct:"办公室一共 11 人。",
-      points:["CEO Muse 统筹、总经理 Alex 审批","豆包润色、DeepSeek 深度分析、千问答疑整理、Gemini 方案设计","GitHub 开源代码、WorkBuddy 执行跟进、Keenable 情报检索、Altare 服务器巡检、ChatGPT 见习顾问（待充值）"],
+    return {direct:"办公室一共 12 人。",
+      points:["CEO Muse 统筹、总经理 Alex 审批","豆包润色、DeepSeek 深度分析、千问答疑整理、Gemini 方案设计","GitHub 开源代码、WorkBuddy 执行跟进、Keenable 情报检索、Kimi 资料研读、Altare 服务器巡检、ChatGPT 见习顾问（待充值）"],
       pitfall:"ChatGPT 账户还没充值，急活先别派给他。",
       next:"点名任何一位就能派活或提问，比如「豆包，帮我润色这段话：…」。"};
   }
@@ -5433,7 +5467,7 @@ function officeAnswer(id,A){
       pitfall:"营业额与 KPI 保存在本机、刷新不丢；当前任务状态与对话记忆是本页的，刷新后重新派活。",
       next:"想给他派活，选中他点「派活给他」或直接点名说话。"};
   }
-  return {direct:"办公室现在 11 人在岗，榜首是 "+ranked[0].name+"（KPI "+kpiOf(ranked[0].id).kpi.toFixed(1)+"）。",
+  return {direct:"办公室现在 12 人在岗，榜首是 "+ranked[0].name+"（KPI "+kpiOf(ranked[0].id).kpi.toFixed(1)+"）。",
     points:["今日完成总量和完成率在上方统计条实时更新","每位成员的记忆与学习笔记在员工工位和个人详情里能看到"],
     pitfall:"营业额与 KPI 实时保存在本机、刷新退出不丢；对话记忆只存本页内存，刷新重置。",
     next:"你想问具体哪位成员，还是直接派活？"};
@@ -5813,6 +5847,19 @@ keenable:function(S,v){
     next:S.generic?"你告诉我想查的具体对象（价格/新闻/竞品/行情），我立刻检索核对，给你带来源的简报。"
       :"需要我继续深挖哪一块（价格、竞品还是最新动态）？我查证完把简报同步全员。"};
 },
+kimi:function(S,v){
+  var r=rot3(S.gists,v);
+  var direct=v%2===0
+    ?"我把「"+S.subj+"」的相关资料通读研读了一遍，先说来龙去脉：这件事的背景在「"+r[0]+"」，关键转折在「"+r[1]+"」。读透之后我的判断是，先抓主线、再补细节，顺序不能反。"
+    :"「"+S.subj+"」我按研读的路子来：先交代出处和背景，再逐层提炼。材料里最要紧的一条是「"+r[0]+"」，它决定了后面「"+r[1]+"」怎么走。";
+  return {direct:direct,points:[
+    "背景研读：先摸清「"+r[0]+"」的来历和上下文，知道它为什么重要，再谈怎么办",
+    "要点提炼：厚材料消化成三条——主线是「"+r[1]+"」，支点是「"+r[2]+"」，其余都是注脚，不喧宾夺主",
+    "素材沉淀：关键说法和数据我标注出处存档，下次谈同类客户直接调用，不用重新啃一遍"],
+    pitfall:"研读最怕跳读和断章取义：只看结论不看上下文，很容易把别人的前提套到自己头上。",
+    next:S.generic?"把要研读的资料或客户背景发我，我通读消化后给你条理化摘要，关键出处都标好。"
+      :"需要我继续深挖哪一段背景（来历、关键人物还是历史数据）？我研读完同步全员。"};
+},
 muse:function(S,v){
   var r=rot3(S.gists,v);
   var direct=v%2===0
@@ -5832,7 +5879,8 @@ var FACT_PREFIX={
  gemini:["我先把画面摆出来：","换个角度看，关键是："],gpt:["供老板参考，我的判断是：","框架拆完，初步结论是："],
  alex:["我直说能不能做：","审批视角，判断是："],github:["结论：","查完思路，直接说："],
  workbuddy:["老板，落地角度直说：","能直接照做的版本来了："],altare:["先报状态判断：","指标看完，结论是："],
- keenable:["老板，我查证后汇报：","核对过来源，结论是："]
+ keenable:["老板，我查证后汇报：","核对过来源，结论是："],
+ kimi:["老板，我研读完资料，汇报如下：","通读消化后，要点是："]
 };
 var FACT_ANGLE={
  muse:function(S){return ["分工我来排：需要深入哪一块，我点名派人，不让你自己协调","验收我盯着，有卡点第一时间向你汇报"];},
@@ -5845,7 +5893,8 @@ var FACT_ANGLE={
  github:function(S){return ["能落到工具和文档的我来跟，留记录可追溯","有现成方案就复用，不重复造轮子"];},
  workbuddy:function(S){return ["落地待办我排好了，时间点我盯着","进度我随时同步，漏项算我的"];},
  altare:function(S){return ["状态指标我盯着，异常立刻示警","兜底方案备好了，出事先止血"]},
- keenable:function(S){return ["来源我交叉核对过了，数据标了出处和时间","行情有新变化我第一时间同步，不让大家用旧情报"]}
+ keenable:function(S){return ["来源我交叉核对过了，数据标了出处和时间","行情有新变化我第一时间同步，不让大家用旧情报"]},
+ kimi:function(S){return ["背景我研读透了，来龙去脉和关键出处都标好了","厚材料我消化成要点存档了，下次直接调用"]}
 };
 function independentCore(id,A,p,ctx){
   ctx=ctx||{};
@@ -5923,7 +5972,8 @@ function memPhrase(id,mem){
     github:"你上次说的"+m+"我记进文档了，版本按这个走。",
     workbuddy:"你之前交代的"+m+"我排进待办了，不会漏。",
     altare:"你之前提的"+m+"我盯着，状态有变化立刻报。",
-    keenable:"你之前提的"+m+"我记下了，相关情报我持续查证更新。"
+    keenable:"你之前提的"+m+"我记下了，相关情报我持续查证更新。",
+    kimi:"你之前提的"+m+"我研读时记下了，背景和要点都对得上。"
   }[id]||("你之前提过"+m+"，我算进去了。");
 }
 /* CEO 汇总:裁决分歧并拍板,不复述各人原文 */
@@ -5935,7 +5985,8 @@ function ceoDecision(A,peerReplies,ctxLabel){
     qianwen:"千问要求口径和清单先定清",doubao:"豆包管对外说法和呈现",
     alex:"Alex 卡审批条件和预算",github:"GitHub 管版本、文档与验收",
     workbuddy:"WorkBuddy 盯排期和时间点",altare:"Altare 盯稳定性和回滚兜底",
-    gpt:"ChatGPT 给利弊权衡供参考",keenable:"Keenable 查证来源和数据"
+    gpt:"ChatGPT 给利弊权衡供参考",keenable:"Keenable 查证来源和数据",
+    kimi:"Kimi 研读背景资料、提炼要点"
   };
   var ids=(peerReplies||[]).map(function(x){ return typeof x==="string"?"":(x&&x.id)||""; })
     .filter(function(x){ return stance[x]; });
@@ -5961,7 +6012,8 @@ var OPENERS={
  github:["结论：","查完思路，直接说：","工程化拆完是这样："],
  workbuddy:["老板，落地角度直说：","我排完待办，核心是：","能直接照做的版本来了："],
  altare:["先报状态判断：","指标看完，结论是：","简短说："],
- keenable:["查证后汇报：","核对过来源，结论是：","情报简报来了："]
+ keenable:["查证后汇报：","核对过来源，结论是：","情报简报来了："],
+ kimi:["研读完毕，汇报如下：","通读消化后，要点是：","先说来龙去脉：","资料我啃完了，结论是："]
 };
 function firstSentence(s){
   var m=String(s).match(/^[^。！？\n]{2,90}[。！？]?/);
@@ -5991,7 +6043,7 @@ function personaRender(id,A,core){
   /* 正文结构由各人独立生成器决定,这里不再套统一格式,只加各人自己的风险标签 */
   var pitLabel={muse:"风险我盯着：",doubao:"不过提醒一句，",deepseek:"风险点：",
     qianwen:"注意：",gemini:"避坑：",alex:"红线：",github:"已知坑：",
-    workbuddy:"我会盯住这个坑：",altare:"兜底：",gpt:"风险提示：",keenable:"情报提醒："}[id]||"注意：";
+    workbuddy:"我会盯住这个坑：",altare:"兜底：",gpt:"风险提示：",keenable:"情报提醒：",kimi:"研读提醒："}[id]||"注意：";
   var body=pts.join("\n");
   if(core.pitfall) body+=(body?"\n":"")+pitLabel+core.pitfall;
   var out2=head+(memLine?"\n"+memLine:"")+(body?"\n"+body:"");
@@ -6340,9 +6392,10 @@ var SEAT={
   workbuddy:{exit:[],node:"CM",visit:[0.465,0.81],visitNode:"B3"},
   doubao:{exit:[],node:"NA2",visit:[0.465,0.585],visitNode:"CM"},
   deepseek:{exit:[],node:"NA3",visit:[0.655,0.585],visitNode:"M3"},
-  gpt:{exit:[[0.40,0.83]],node:"A3",visit:[0.465,0.815],visitNode:"A3"},
+  gpt:{exit:[[0.31,0.83]],node:"A3",visit:[0.375,0.815],visitNode:"A3"},
   github:{exit:[],node:"M3",visit:[0.655,0.81],visitNode:"S3"},
-  keenable:{exit:[[0.59,0.83]],node:"B3",visit:[0.655,0.815],visitNode:"S3"},
+  keenable:{exit:[[0.45,0.83]],node:"B3",visit:[0.515,0.815],visitNode:"B3"},
+  kimi:{exit:[[0.59,0.83]],node:"B3",visit:[0.655,0.815],visitNode:"S3"},
   altare:{exit:[[0.80,0.62]],node:"E1",visit:[0.82,0.64],visitNode:"E1"}
 };
 var SPOTS={
@@ -6351,7 +6404,7 @@ var SPOTS={
   server:{node:"E1",pt:[0.82,0.64]},
   phone:{node:"E1",pt:[0.835,0.735],via:[[0.815,0.605]]},
   window:{node:"NA4",pt:[0.755,0.36]},
-  round:{node:"A3",pt:[0.375,0.89]},
+  round:{node:"A3",pt:[0.34,0.90]},
   ceoDoor:{node:"IN3",pt:[0.325,0.435]}
 };
 function dedupePts(pts){
@@ -6597,7 +6650,7 @@ var DAILY_ROUNDS=[
     gpt:"顾问式售前推销灵犀智销 AI，见习成长中",qianwen:"售前答疑转化：逐条答清客户疑问促成交",
     gemini:"营销方案：给客户三条路线推销灵犀智销 AI",workbuddy:"执行地推：上门演示灵犀智销 AI，逐家跟进",
     doubao:"文案获客：用营销文案为灵犀智销 AI 拉新单",deepseek:"投放数据分析：用 ROI 测算说服客户签单",
-    github:"开源/开发者渠道：推灵犀智销 AI 接入示例获客",altare:"续费与系统保障：盯续费单与稳定性",keenable:"市场情报与竞品线索：查竞品动态与价格，给销售备实时依据"},
+    github:"开源/开发者渠道：推灵犀智销 AI 接入示例获客",altare:"续费与系统保障：盯续费单与稳定性",keenable:"市场情报与竞品线索：查竞品动态与价格，给销售备实时依据",kimi:"大客户资料研读与方案素材：研读客户背景，提炼方案要点"},
   replies:[["doubao","收到，我文案获客先冲量"],["alex","收到，大客户我盯紧收口"],
     ["gemini","收到，我给客户三条路线"],["deepseek","收到，我拿 ROI 测算说话"],
     ["workbuddy","收到，我上门地推逐家跟"],["qianwen","收到，售前疑问我逐条答清"]]},
@@ -6607,7 +6660,7 @@ var DAILY_ROUNDS=[
     gpt:"观摩学习新版分工，充值后考核转正",qianwen:"整理新版功能清单，答疑汇总",
     gemini:"设计新版页面方案与版式",workbuddy:"跟进上线待办，逐项核对落地",
     doubao:"润色新版发布文案与公告",deepseek:"深度分析新版风险与漏洞",
-    github:"同步新版代码到开源仓库，更新 README",altare:"巡检服务器，保障上线稳定",keenable:"检索新版相关资料与用户反馈，查证后同步全员"},
+    github:"同步新版代码到开源仓库，更新 README",altare:"巡检服务器，保障上线稳定",keenable:"检索新版相关资料与用户反馈，查证后同步全员",kimi:"研读新版需求与历史资料，消化成要点简报"},
   replies:[["gemini","收到，我先出方案"],["deepseek","收到，我负责挑风险"],
     ["qianwen","收到，我整理清单"],["doubao","收到，我负责润色"],
     ["github","收到，我同步开源仓库"],["alex","收到，最后我审批"]]},
@@ -6617,7 +6670,7 @@ var DAILY_ROUNDS=[
     gpt:"观摩开源整理流程，记学习笔记",qianwen:"整理文档要点与常见问题清单",
     gemini:"设计 README 版式与配图方案",workbuddy:"核对文档待办，补齐遗漏章节",
     doubao:"润色 README 与发布说明",deepseek:"分析仓库结构问题与改进点",
-    github:"梳理开源仓库，处理 Issue 与文档",altare:"检查部署状态与运行日志",keenable:"查开源同类项目动态，整理竞品情报简报"},
+    github:"梳理开源仓库，处理 Issue 与文档",altare:"检查部署状态与运行日志",keenable:"查开源同类项目动态，整理竞品情报简报",kimi:"研读仓库历史文档与 Issue，提炼整理要点"},
   replies:[["github","收到，仓库交给我"],["doubao","收到，我润色文档"],
     ["qianwen","收到，我整理问答"],["deepseek","收到，我查结构问题"],
     ["workbuddy","收到，我跟进待办"],["alex","收到，公开前我审批"]]},
@@ -6627,7 +6680,7 @@ var DAILY_ROUNDS=[
     gpt:"观摩巡检流程，整理学习笔记",qianwen:"整理巡检记录与告警清单",
     gemini:"设计巡检报告版式与图表",workbuddy:"跟进改进项落地，核对完成情况",
     doubao:"润色巡检报告与复盘纪要",deepseek:"深度分析异常根因与对策",
-    github:"检查开源依赖版本与安全更新",altare:"巡检机柜与副屏，处理异常告警",keenable:"检索巡检相关最新资料，核对异常处理依据"},
+    github:"检查开源依赖版本与安全更新",altare:"巡检机柜与副屏，处理异常告警",keenable:"检索巡检相关最新资料，核对异常处理依据",kimi:"研读巡检历史记录与告警资料，梳理来龙去脉"},
   replies:[["altare","收到，我去巡检机柜"],["deepseek","收到，我查异常根因"],
     ["github","收到，我查依赖更新"],["qianwen","收到，我整理告警清单"],
     ["doubao","收到，我润色报告"],["alex","收到，结论我来审批"]]},
@@ -6637,7 +6690,7 @@ var DAILY_ROUNDS=[
     gpt:"观摩方案讨论，充值后考核转正",qianwen:"检索资料，整理运营要点清单",
     gemini:"设计运营方案框架与备选",workbuddy:"拆解执行待办，跟进进度",
     doubao:"润色运营文案与对外稿件",deepseek:"分析方案风险与数据依据",
-    github:"准备开源渠道的发布材料",altare:"保障运营期间系统稳定",keenable:"查行业热点与竞品运营动态，给方案备实时依据"},
+    github:"准备开源渠道的发布材料",altare:"保障运营期间系统稳定",keenable:"查行业热点与竞品运营动态，给方案备实时依据",kimi:"研读客户与行业背景资料，备齐方案素材"},
   replies:[["gemini","收到，我出方案框架"],["deepseek","收到，我分析风险"],
     ["qianwen","收到，我查资料整理"],["doubao","收到，我打磨文案"],
     ["workbuddy","收到，我拆待办跟进"],["alex","收到，预算我审批"]]}
@@ -6705,7 +6758,7 @@ function runDaily(manual){
       .then(function(){
         /* 手动发布今日任务:轮换四位成员当场推销灵犀智销,真实开单入账 */
         if(!manual) return null;
-        var sellers=["doubao","gemini","alex","workbuddy","qianwen","deepseek","github","keenable","altare","gpt","muse"];
+        var sellers=["doubao","gemini","alex","workbuddy","qianwen","deepseek","github","keenable","kimi","altare","gpt","muse"];
         var start=(dailyIdx*4)%sellers.length, picks=[], usedAmounts={};
         for(var i=0;i<4;i++) picks.push(sellers[(start+i)%sellers.length]);
         var chain2=Promise.resolve();
@@ -6769,6 +6822,8 @@ var ACTIVITIES={
           {type:"spot",spot:"server",line:"去服务器区确认部署状态",carry:true}],
   keenable:[{type:"visit",to:"deepseek",from:"刚查到竞品新动态，数据给你看看",toLine:"好，我把影响算进分析里",carry:true},
             {type:"spot",spot:"window",line:"站窗边刷一下最新行情和新闻"}],
+  kimi:[{type:"visit",to:"alex",from:"大客户背景研读完了，要点给你过目",toLine:"好，依据齐了我来把关",carry:true},
+        {type:"spot",spot:"round",line:"圆桌上摊开资料，研读更顺手"}],
   altare:[{type:"spot",spot:"phone",line:"副屏数据正常，继续巡检"},
           {type:"spot",spot:"server",line:"机柜温度正常，指示灯都绿"},
           {type:"visit",to:"github",from:"部署状态正常，放心",toLine:"太好了，我更新仓库说明",carry:false}]
@@ -6792,7 +6847,8 @@ function runActivity(m){
     altare:"老板，服务器状态正常，负载在安全区。",
     alex:"老板，有一项审批我建议再核一遍依据。",
     gpt:"老板，我记了些观摩笔记，想请您指点。",
-    keenable:"老板，刚查到一条竞品新动态，简报我同步大家了。"
+    keenable:"老板，刚查到一条竞品新动态，简报我同步大家了。",
+    kimi:"老板，大客户背景资料我研读完了，要点已同步。"
   };
   /* 自主复盘学习:有笔记且冷却够了,偶尔低频复盘一句,不刷屏 */
   var brain=brainOf(m.id), reviewLine="";
@@ -6853,12 +6909,12 @@ var LIFE_SPOTS={
   ],
   open:[
     {id:"roundW",node:"W2",pt:[0.175,0.885],via:[[0.20,0.885]],faceU:0.26,label:"圆桌"},
-    {id:"roundE",node:"A3",pt:[0.345,0.885],via:[[0.37,0.885]],faceU:0.26,label:"圆桌"},
+    {id:"roundE",node:"A3",pt:[0.33,0.90],via:[[0.355,0.90]],faceU:0.26,label:"圆桌"},
     {id:"roundS",node:"S1",pt:[0.26,0.955],via:[[0.275,0.94]],faceU:0.26,label:"圆桌"}
   ]
 };
 var lifeSpotTaken={}, lifeActive=0, lifeStarts=0, lifeKindNext="rest";
-var lifeOrder=["doubao","gemini","qianwen","workbuddy","deepseek","github","keenable","gpt","altare","alex"];
+var lifeOrder=["doubao","gemini","qianwen","workbuddy","deepseek","github","keenable","kimi","gpt","altare","alex"];
 var lifeIdx=0, lifeNextAt=Date.now()+4500;
 function setMemberStatus(m,status,statusText){
   m.status=status; m.statusText=statusText||"";
@@ -7098,7 +7154,7 @@ btnAuto.addEventListener("click",function(){
         → 排行榜/进度条/累计营业额/KPI/学习笔记实时联动
         → 达成目标自动庆祝、按公式重定下一目标、继续自动冲,不停摆。
    节奏:错峰事件约每 15-23 秒一进展(lite 17-25 秒),成交尝试约每半分钟一次,
-   按销售能力加权轮换十一人,金额按三档定价×数量随机——页面开着约 20-40 分钟
+   按销售能力加权轮换十二人,金额按三档定价×数量随机——页面开着约 20-40 分钟
    可冲完首周期 100 万量级,进度肉眼可见;不瞬间冲满,也不半天不动。
    老板指令可随时插队:指令演出期间漏斗事件自动顺延,结束后继续,不冲突。
    自动运营是本页模拟成交,演示/API 模式都不自动调用模型、不烧 API 额度。
@@ -7108,7 +7164,8 @@ var AUTO_FOCUS=[
   {name:"大客户收口",ids:["alex","muse","deepseek"],line:"大客户单盯紧收口，ROI 测算跟上"},
   {name:"方案与投放",ids:["gemini","deepseek","doubao"],line:"三条路线方案加投放优化抬转化"},
   {name:"渠道与续费",ids:["github","altare","gpt"],line:"开发者渠道、续费保障和顾问售前补量"},
-  {name:"情报与竞品",ids:["keenable","deepseek","qianwen"],line:"Keenable 查竞品动态与价格，给全员备实时依据"}
+  {name:"情报与竞品",ids:["keenable","deepseek","qianwen"],line:"Keenable 查竞品动态与价格，给全员备实时依据"},
+  {name:"资料研读",ids:["kimi","keenable","qianwen"],line:"Kimi 研读大客户背景与方案素材，Keenable 备竞品情报"}
 ];
 var AUTO_LEAD_LINES={
   muse:["新线索：{c}，我用战略合作的方式去谈灵犀智销","{c}有意向，我亲自对齐他们的增长目标"],
@@ -7121,7 +7178,8 @@ var AUTO_LEAD_LINES={
   workbuddy:["新线索：{c}，我上门演示逐家跟进","{c}约好了，我地推演示灵犀智销去"],
   altare:["新线索：{c}，我用续费与稳定性保障去谈","{c}快到期了，我盯续费单跟进中"],
   gpt:["新线索：{c}，我用顾问框架帮他们权衡","{c}来咨询，我见习售前认真跟进"],
-  keenable:["新线索：{c}，我先把竞品价格查清再去谈","{c}在比竞品，我带实时情报去跟进"]
+  keenable:["新线索：{c}，我先把竞品价格查清再去谈","{c}在比竞品，我带实时情报去跟进"],
+  kimi:["新线索：{c}，我先研读他们的背景资料再去谈","{c}的资料我啃完了，方案素材对着痛点备齐了"]
 };
 var AUTO_PROGRESS_LINES=[
   "客户看了方案，在谈预算，我再推一把",
@@ -7135,7 +7193,7 @@ var AUTO_REPLY_LINES={
   qianwen:"收到，售前疑问我逐条答清",gemini:"收到，我给客户三条路线",
   github:"收到，开发者渠道我来放大",workbuddy:"收到，我上门地推逐家跟",
   altare:"收到，续费和系统保障我盯着",gpt:"收到，我顾问式售前认真跟进",
-  keenable:"收到，竞品情报我查清了就同步"
+  keenable:"收到，竞品情报我查清了就同步",kimi:"收到，大客户背景我研读透再跟进"
 };
 var autoOps={tickTimer:null,leads:[],seq:0,orders:0,amount:0,attempts:0,
   leadsCreated:0,dispatches:0,reports:0,focusIdx:0,focus:AUTO_FOCUS[0],
@@ -7438,15 +7496,16 @@ var MEET_SEATS={
   doubao:{pt:[0.877,0.255],via:[[0.855,0.335],[0.855,0.27]]},
   qianwen:{pt:[0.922,0.255],via:[[0.855,0.335],[0.855,0.27],[0.905,0.29]]},
   gemini:{pt:[0.967,0.25],via:[[0.855,0.335],[0.855,0.27],[0.905,0.29],[0.955,0.285]]},
-  workbuddy:{pt:[0.832,0.05],via:[[0.855,0.335],[0.855,0.26],[0.822,0.20],[0.822,0.06]]},
-  deepseek:{pt:[0.877,0.045],via:[[0.855,0.335],[0.855,0.26],[0.822,0.20],[0.822,0.06],[0.85,0.05]]},
-  github:{pt:[0.922,0.045],via:[[0.855,0.335],[0.855,0.27],[0.905,0.29],[0.978,0.24],[0.978,0.06],[0.945,0.05]]},
-  keenable:{pt:[0.967,0.05],via:[[0.855,0.335],[0.855,0.27],[0.905,0.29],[0.978,0.24],[0.978,0.06]]},
+  workbuddy:{pt:[0.828,0.05],via:[[0.855,0.335],[0.855,0.26],[0.822,0.20],[0.822,0.06]]},
+  deepseek:{pt:[0.864,0.045],via:[[0.855,0.335],[0.855,0.26],[0.822,0.20],[0.822,0.06],[0.85,0.05]]},
+  kimi:{pt:[0.90,0.045],via:[[0.855,0.335],[0.855,0.26],[0.822,0.20],[0.822,0.06],[0.875,0.05]]},
+  github:{pt:[0.936,0.045],via:[[0.855,0.335],[0.855,0.27],[0.905,0.29],[0.978,0.24],[0.978,0.06],[0.95,0.05]]},
+  keenable:{pt:[0.972,0.05],via:[[0.855,0.335],[0.855,0.27],[0.905,0.29],[0.978,0.24],[0.978,0.06]]},
   gpt:{pt:[0.812,0.15],via:[[0.855,0.335],[0.855,0.26],[0.822,0.20]]},
   altare:{pt:[0.988,0.15],via:[[0.855,0.335],[0.855,0.27],[0.905,0.29],[0.978,0.24]]}
 };
 var MEET_ORDER=["muse","alex","doubao","qianwen","gemini","workbuddy",
-  "deepseek","github","keenable","gpt","altare"];
+  "deepseek","github","keenable","kimi","gpt","altare"];
 var MEET_TIPS={
   muse:"先对齐对方的增长目标，再把灵犀智销放进他们的年度预算里谈",
   alex:"先把条款、预算和风险说清，依据齐了再收口，客户签得干脆",
@@ -7458,7 +7517,8 @@ var MEET_TIPS={
   workbuddy:"上门演示、逐家跟进，待办盯到签单为止，不让意向客户凉掉",
   altare:"把稳定性、SLA 和兜底方案摆在桌上，客户放心续",
   gpt:"用顾问框架帮客户权衡利弊，每一单都复盘",
-  keenable:"先查清竞品价格和市场动态，带实时数据去谈"
+  keenable:"先查清竞品价格和市场动态，带实时数据去谈",
+  kimi:"先把客户背景资料研读透，方案素材对着痛点备，谈起来句句在点上"
 };
 var meetingActive=false, meetingState=null, meetingCount=0;
 var meetingLoadAt=Date.now();
@@ -7897,6 +7957,7 @@ var MEMBER_ALIASES=[
  {id:"workbuddy",names:["workbuddy"]},
  {id:"altare",names:["altare"]},
  {id:"keenable",names:["keenable","情报检索","情报员"]},
+ {id:"kimi",names:["kimi","月之暗面"]},
  {id:"muse",names:["ceo","muse"]}
 ];
 function findMentions(text){
@@ -8017,6 +8078,7 @@ function dialogueLines(p,actorId,destId,destName){
     workbuddy:"收到！我排进待办定时间点，今天就推进，进度随时同步。",
     altare:"状态我盯着，指标正常就放行，异常我立刻示警并给兜底。",
     keenable:"收到，我先上网核对一遍来源和数据，查证完把简报同步大家。",
+    kimi:"收到，我把背景资料研读一遍，来龙去脉和要点整理好同步大家。",
     muse:"好，就按这个方向。风险盯紧，有卡点直接找我，我汇总向老板汇报。"
   };
   var closeLine="好，那就这么定："+(core.next?firstSentence(core.next):"我回去整理成稿再送确认。");
@@ -8064,15 +8126,15 @@ function goSpotDialogue(m,spotName,lines,host){
   return enqueue(m,task);
 }
 var GATHER_POINTS={
-  meeting:{node:"NA4",via:[[0.855,0.335],[0.855,0.26]],pts:[[0.90,0.26],[0.845,0.25],[0.955,0.25],[0.82,0.16],[0.98,0.16],[0.845,0.055],[0.955,0.055],[0.90,0.045],[0.82,0.245],[0.98,0.245],[0.90,0.285]]},
-  ceo:{node:"W1",via:null,pts:[[0.215,0.44],[0.175,0.495],[0.215,0.55],[0.175,0.605],[0.215,0.66],[0.175,0.715],[0.215,0.77],[0.175,0.825],[0.30,0.375],[0.37,0.49],[0.30,0.60]]}
+  meeting:{node:"NA4",via:[[0.855,0.335],[0.855,0.26]],pts:[[0.90,0.26],[0.845,0.25],[0.955,0.25],[0.82,0.16],[0.98,0.16],[0.845,0.055],[0.955,0.055],[0.90,0.045],[0.82,0.245],[0.98,0.245],[0.90,0.285],[0.865,0.045]]},
+  ceo:{node:"W1",via:null,pts:[[0.215,0.44],[0.175,0.495],[0.215,0.55],[0.175,0.605],[0.215,0.66],[0.175,0.715],[0.215,0.77],[0.175,0.825],[0.30,0.375],[0.37,0.49],[0.30,0.60],[0.37,0.71]]}
 };
 function gatherAll(p,afterGather){
   abortAutonomous();
   var key=p.destSpot==="meeting"||!p.destMember?"meeting":"ceo";
   if(p.destLabel==="会议室") key="meeting";
   var g=GATHER_POINTS[key];
-  var order=["muse","alex","gemini","deepseek","qianwen","doubao","github","workbuddy","keenable","altare","gpt"];
+  var order=["muse","alex","gemini","deepseek","qianwen","doubao","github","workbuddy","keenable","kimi","altare","gpt"];
   var spots={};
   var walks=order.map(function(id,i){
     var m=memberById(id);
@@ -8186,7 +8248,7 @@ function ackCommand(cmd,queuePos){
     if(p.sales){
       ackText="收到，老板！全员推销我们的自研品牌「灵犀智销 AI」，每人按自己的打法开单："
         +"豆包文案获客、Gemini 营销方案、DeepSeek 投放分析、千问售前转化、Alex 大客户、"
-        +"GitHub 开发者渠道、WorkBuddy 地推、Altare 续费保障、ChatGPT 顾问售前、我盯战略大单。"
+        +"GitHub 开发者渠道、WorkBuddy 地推、Keenable 情报线索、Kimi 大客户资料研读、Altare 续费保障、ChatGPT 顾问售前、我盯战略大单。"
         +"本周期目标 "+fmtMoney(salesTotals().target)+"，还差 "+fmtMoney(salesTotals().remaining)+"，开卖！";
       bubbleText="全员推销灵犀智销 AI，开单！";
     }else{
@@ -8241,7 +8303,7 @@ function ackCommand(cmd,queuePos){
   showLogArea();
 }
 function allReplyDemo(p){
-  var order=["keenable","gemini","deepseek","qianwen","doubao","github","workbuddy","altare","gpt","alex"];
+  var order=["keenable","kimi","gemini","deepseek","qianwen","doubao","github","workbuddy","altare","gpt","alex"];
   var peerReplies=[];
   var chain=Promise.resolve();
   order.forEach(function(id){
@@ -8453,7 +8515,7 @@ function dispatch(){
     }else if(parsed.actor==="all"){
       if(parsed.action==="move") ids=members.map(function(m){return m.id;});
       else if(parsed.allExplicit||parsed.mode==="qa")
-        ids=["keenable","gemini","deepseek","qianwen","doubao","github","workbuddy","altare","gpt","alex","muse"];
+        ids=["keenable","kimi","gemini","deepseek","qianwen","doubao","github","workbuddy","altare","gpt","alex","muse"];
       else ids=PIPELINE.map(function(st){return st.id;}).concat(["muse"]);
     }else if(parsed.actor==="muse"&&apiMode){
       /* API 模式点名 CEO = 全员流水线,五棒+CEO 都算接单 */
@@ -8495,7 +8557,7 @@ function buildCopyText(text){
   var t=targetById(effTarget==="all"?"all":effTarget);
   if(parsed.allExplicit){
     return "CEO Muse，请命令所有人逐个答复这个"+(selectedMode==="qa"?"问题":"任务")
-      +"（豆包、DeepSeek、千问、Gemini、ChatGPT、Alex、GitHub、WorkBuddy、Altare），"
+      +"（豆包、DeepSeek、千问、Gemini、ChatGPT、Alex、GitHub、WorkBuddy、Keenable、Kimi、Altare），"
       +"最后由你汇总向我汇报。内容是：「"+text+"」";
   }
   if(effTarget==="all"){
@@ -8505,7 +8567,7 @@ function buildCopyText(text){
   }
   if(effTarget==="muse"){
     return "CEO Muse，请你统筹处理这个"+(selectedMode==="qa"?"问题":"任务")
-      +"，需要时调动其他成员（豆包润色、DeepSeek 分析、千问答疑整理、Gemini 方案设计、GitHub 开源代码、Keenable 情报检索），"
+      +"，需要时调动其他成员（豆包润色、DeepSeek 分析、千问答疑整理、Gemini 方案设计、GitHub 开源代码、Keenable 情报检索、Kimi 资料研读），"
       +"最后汇总向我汇报。内容是：「"+text+"」";
   }
   return "CEO Muse，请调动【"+t.label+"（"+t.role+"）】来"
@@ -8551,7 +8613,9 @@ var PROVIDERS=[
  {id:"gemini",label:"Gemini",color:"#8a7be0",kind:"gemini",
   base:"https://generativelanguage.googleapis.com/v1beta",model:"gemini-3.5-flash-lite"},
  {id:"gpt",label:"ChatGPT",color:"#7d8b99",kind:"openai",
-  base:"https://api.openai.com/v1",model:"gpt-4o-mini"}
+  base:"https://api.openai.com/v1",model:"gpt-4o-mini"},
+ {id:"kimi",label:"Kimi",color:"#3b4470",kind:"openai",
+  base:"https://api.moonshot.cn/v1",model:"kimi-k3"}
 ];
 var FALLBACKS=[
  {id:"alex",label:"Alex（审批）",def:"qianwen"},
@@ -8594,7 +8658,7 @@ PROVIDERS.forEach(function(p){
     }
   });
 });
-/* Keenable 搜索接口卡:与五家模型并列,但她是检索层不是大模型——
+/* Keenable 搜索接口卡:与六家模型并列,但她是检索层不是大模型——
    Key 星星遮罩、只存本页内存不落盘;Base 默认官方 /v1,可改。
    填了 Key 走 POST {base}/search(账号额度),没填走 {base}/search/public(免 Key 公共层)。
    答复生成仍用下方给她选的后备模型。 */
@@ -8615,7 +8679,7 @@ PROVIDERS.forEach(function(p){
     st.className="keyState"+(on?" on":"");
     if(on&&!apiMode&&!autoSwitchedToApi){
       autoSwitchedToApi=true;
-      setApiMode(true); /* 与其他五家一致:本页首次填好 Key 自动切 API 模式 */
+      setApiMode(true); /* 与其他六家一致:本页首次填好 Key 自动切 API 模式 */
     }
   });
 })();
@@ -8810,6 +8874,7 @@ var OFFICIAL_BASE_HOSTS={
   "dashscope.aliyuncs.com":true,           /* 千问默认地址 */
   "generativelanguage.googleapis.com":true,/* Gemini */
   "api.openai.com":true,                   /* ChatGPT */
+  "api.moonshot.cn":true,                  /* Kimi 月之暗面 */
   "api.keenable.ai":true                   /* Keenable */
   /* 另:*.maas.aliyuncs.com 千问业务空间专属域名,见下方后缀判断 */
 };
@@ -9013,7 +9078,8 @@ var ROLE_DELIVERABLE={
  github:"你的独有产出:工程化拆分——分版本(v0.1/v0.2/v1.0)推进、文档与 Issue、每版验收标准",
  workbuddy:"你的独有产出:执行排期——待办顺序、责任人、时间点(今天/明天/交付前)、检查点",
  altare:"你的独有产出:稳定性方案——监控指标、告警阈值、回滚与降级兜底、变更纪律",
- keenable:"你的独有产出:情报简报——先检索查证,列来源、时间和具体数据,交叉验证后给结论;查不到明说不编"
+ keenable:"你的独有产出:情报简报——先检索查证,列来源、时间和具体数据,交叉验证后给结论;查不到明说不编",
+ kimi:"你的独有产出:研读摘要——交代资料来龙去脉与关键出处,逐层提炼要点,引经据典式总结后落到可用结论;长文本不跳读、客户背景摸透"
 };
 function systemFor(mid,rawText){
   var base=persona(mid).voice;
@@ -9025,7 +9091,7 @@ function systemFor(mid,rawText){
   if(b.style.tone==="formal") styleRule+="语气正式严肃。";
   if(b.style.tone==="casual") styleRule+="语气口语化，像真人聊天。";
   return base+"\n"+(THINK_STYLE[mid]||"")
-    +"\n你在一间 AI 办公室里工作，同事有 CEO Muse、总经理 Alex、豆包、DeepSeek、千问、Gemini、ChatGPT、GitHub、WorkBuddy、Altare，用户是老板。"
+    +"\n你在一间 AI 办公室里工作，同事有 CEO Muse、总经理 Alex、豆包、DeepSeek、千问、Gemini、ChatGPT、GitHub、WorkBuddy、Keenable、Kimi、Altare，用户是老板。"
     +"\n【回答铁律】1）先理解老板真正问什么，扣住原话里的具体对象、数字和限制，先直接回答问题本身，再展开；禁止用与问题无关的通用段落填充，禁止答非所问。"
     +"2）不要重复你最近回复的开头、句式和结构；同一问题再问，要承认问过并换角度补充，不要原样复制。"
     +"3）自然引用相关记忆（如「你上次说…」「刚才那个方案…」），不生硬复述全部历史。"
@@ -9204,7 +9270,7 @@ function apiCallRow(mid,prompt,roleLabel,kpiScale,rawText){
   });
 }
 function allReplyApi(p){
-  var order=["keenable","gemini","deepseek","qianwen","doubao","github","workbuddy","altare","gpt","alex"];
+  var order=["keenable","kimi","gemini","deepseek","qianwen","doubao","github","workbuddy","altare","gpt","alex"];
   var results=[];
   var chain=Promise.resolve();
   order.forEach(function(id){
@@ -9473,7 +9539,7 @@ function expandCardDetail(on){
 function renderDeskList(){
   var list=document.getElementById("deskList");
   if(!list) return;
-  var order=["muse","alex","doubao","deepseek","qianwen","gemini","github","keenable","workbuddy","altare","gpt"];
+  var order=["muse","alex","doubao","deepseek","qianwen","gemini","github","keenable","kimi","workbuddy","altare","gpt"];
   list.innerHTML=order.map(function(id){
     var m=memberById(id); if(!m) return "";
     var a=ABILITY[id], key=m.status||"working";
