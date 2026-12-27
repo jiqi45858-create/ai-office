@@ -6,9 +6,30 @@ android {
         applicationId "com.ai_office.app"
         minSdk 24
         targetSdk 35
-        versionCode 29
-        versionName "1.28"
+        versionCode 30
+        versionName "1.29"
     }
-    buildTypes { release { minifyEnabled false } }
+    signingConfigs {
+        release {
+            // 正式签名:密钥只从环境变量注入(GitHub Actions Secrets),
+            // 仓库里不放 keystore、不写密码。未注入时 release 包不签名,
+            // 本地调试继续用 assembleDebug。
+            def ksPath = System.getenv("AI_OFFICE_KEYSTORE")
+            if (ksPath) {
+                storeFile file(ksPath)
+                storePassword System.getenv("AI_OFFICE_KEYSTORE_PASSWORD")
+                keyAlias System.getenv("AI_OFFICE_KEY_ALIAS") ?: "ai-office"
+                keyPassword System.getenv("AI_OFFICE_KEY_PASSWORD") ?: System.getenv("AI_OFFICE_KEYSTORE_PASSWORD")
+            }
+        }
+    }
+    buildTypes {
+        release {
+            minifyEnabled false
+            if (System.getenv("AI_OFFICE_KEYSTORE")) {
+                signingConfig signingConfigs.release
+            }
+        }
+    }
     compileOptions { sourceCompatibility JavaVersion.VERSION_17; targetCompatibility JavaVersion.VERSION_17 }
 }

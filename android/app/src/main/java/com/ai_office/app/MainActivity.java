@@ -21,7 +21,8 @@ public class MainActivity extends Activity {
         WebSettings ws = web.getSettings();
         ws.setJavaScriptEnabled(true);
         ws.setDomStorageEnabled(true);
-        ws.setAllowFileAccess(true);
+        ws.setAllowFileAccess(false);
+        ws.setAllowContentAccess(false);
         ws.setMediaPlaybackRequiresUserGesture(false);
         // Fit the page to the phone screen exactly (no desktop-width layout,
         // no text autosizing that makes buttons uneven).

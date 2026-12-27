@@ -1353,6 +1353,30 @@
     .kpiSpark{width:58px;height:24px}
   }
 
+  /* Base URL 非官方域名确认:页面内弹窗(沙盒里 confirm 不可用) */
+  #baseConfirmBackdrop{
+    position:fixed;inset:0;z-index:1100;display:flex;align-items:center;justify-content:center;
+    background:rgba(63,55,41,.48);
+    padding:20px 16px calc(20px + max(env(safe-area-inset-bottom,0px),var(--bottom-padding,0px)));
+  }
+  #baseConfirmBackdrop[hidden]{display:none}
+  #baseConfirm{
+    width:min(420px,100%);background:#fff;border-radius:18px;padding:20px;
+    box-shadow:0 18px 44px rgba(63,55,41,.35),inset 0 0 0 1px rgba(185,138,82,.35);
+    color:#4a4234;
+  }
+  #baseConfirm h3{margin:0 0 10px;font-size:17px;font-weight:800;color:#8a5f2a}
+  #baseConfirmText{margin:0;font-size:15px;line-height:1.65;font-weight:700;color:#3f3729;word-break:break-all}
+  #baseConfirmSub{margin:10px 0 0;font-size:12.5px;line-height:1.65;color:#7a6f5c}
+  .baseConfirmBtns{display:flex;gap:10px;margin-top:18px}
+  .baseConfirmBtns button{
+    flex:1;min-height:46px;border-radius:12px;cursor:pointer;
+    font-family:inherit;font-size:14.5px;font-weight:800;
+  }
+  #baseConfirmCancel{background:#fff;color:#6b6050;border:1.5px solid rgba(160,140,100,.55)}
+  #baseConfirmOk{background:#b42318;color:#fff;border:1.5px solid #b42318}
+  .baseConfirmBtns button:active{transform:scale(.98)}
+
 </style>
 </head>
 <body>
@@ -1560,7 +1584,7 @@
     <div class="fbGrid" id="fbGrid"></div>
     <div class="apiSetFoot">
         <button id="btnClearKeys" type="button">清除全部 Key</button>
-        <span class="note">Base URL 与模型名可改（千问绑业务空间专属地址的，在这里改 Base）。ChatGPT 的 OpenAI 接口可能被浏览器跨域拦截，失败会如实显示原因。</span>
+        <span class="note">Base URL 与模型名可改（千问绑业务空间专属地址的，在这里改 Base）。Base URL 只允许 https://，http 或格式不对会直接拦截、不发送 Key；非官方域名调用前会弹窗确认 Key 的发送去向。ChatGPT 的 OpenAI 接口可能被浏览器跨域拦截，失败会如实显示原因。</span>
     </div>
    </section>
    <div class="setFoot">
@@ -1572,6 +1596,18 @@
  <div id="pageFoot">AI 办公室 · 自研品牌灵犀智销 AI · 十一人协作冲销售目标 · 往上滑回场景</div>
 </div>
 <div id="toast" role="status" aria-live="polite"></div>
+<div id="baseConfirmBackdrop" hidden>
+  <div id="baseConfirm" role="alertdialog" aria-modal="true"
+       aria-labelledby="baseConfirmTitle" aria-describedby="baseConfirmText baseConfirmSub">
+    <h3 id="baseConfirmTitle">确认接口域名</h3>
+    <p id="baseConfirmText"></p>
+    <p id="baseConfirmSub"></p>
+    <div class="baseConfirmBtns">
+      <button id="baseConfirmCancel" type="button">取消，不发送</button>
+      <button id="baseConfirmOk" type="button">确认发送</button>
+    </div>
+  </div>
+</div>
 
 <script>
 (function(){
@@ -8763,17 +8799,128 @@ function readErrorBody(res){
     return "HTTP "+res.status+"："+String(msg).slice(0,600);
   },function(){ return "HTTP "+res.status; });
 }
+/* ===== Base URL 安全校验:Key 绝不发到任意地址 =====
+   审计中风险修复:调用前先校验——只允许 https://,http/格式不合法
+   直接报错拦截、不发送;官方域名白名单免确认,非白名单弹窗二次
+   确认 Key 的发送去向,取消则不发送;同一域名本页会话内确认一次
+   后不再重复弹(刷新页面后重新确认)。 */
+var OFFICIAL_BASE_HOSTS={
+  "ark.cn-beijing.volces.com":true,        /* 豆包 */
+  "api.deepseek.com":true,                 /* DeepSeek */
+  "dashscope.aliyuncs.com":true,           /* 千问默认地址 */
+  "generativelanguage.googleapis.com":true,/* Gemini */
+  "api.openai.com":true,                   /* ChatGPT */
+  "api.keenable.ai":true                   /* Keenable */
+  /* 另:*.maas.aliyuncs.com 千问业务空间专属域名,见下方后缀判断 */
+};
+function isOfficialBaseHost(hostname,port){
+  if(port&&port!=="443") return false; /* 官方域名配非标准端口也要确认 */
+  var h=String(hostname||"").toLowerCase().replace(/\.$/,"");
+  if(OFFICIAL_BASE_HOSTS[h]) return true;
+  var suffix=".maas.aliyuncs.com";
+  return h.length>suffix.length&&h.slice(h.length-suffix.length)===suffix;
+}
+function parseBaseUrl(label,raw){
+  var base=String(raw||"").trim();
+  var tail="本次调用未发送，API Key 没有发出。";
+  if(!base)
+    throw new Error(label+" 的 Base URL 为空，已拦截：请在「API 设置」填 https:// 开头的接口地址。"+tail);
+  if(/\s/.test(base))
+    throw new Error(label+" 的 Base URL 含空格，格式不合法，已拦截：请检查后填完整的 https:// 接口地址。"+tail);
+  var u;
+  try{ u=new URL(base); }
+  catch(e){
+    throw new Error(label+" 的 Base URL 格式不合法（「"+base+"」），已拦截：请填完整的 https:// 接口地址，例如 https://api.deepseek.com。"+tail);
+  }
+  if(u.protocol==="http:")
+    throw new Error(label+" 的 Base URL 是 http:// 明文地址（"+u.hostname+"），已拦截：只允许 https://，否则 API Key 会明文传输。请改成 https:// 后重试。"+tail);
+  if(u.protocol!=="https:")
+    throw new Error(label+" 的 Base URL 不是 https:// 地址（当前协议 "+u.protocol+"），已拦截：只允许 https://。"+tail);
+  if(!u.hostname)
+    throw new Error(label+" 的 Base URL 缺少域名，格式不合法，已拦截：请填完整的 https:// 接口地址。"+tail);
+  if(u.username||u.password)
+    throw new Error(label+" 的 Base URL 里带了账号/密码，已拦截：接口地址不应包含凭据，请去掉后重试。"+tail);
+  if(u.search||u.hash)
+    throw new Error(label+" 的 Base URL 带了 ?参数或 #片段，已拦截：Base URL 只填到路径为止，不要带参数。"+tail);
+  return {
+    base:base.replace(/\/+$/,""),
+    host:u.host.toLowerCase(),
+    official:isOfficialBaseHost(u.hostname,u.port)
+  };
+}
+var confirmedBaseHosts={};   /* 本页会话内已确认的非官方域名 */
+var pendingBaseConfirms={};  /* 同域名并发调用共用同一次确认 */
+var baseConfirmQueue=Promise.resolve(); /* 多个域名排队逐个弹,不叠窗 */
+function showBaseConfirm(label,parsed,hasKey){
+  return new Promise(function(resolve){
+    var backdrop=document.getElementById("baseConfirmBackdrop");
+    var textEl=document.getElementById("baseConfirmText");
+    var subEl=document.getElementById("baseConfirmSub");
+    var okBtn=document.getElementById("baseConfirmOk");
+    var cancelBtn=document.getElementById("baseConfirmCancel");
+    var prevFocus=document.activeElement;
+    textEl.textContent=hasKey
+      ?"你的 API Key 将发送到 "+parsed.host+"，确认这是你信任的接口吗？"
+      :"你的检索请求将发送到 "+parsed.host+"（本次未填 Key，不会发送 Key），确认这是你信任的接口吗？";
+    subEl.textContent=label+" 的 Base URL 域名不在官方白名单内。确认后，本次页面会话内同一域名不再重复询问；刷新页面后会重新确认。若这个地址不是你自己填写、或你不信任它，请取消并去「API 设置」检查 Base URL。";
+    function done(ok){
+      backdrop.hidden=true;
+      okBtn.removeEventListener("click",onOk);
+      cancelBtn.removeEventListener("click",onCancel);
+      backdrop.removeEventListener("click",onBackdrop);
+      document.removeEventListener("keydown",onKey,true);
+      if(prevFocus&&prevFocus.focus) prevFocus.focus();
+      resolve(ok);
+    }
+    function onOk(){ done(true); }
+    function onCancel(){ done(false); }
+    function onBackdrop(ev){ if(ev.target===backdrop) done(false); }
+    function onKey(ev){ if(ev.key==="Escape"){ ev.preventDefault(); done(false); } }
+    okBtn.addEventListener("click",onOk);
+    cancelBtn.addEventListener("click",onCancel);
+    backdrop.addEventListener("click",onBackdrop);
+    document.addEventListener("keydown",onKey,true);
+    backdrop.hidden=false;
+    cancelBtn.focus(); /* 默认焦点在取消,防误按回车把 Key 发出去 */
+  });
+}
+function confirmBaseHost(label,parsed,hasKey){
+  if(parsed.official||confirmedBaseHosts[parsed.host])
+    return Promise.resolve(parsed.base);
+  if(pendingBaseConfirms[parsed.host])
+    return pendingBaseConfirms[parsed.host];
+  var p=baseConfirmQueue.then(function(){
+    if(confirmedBaseHosts[parsed.host]) return parsed.base;
+    return showBaseConfirm(label,parsed,hasKey).then(function(ok){
+      if(!ok)
+        throw new Error("已取消：你取消了向非官方域名 "+parsed.host+" 发送"
+          +(hasKey?" "+label+" 的 API Key":"检索请求")
+          +"，本次调用未发送"+(hasKey?"，API Key 没有发出":"")
+          +"。如需继续，请确认「API 设置」里的 Base URL 无误后重试，或改回官方地址。");
+      confirmedBaseHosts[parsed.host]=true;
+      return parsed.base;
+    });
+  });
+  baseConfirmQueue=p.then(function(){},function(){});
+  pendingBaseConfirms[parsed.host]=p;
+  function cleanup(){ if(pendingBaseConfirms[parsed.host]===p) delete pendingBaseConfirms[parsed.host]; }
+  p.then(cleanup,cleanup);
+  return p;
+}
 function callProvider(pid,system,prompt,callOpts){
   callOpts=callOpts||{};
   var p=providerById(pid);
   var key=providerKey(pid);
-  var base=provInput(pid,"base").value.trim().replace(/\/+$/,"");
+  var parsed;
+  try{ parsed=parseBaseUrl(p.label,provInput(pid,"base").value); }
+  catch(err){ return Promise.reject(err); } /* http/格式不合法:拦截,不发送 Key */
   var model=provInput(pid,"model").value.trim()||p.model;
   if(!key){
     var e=new Error("还没填 "+p.label+" 的 API Key。请点「API 设置」填好后再发送（不会假装调用成功）。");
     e.missingKey=pid;
     return Promise.reject(e);
   }
+  return confirmBaseHost(p.label,parsed,true).then(function(base){
   var history=(callOpts.history||[]).slice(-8);
   var temperature=(typeof callOpts.temperature==="number")?callOpts.temperature:0.7;
   var maxTokens=callOpts.maxTokens||2048;
@@ -8830,6 +8977,7 @@ function callProvider(pid,system,prompt,callOpts){
     }
     if(!text||!text.trim()) throw new Error(p.label+" 返回了空内容（模型 "+model+"），请重试。");
     return {text:text.trim(),providerLabel:p.label,model:model};
+  });
   });
 }
 function memorySummaryFor(mid,rawText){
@@ -8910,12 +9058,19 @@ function keenableTierLabel(publicTier){ return publicTier?"免 Key 公共层":"�
 function keenableSearch(query){
   var key=providerKey("keenable");
   var baseEl=provInput("keenable","base");
-  var base=((baseEl&&baseEl.value.trim())||"https://api.keenable.ai/v1").replace(/\/+$/,"");
+  var parsed;
+  try{ parsed=parseBaseUrl("Keenable",(baseEl&&baseEl.value.trim())||"https://api.keenable.ai/v1"); }
+  catch(err){ return Promise.reject(err); } /* http/格式不合法:拦截,不发送 Key */
+  var base=parsed.base;
   var publicTier=!key;
   var cacheKey=base+"|"+(publicTier?"public":"key")+"|"+query;
   var now=Date.now();
   if(keenableCache.promise&&keenableCache.key===cacheKey&&now-keenableCache.at<45000)
     return keenableCache.promise;
+  return confirmBaseHost("Keenable",parsed,!!key).then(function(){
+  var now2=Date.now();
+  if(keenableCache.promise&&keenableCache.key===cacheKey&&now2-keenableCache.at<45000)
+    return keenableCache.promise; /* 确认期间同查询已发出:共用,不重复烧额度 */
   var headers={"Content-Type":"application/json","X-Keenable-Title":"muse-ai-office"};
   if(key) headers["X-API-Key"]=key;
   var url=base+(publicTier?"/search/public":"/search");
@@ -8944,9 +9099,10 @@ function keenableSearch(query){
     }).filter(function(r){ return r.title||r.url||r.snippet; });
     return {query:query,publicTier:publicTier,results:results};
   });
-  keenableCache={key:cacheKey,at:now,promise:promise};
+  keenableCache={key:cacheKey,at:now2,promise:promise};
   promise.then(null,function(){ if(keenableCache.promise===promise) keenableCache.promise=null; });
   return promise;
+  });
 }
 function keenableEvidence(s){
   if(!s.results.length) return "（Keenable 本次检索没有返回结果）";
