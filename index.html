@@ -3466,6 +3466,173 @@ function wallBoardSvg(){
   return s;
 }
 
+/* ===== 手机副屏:代码终端 =====
+   服务器区西侧的立屏(u 0.790~0.812,v 0.597~0.772,高 108),屏幕面朝
+   +u——默认视角与 Altare 值守一侧正对屏幕,不再只露一块黑背板。
+   屏面用与建筑同一投影的仿射矩阵贴面绘制(虚拟画布 300×380 映射到
+   v 0.610~0.758、z 22~102),旋转/俯仰/缩放时与屏体严丝合缝;
+   转到背面只画屏背与散热孔,不出现镜像字。
+   字迹清晰优先:深色终端底 + 高对比语法配色,代码只排 5 行短指令
+   (每行≤8 字符),52 号粗体等宽字,分段按字符格钉位、光标对齐格线;
+   默认视角即可辨认,放大后逐字读清。内容实时跳动:指令逐字打出、
+   滚动上屏,CPU/内存/GPU/延迟/网速数值每 0.52 秒跳动,顶栏时钟走秒,
+   底栏同步本周期真实营业额与目标进度。减动效偏好下静止满行显示。 */
+var phoneItem=null;
+var PHONE_MONO='ui-monospace,"SF Mono",Menlo,Consolas,"Roboto Mono",monospace';
+var phoneTerm={cpu:38,mem:61,gpu:72,rtt:12,net:9.8,tick:0,pause:0,poolIdx:0,
+  lines:[],typing:null,typed:0};
+function phoneLinePool(){
+  return [
+    [["$ ","#57e6a9"],["run ","#e8f2fb"],["ai","#5ac8fa"]],
+    [["cpu ","#7d8fa3"],["@cpu%","#ffd166"]],
+    [["mem ","#7d8fa3"],["@mem%","#ffd166"]],
+    [["gpu ","#7d8fa3"],["@gpu%","#ffd166"]],
+    [["rtt ","#7d8fa3"],["@rttms","#5ac8fa"]],
+    [["net ","#7d8fa3"],["@netM","#5ac8fa"]],
+    [["[ok] ","#57e6a9"],["api","#e8f2fb"]],
+    [["> ","#57e6a9"],["sync..","#e8f2fb"]],
+    [["ai","#5ac8fa"],[".boot()","#e8f2fb"]],
+    [["const ","#c792ea"],["ai","#e8f2fb"]],
+    [["await ","#c792ea"],["go","#e8f2fb"]],
+    [["sales","#e8f2fb"],["++","#57e6a9"]],
+    [["team ","#7d8fa3"],["11","#ffd166"],[" on","#e8f2fb"]],
+    [["{live:","#e8f2fb"],["1","#ffd166"],["}","#e8f2fb"]],
+    [["dep ","#7d8fa3"],["[ok]","#57e6a9"]],
+    [["log: ","#7d8fa3"],["ok","#57e6a9"]]
+  ];
+}
+var PHONE_POOL_ORDER=[0,1,2,6,5,8,3,11,4,9,13,7,10,12,14,15];
+function phoneNextLine(){
+  var pool=phoneLinePool();
+  var line=pool[PHONE_POOL_ORDER[phoneTerm.poolIdx%PHONE_POOL_ORDER.length]];
+  phoneTerm.poolIdx++;
+  return line;
+}
+function phoneSegText(seg){
+  var t=phoneTerm,s=seg[0];
+  if(s.charAt(0)!=="@") return s;
+  if(s==="@cpu%") return t.cpu+"%";
+  if(s==="@mem%") return t.mem+"%";
+  if(s==="@gpu%") return t.gpu+"%";
+  if(s==="@rttms") return t.rtt+"ms";
+  if(s==="@netM") return t.net.toFixed(1)+"M";
+  return s;
+}
+function phoneLineLen(line){
+  var n=0;
+  line.forEach(function(seg){ n+=phoneSegText(seg).length; });
+  return n;
+}
+(function phoneTermInit(){
+  var pool=phoneLinePool();
+  phoneTerm.lines=[pool[0],pool[1],pool[2],pool[6]];
+  phoneTerm.poolIdx=4;
+  phoneTerm.typing=phoneNextLine();
+  phoneTerm.typed=3;
+})();
+function phoneTermTick(){
+  if(document.hidden) return;
+  if(window.matchMedia&&window.matchMedia("(prefers-reduced-motion: reduce)").matches) return;
+  var t=phoneTerm;
+  t.tick++;
+  function walk(v,lo,hi,step){
+    v+=Math.round((Math.random()*2-1)*step);
+    return Math.max(lo,Math.min(hi,v));
+  }
+  t.cpu=walk(t.cpu,14,92,6);
+  t.mem=walk(t.mem,38,88,4);
+  t.gpu=walk(t.gpu,30,95,7);
+  t.rtt=walk(t.rtt,10,48,5);
+  t.net=Math.max(4.2,Math.min(9.9,t.net+(Math.random()*2-1)*0.7));
+  if(t.pause>0){
+    t.pause--;
+  }else{
+    t.typed++;
+    if(t.typed>=phoneLineLen(t.typing)){
+      t.lines.push(t.typing);
+      if(t.lines.length>4) t.lines.shift();
+      t.typing=phoneNextLine();
+      t.typed=0;
+      t.pause=2;
+    }
+  }
+  if(phoneItem&&phoneItem.el&&EU[1]>0) phoneItem.el.innerHTML=phoneScreenSvg();
+}
+setInterval(phoneTermTick,520);
+function phoneScreenSvg(){
+  var t=phoneTerm;
+  var s=box(0.780,0.645,0.042,0.080,6,"#39424e","#2b333d","#232b35")
+       +box(0.790,0.597,0.022,0.175,108,"#46505c","#2b333d","#11161d");
+  if(EU[1]<=0){
+    /* 背面朝向观察者:只露屏背、散热孔与指示灯,绝不镜像文字 */
+    s+=poly([P(0.790,0.635,96),P(0.790,0.738,96),P(0.790,0.738,18),P(0.790,0.635,18)],"#313a46");
+    for(var i=0;i<4;i++){
+      var z=34+i*14;
+      s+=line(P(0.790,0.665,z),P(0.790,0.708,z),"rgba(255,255,255,.16)",2.4);
+    }
+    s+=circ(P(0.790,0.6865,84),4,"#57e6a9",'opacity="0.85"');
+    return s;
+  }
+  /* 屏幕微光 + 深色边框,衬出终端屏面 */
+  s+=poly([P(0.812,0.600,108),P(0.812,0.768,108),P(0.812,0.768,15),P(0.812,0.600,15)],"rgba(87,230,169,.13)")
+    +poly([P(0.812,0.605,105),P(0.812,0.763,105),P(0.812,0.763,19),P(0.812,0.605,19)],"#0b0f14");
+  var W=300,H=380;
+  var O=P(0.812,0.758,102);
+  var ax=-EV[0]*(0.148/W),ay=-EV[1]*(0.148/W),by=ZS*(80/H);
+  var reduced=window.matchMedia&&window.matchMedia("(prefers-reduced-motion: reduce)").matches;
+  function codeLine(line,y,limit){
+    var out='<text y="'+y+'" font-family=\''+PHONE_MONO+'\' font-size="52" font-weight="700">';
+    var col=0;
+    line.forEach(function(seg){
+      var full=phoneSegText(seg),shown=full;
+      if(limit!==undefined){
+        if(col>=limit) shown="";
+        else shown=full.slice(0,limit-col);
+      }
+      if(shown){
+        out+='<tspan x="'+(18+col*31.2).toFixed(1)+'" fill="'+seg[1]+'">'
+          +escHtml(shown)+'</tspan>';
+      }
+      col+=full.length;
+    });
+    return out+'</text>';
+  }
+  var now=new Date();
+  function pad(n){ return (n<10?"0":"")+n; }
+  var clock=pad(now.getHours())+":"+pad(now.getMinutes())+":"+pad(now.getSeconds());
+  var rate=salesState.target?Math.max(0,Math.min(1,salesState.cycleAmount/salesState.target)):0;
+  s+='<g transform="matrix('+ax.toFixed(5)+' '+ay.toFixed(5)+' 0 '+by.toFixed(5)+' '
+    +O[0].toFixed(1)+' '+O[1].toFixed(1)+')">';
+  s+=rect(0,0,W,H,16,"#0a1017")
+    +poly([[0,0],[150,0],[60,H],[0,H]],"rgba(120,200,255,.06)")
+    +rect(2,2,W-4,H-4,14,"none",'stroke="rgba(87,230,169,.5)" stroke-width="4"');
+  /* 顶栏:LIVE 呼吸点 + 走秒时钟 */
+  s+=rect(0,0,W,52,16,"#101a26")+rect(0,36,W,16,0,"#101a26")
+    +circ([26,26],9,"#57e6a9",'opacity="'+(t.tick%2?0.45:1)+'"')
+    +'<text x="44" y="36" font-family=\''+PHONE_MONO+'\' font-size="26" font-weight="800"'
+    +' letter-spacing="2" fill="#e8f2fb">LIVE</text>'
+    +'<text x="282" y="38" text-anchor="end" font-family=\''+PHONE_MONO+'\' font-size="34"'
+    +' font-weight="700" fill="#5ac8fa">'+clock+'</text>'
+    +rect(0,52,W,3,0,"rgba(87,230,169,.35)");
+  /* 代码区:4 行已上屏 + 1 行逐字打出,块光标闪烁 */
+  var baselines=[104,160,216,272];
+  t.lines.forEach(function(line,i){ s+=codeLine(line,baselines[i]); });
+  var typedN=reduced?phoneLineLen(t.typing):t.typed;
+  s+=codeLine(t.typing,328,typedN)
+    +rect((18+typedN*31.2).toFixed(1),286,24,48,3,"#57e6a9",
+      'opacity="'+(reduced||t.tick%2===0?0.95:0.25)+'"');
+  /* 底栏:本周期营业额与目标进度,成交时同步跳动 */
+  s+=rect(0,338,W,42,16,"#101a26")+rect(0,338,W,16,0,"#101a26")
+    +'<text x="18" y="368" font-family=\'"PingFang SC","Microsoft YaHei",sans-serif\''
+    +' font-size="30" font-weight="700" fill="#9fb4c8">营业额</text>'
+    +'<text x="282" y="369" text-anchor="end" font-family=\''+PHONE_MONO+'\' font-size="34"'
+    +' font-weight="800" fill="#ffd166">'+escHtml(fmtMoneyShort(salesState.cycleAmount))+'</text>'
+    +rect(6,374,W-12,4,2,"rgba(255,255,255,.08)")
+    +rect(6,374,Math.max(6,(W-12)*rate),4,2,"#f0a13c");
+  s+='</g>';
+  return s;
+}
+
 function buildObjects(){
   E.length=0;
   /* 总经理室 / CEO办公室(扩建后各占一间,大桌双屏 + 访客椅 + 书柜) */
@@ -3565,17 +3732,8 @@ function buildObjects(){
       return rack;
     },2);
   });
-  /* 手机副屏立屏(屏幕面朝 -u,转过去后不画屏幕) */
-  add(0.80,0.735,function(){
-    var s=box(0.795,0.68,0.017,0.11,62,"#4c5866","#333a45","#262d3b");
-    if(EU[1]<0){
-      s+=poly([P(0.795,0.68,58),P(0.795,0.79,58),P(0.795,0.79,8),P(0.795,0.68,8)],"#a8dcf2")
-        +line(P(0.795,0.705,47),P(0.795,0.765,47),"#ffffff",3)
-        +line(P(0.795,0.705,36),P(0.795,0.75,36),"#f2b879",3)
-        +line(P(0.795,0.705,25),P(0.795,0.765,25),"#ffffff",3);
-    }
-    return s;
-  });
+  /* 手机副屏立屏:屏幕面朝 +u(默认视角与 Altare 值守一侧),代码终端实时滚动 */
+  phoneItem=add(0.802,0.685,function(){ return phoneScreenSvg(); });
   /* 服务器区矮栏(西侧留门洞,Altare 与访客由此进出) */
   add(0.89,0.80,function(){ return glassV(0.80,0.79,0.995,34); },6);
   add(0.79,0.50,function(){ return glassU(0.79,0.44,0.565,34); },2);
@@ -3635,7 +3793,7 @@ var zones=[
  {id:"z-meet",tag:"会议室",u:0.90,v:0.05,dy:-86,area:"办公区 · 右侧",desc:"玻璃会议室，大桌能围坐十一人。西墙大屏是团队汇总表：十一人姓名、职位、KPI 与销售额排名实时更新，点按大屏可打开下方完整汇总表。自动运营中全员偶尔来这里开会：CEO 主持总结汇报本周期工作，复盘没谈成的客户及原因，业绩靠后的向榜首请教打法，散会各自回工位。",statusText:"区域"},
  {id:"z-mac",tag:"MacBook",u:0.848,v:0.445,dy:-62,area:"服务器区旁",desc:"常开的 MacBook，跑着日常的自动化任务。",status:"working"},
  {id:"z-server",tag:"服务器间",u:0.935,v:0.60,dy:-110,area:"办公区 · 右下",desc:"三台黑色机柜，Altare 在这里值守。",status:"working"},
- {id:"z-phone",tag:"手机副屏",u:0.80,v:0.735,dy:-80,area:"服务器区",desc:"手机投屏的副屏，实时显示运行状态。",status:"working"}
+ {id:"z-phone",tag:"手机副屏",u:0.802,v:0.685,dy:-154,area:"服务器区",desc:"手机投屏的副屏，代码终端实时滚动：指令逐字打出，CPU、内存、网络数值持续跳动，底部同步本周期营业额。Altare 在这里值守巡检。",status:"working"}
 ];
 var tagEls={};
 var tagItems=[]; /* {el,u,v,dy,zone,lastZ} 旋转时逐帧更新位置,名牌始终直立可读 */
