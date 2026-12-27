@@ -1713,7 +1713,7 @@ function desk(u,v,du,dv){
        + box(u-0.004,v-0.004,du+0.008,dv+0.008,4.5,"#f8eed6","#e4d1ac","#d6bf94",25);
 }
 function monitor(u,v,screen){
-  var c=P(u,v,29), x=c[0], y=c[1];
+  var c=Pd(u,v,29), x=c[0], y=c[1]; /* 精灵一律按默认视角 Pd 烘焙,锚点每帧由 P() 钉回桌面 */
   var s=ell([x-6,y+2],13,4,"rgba(120,100,60,.18)")
       + line([x-6,y],[x-6,y-9],"#8d99a5",4)
       + poly([[x-25,y-36],[x+10,y-27],[x+10,y-4],[x-25,y-13]],"#5b6672")
@@ -1727,14 +1727,14 @@ function monitor(u,v,screen){
   return s;
 }
 function laptop(u,v){
-  var c=P(u,v,29), x=c[0], y=c[1];
+  var c=Pd(u,v,29), x=c[0], y=c[1];
   return poly([[x-16,y-2],[x+12,y+5],[x+20,y-2],[x-8,y-9]],"#c9d2da")
        + poly([[x-14,y-26],[x+10,y-20],[x+10,y-1],[x-14,y-7]],"#4c5866")
        + poly([[x-11.5,y-23.5],[x+7.5,y-18.5],[x+7.5,y-3.5],[x-11.5,y-8.5]],"#cdeefb")
        + line([x-8,y-18],[x+4,y-15],"#7fc4de",2)+line([x-8,y-13],[x,y-11],"#f2b879",2);
 }
 function chair(u,v,color){
-  var c=P(u,v), x=c[0], y=c[1]; color=color||"#aebfca";
+  var c=Pd(u,v), x=c[0], y=c[1]; color=color||"#aebfca";
   return ell([x,y+16],17,5,"rgba(120,100,60,.16)")
     + line([x,y+2],[x,y+14],"#8d99a5",3.5)
     + line([x-13,y+17],[x+13,y+17],"#8d99a5",3)
@@ -1744,7 +1744,7 @@ function chair(u,v,color){
     + ell([x,y+1],19,7,color);
 }
 function plant(u,v,s){
-  s=s||1; var c=P(u,v), x=c[0], y=c[1];
+  s=s||1; var c=Pd(u,v), x=c[0], y=c[1];
   return ell([x,y+2],14*s,4.5*s,"rgba(120,100,60,.16)")
     + poly([[x-10*s,y-13*s],[x+10*s,y-13*s],[x+7.5*s,y+1],[x-7.5*s,y+1]],"#c96f45")
     + rect(x-11*s,y-16*s,22*s,5*s,2.5*s,"#dd8355")
@@ -1754,7 +1754,7 @@ function plant(u,v,s){
     + circ([x+7*s,y-33*s],4*s,"#8fd09c");
 }
 function pendant(u,v){
-  var top=P(u,v,168), c=P(u,v,112), x=c[0], y=c[1];
+  var top=Pd(u,v,168), c=Pd(u,v,112), x=c[0], y=c[1];
   return line(top,[x,y-8],"rgba(150,135,105,.55)",1.4)
     + poly([[x-13,y+4],[x+13,y+4],[x+5,y-9],[x-5,y-9]],"#f3e3c2")
     + circ([x,y+6],4.5,"#ffd98a");
@@ -3273,7 +3273,14 @@ function character(m,idx){
      旋转时只做 transform 平移,保持直立可读、待机动画不断。 */
 var E=[]; /* {u,v,dy,z,struct,s,el} 按锚点屏幕 y(≈深度)做画家排序 */
 function add(u,v,s,dy,opts){
-  var item={u:u,v:v,dy:dy||0,z:(opts&&opts.z)||0,struct:typeof s==="function",s:s,el:null};
+  var item={u:u,v:v,dy:dy||0,z:(opts&&opts.z)||0,struct:typeof s==="function",s:s,el:null,
+    /* on:摆在某件家具表面上的物件(显示器/键盘/水杯/桌上绿植/电视等)。
+       深度直接绑定所属家具+微小偏移,永远画在自己桌面上一层——
+       若按自身锚点算深度,转到背面时桌体深度会排到物件前面,
+       整个桌面把显示器键盘盖没,只剩边角露在桌外(像掉下去一样)。
+       锚点位置仍由 P(u,v,z) 钉在桌面投影点上,不浮、不穿模;
+       与邻桌/人物的遮挡仍由家具本身的深度决定,不会乱穿到前面。 */
+    on:(opts&&opts.on)||null,onOff:(opts&&opts.onOff)||0.4};
   E.push(item);
   return item;
 }
@@ -3350,11 +3357,13 @@ function workstation(su,sv,o){
   o=o||{};
   var du=o.du||0.11, dv=o.dv||0.11, gap=(o.gap!==undefined?o.gap:0.04);
   var du0=su-du/2, dv0=sv+gap;
-  add(su,dv0+0.02,function(){ return desk(du0,dv0,du,dv); });
-  add(su-0.027,sv+gap+0.032,monitor(su-0.027,sv+gap+0.032,true),-4,{z:29});
-  add(su+0.033,sv+gap+0.042,monitor(su+0.033,sv+gap+0.042,o.second!==false),-4,{z:29});
-  add(su,sv+gap+0.082,deskProps(su,sv+gap+0.082),-3,{z:29});
-  if(o.plant!==false) add(du0+0.015,dv0+dv-0.016,plant(du0+0.015,dv0+dv-0.016,0.42),-6,{z:29});
+  var deskItem=add(su,dv0+0.02,function(){ return desk(du0,dv0,du,dv); });
+  /* 桌面物件全部绑在自己桌子上:任意角度都稳稳摆在桌面,不被桌体吞掉 */
+  add(su-0.027,sv+gap+0.032,monitor(su-0.027,sv+gap+0.032,true),-4,{z:29,on:deskItem,onOff:0.3});
+  add(su+0.033,sv+gap+0.042,monitor(su+0.033,sv+gap+0.042,o.second!==false),-4,{z:29,on:deskItem,onOff:0.4});
+  if(o.plant!==false) add(du0+0.015,dv0+dv-0.016,plant(du0+0.015,dv0+dv-0.016,0.42),-6,{z:29,on:deskItem,onOff:0.5});
+  add(su,sv+gap+0.082,deskProps(su,sv+gap+0.082),-3,{z:29,on:deskItem,onOff:0.6});
+  return deskItem;
 }
 
 /* ===== 会议室墙面团队汇总表(大屏) =====
@@ -3474,7 +3483,7 @@ function buildObjects(){
   add(0.17,0.11,function(){ return glassU(0.17,0.0,0.22); },2);
   add(0.34,0.17,function(){ return glassU(0.34,0.0,0.345); },2);
   /* 休息区(沙发/茶几/坐垫拉开,电视柜 + 落地灯) */
-  add(0.04,0.61,function(){
+  var sofaItem=add(0.04,0.61,function(){
     return box(0.012,0.48,0.064,0.26,17,"#c3d9e8","#a9c6da","#93b4cb")
       +box(0.0,0.475,0.026,0.27,38,"#b7d0e2","#9dbfd6","#87a9c2")
       +box(0.012,0.465,0.064,0.032,28,"#b7d0e2","#9dbfd6","#87a9c2")
@@ -3482,7 +3491,7 @@ function buildObjects(){
   });
   var sofaP=Pd(0.045,0.57);
   add(0.045,0.57,rect(sofaP[0]-9,sofaP[1]-38,20,20,6,"#f6c177",'transform="rotate(-14 '+sofaP[0]+' '+(sofaP[1]-29)+')"')
-      +rect(sofaP[0]+17,sofaP[1]-27,19,19,6,"#f2a7bb",'transform="rotate(12 '+(sofaP[0]+26)+' '+(sofaP[1]-18)+')"'),-2);
+      +rect(sofaP[0]+17,sofaP[1]-27,19,19,6,"#f2a7bb",'transform="rotate(12 '+(sofaP[0]+26)+' '+(sofaP[1]-18)+')"'),-2,{on:sofaItem,onOff:0.4});
   var ct=Pd(0.118,0.61);
   add(0.118,0.61,ell([ct[0],ct[1]+10],46,19,"#e0cda6")+ell(ct,46,19,"#f8eed6")
       +rect(ct[0]-16,ct[1]-10,20,13,2,"#b48ce0",'transform="rotate(-10 '+ct[0]+' '+ct[1]+')"')
@@ -3490,10 +3499,10 @@ function buildObjects(){
   add(0.15,0.50,ell(Pd(0.15,0.50),37,21,"#f2d492")+ell([Pd(0.15,0.50)[0],Pd(0.15,0.50)[1]-8],36,20,"#f7e0aa"));
   add(0.13,0.73,ell(Pd(0.13,0.73),37,21,"#eebd9a")+ell([Pd(0.13,0.73)[0],Pd(0.13,0.73)[1]-8],36,20,"#f6cfab"));
   add(0.105,0.815,plant(0.105,0.815,0.85));
-  add(0.045,0.92,function(){ return box(0.005,0.865,0.09,0.11,24,"#f8eed6","#e4d1ac","#d6bf94"); });
+  var tvCabItem=add(0.045,0.92,function(){ return box(0.005,0.865,0.09,0.11,24,"#f8eed6","#e4d1ac","#d6bf94"); });
   var tv=Pd(0.045,0.92);
   add(0.045,0.92,rect(tv[0]-21,tv[1]-60,42,32,3,"#333a45")+rect(tv[0]-18,tv[1]-57,36,26,2,"#7fc4de")
-      +circ([tv[0]+8,tv[1]-48],5,"#ffd968")+line([tv[0],tv[1]-28],[tv[0],tv[1]-19],"#333a45",4),-2);
+      +circ([tv[0]+8,tv[1]-48],5,"#ffd968")+line([tv[0],tv[1]-28],[tv[0],tv[1]-19],"#333a45",4),-2,{on:tvCabItem,onOff:0.4});
   var lamp=Pd(0.018,0.43);
   add(0.018,0.43,line([lamp[0],lamp[1]],[lamp[0],lamp[1]-64],"#c8a878",3)
       +poly([[lamp[0]-14,lamp[1]-62],[lamp[0]+14,lamp[1]-62],[lamp[0]+9,lamp[1]-84],[lamp[0]-9,lamp[1]-84]],"#f8eed6")
@@ -3504,29 +3513,29 @@ function buildObjects(){
   workstation(0.655,0.415);   /* DeepSeek */
   workstation(0.275,0.64);    /* Gemini */
   workstation(0.465,0.64);    /* WorkBuddy */
-  workstation(0.655,0.64);    /* GitHub */
+  var githubDesk=workstation(0.655,0.64);    /* GitHub */
   workstation(0.465,0.865,{dv:0.095,second:false}); /* ChatGPT 见习:单屏亮着、副屏待充值 */
   workstation(0.655,0.865,{dv:0.095}); /* Keenable 情报检索:前排右侧开放工位,双屏查资料 */
   var ghSign=Pd(0.695,0.765,29);
   add(0.695,0.765,rect(ghSign[0]-20,ghSign[1]-22,40,22,4,"#24292f")
-      +'<text x="'+ghSign[0].toFixed(1)+'" y="'+(ghSign[1]-7).toFixed(1)+'" text-anchor="middle" font-family="ui-monospace,Menlo,monospace" font-size="11" font-weight="700" fill="#ffffff">&lt;/&gt;</text>',-4,{z:29});
+      +'<text x="'+ghSign[0].toFixed(1)+'" y="'+(ghSign[1]-7).toFixed(1)+'" text-anchor="middle" font-family="ui-monospace,Menlo,monospace" font-size="11" font-weight="700" fill="#ffffff">&lt;/&gt;</text>',-4,{z:29,on:githubDesk,onOff:0.7});
   /* 圆桌(加大,四椅) */
   var rt=Pd(0.26,0.89);
-  add(0.26,0.89,line([rt[0],rt[1]+5],[rt[0],rt[1]+30],"#c9b18a",8)
+  var roundTableItem=add(0.26,0.89,line([rt[0],rt[1]+5],[rt[0],rt[1]+30],"#c9b18a",8)
       +ell([rt[0],rt[1]+32],28,9,"#d9c9a8")
       +ell([rt[0],rt[1]+8],64,29,"#e0cda6")+ell(rt,64,29,"#fbf3df"));
-  add(0.26,0.89,plant(0.26,0.89,0.55),-32,{z:20});
+  add(0.26,0.89,plant(0.26,0.89,0.55),-32,{z:20,on:roundTableItem,onOff:0.4});
   add(0.175,0.885,chair(0.175,0.88,"#aebfca"),-6);
   add(0.345,0.885,chair(0.345,0.88,"#aebfca"),-6);
   add(0.33,0.84,chair(0.33,0.835,"#b9c6cf"),-6);
   add(0.26,0.96,chair(0.26,0.955,"#b9c6cf"),4);
   /* 会议室(大桌围坐十一人,门洞在南侧玻璃) */
   var mt=Pd(0.90,0.15);
-  add(0.90,0.15,ell([mt[0],mt[1]+7],70,31,"#e0cda6")+ell(mt,70,31,"#fbf3df")
+  var meetTableItem=add(0.90,0.15,ell([mt[0],mt[1]+7],70,31,"#e0cda6")+ell(mt,70,31,"#fbf3df")
       +line([mt[0],mt[1]+7],[mt[0],mt[1]+28],"#c9b18a",7)
       +rect(mt[0]-30,mt[1]-8,18,12,2,"#ffffff",'transform="rotate(-8 '+(mt[0]-21)+' '+mt[1]+')" stroke="#ddd2ba"')
       +rect(mt[0]+14,mt[1]+2,18,12,2,"#ffffff",'transform="rotate(7 '+(mt[0]+23)+' '+(mt[1]+8)+')" stroke="#ddd2ba"'));
-  add(0.90,0.15,plant(0.90,0.15,0.5),-30,{z:20});
+  add(0.90,0.15,plant(0.90,0.15,0.5),-30,{z:20,on:meetTableItem,onOff:0.4});
   [[0.832,0.05],[0.877,0.045],[0.922,0.045],[0.967,0.05],
    [0.832,0.25],[0.877,0.255],[0.922,0.255],[0.967,0.25],
    [0.812,0.15],[0.988,0.15],[0.90,0.27]].forEach(function(cp){
@@ -3538,9 +3547,9 @@ function buildObjects(){
   /* 会议室西墙团队汇总大屏(结构件:随投影贴墙重绘,数据与下方汇总表联动) */
   wallBoardItem=add(0.802,0.155,function(){ return wallBoardSvg(); },3);
   /* MacBook 小桌 */
-  add(0.845,0.415,function(){ return desk(0.81,0.365,0.075,0.10); });
-  add(0.848,0.41,laptop(0.848,0.41),-4,{z:29});
-  add(0.822,0.45,plant(0.822,0.45,0.42),-6,{z:29});
+  var macDeskItem=add(0.845,0.415,function(){ return desk(0.81,0.365,0.075,0.10); });
+  add(0.848,0.41,laptop(0.848,0.41),-4,{z:29,on:macDeskItem,onOff:0.4});
+  add(0.822,0.45,plant(0.822,0.45,0.42),-6,{z:29,on:macDeskItem,onOff:0.5});
   /* 服务器机柜(高度压到 80:任何角度都不把 Altare 整个人挡死;指示灯只在正面朝向观察者时画) */
   [0.888,0.932,0.976].forEach(function(ru){
     add(ru,0.70,function(){
@@ -3950,6 +3959,11 @@ function renderScene(forceStruct,walkOnly){
       if(tfs!==item._tf){ item._tf=tfs; item.el.setAttribute("transform",tfs); }
       item.depth=400+(item.u-0.5)*EU[1]+(item.v-0.5)*EV[1]+item.dy;
     }
+  }
+  /* 桌面物件深度绑定所属家具:旋转到任何角度都紧贴自己桌面上一层,
+     不会被桌体盖没、不会沉到桌下;家具与邻桌/人物的前后关系不变 */
+  for(i=0;i<E.length;i++){
+    if(E[i].on&&E[i].on.depth!==undefined) E[i].depth=E[i].on.depth+E[i].onOff;
   }
   /* 深度排序每帧都做(约百个物件,排序开销可忽略;DOM 只在顺序真变时搬移):
      转到背面时人物/家具遮挡关系与视角同帧更新,不滞后、不穿帮 */
