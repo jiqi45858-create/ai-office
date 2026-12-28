@@ -1426,7 +1426,7 @@
 
  <!-- ① 统计条 -->
  <section class="sec" id="statsSec" aria-label="统计概览">
-   <div class="secHead"><h2>今日统计</h2><span class="secMeta">灵犀智销 AI · 销售实时联动 · v1.33</span></div>
+   <div class="secHead"><h2>今日统计</h2><span class="secMeta">灵犀智销 AI · 销售实时联动 · v1.34</span></div>
    <div class="kpiSummary" id="kpiSummary" aria-label="统计概览"></div>
  </section>
 
@@ -1594,7 +1594,7 @@
    </div>
  </section>
 
- <div id="pageFoot">AI 办公室 v1.33 · 自研品牌灵犀智销 AI · 十二人协作冲销售目标 · 往上滑回场景</div>
+ <div id="pageFoot">AI 办公室 v1.34 · 自研品牌灵犀智销 AI · 十二人协作冲销售目标 · 往上滑回场景</div>
 </div>
 <div id="toast" role="status" aria-live="polite"></div>
 <div id="baseConfirmBackdrop" hidden>
@@ -1643,18 +1643,20 @@ function showToast(msg,isErr,ms){
    随后的 click 被吞掉防重复触发;键盘 Enter/空格走 click 兜底。
    快速连点以最后一次按下为准,动画可中断续接。 */
 function bindInstant(el,fn){
-  var lastHandledAt=0;
+  var handledPointer=false;
   el.addEventListener("pointerdown",function(ev){
     if(ev.pointerType==="mouse"&&ev.button!==0) return;
-    lastHandledAt=Date.now();
+    handledPointer=true;
     fn(ev);
   },{passive:true});
   el.addEventListener("click",function(ev){
-    /* pointerdown 已处理过同一次点按:紧随的 click 吞掉。
-       用时间窗判断,不依赖 click 与定时器的先后(部分安卓浏览器
-       click 晚于 setTimeout 派发,旧写法会把开关连切两次等于没点)。
-       键盘 Enter/空格的 click detail=0,不受影响。 */
-    if(ev.detail>0&&Date.now()-lastHandledAt<700) return;
+    /* pointerdown 已处理过同一次点按:随后的 click 吞掉,不管按住多久。
+       旧写法用 700ms 时间窗,长按超过 700ms 再松手 click 会二次触发,
+       开关被切回去等于没点。键盘 Enter/空格的 click detail=0,不受影响;
+       按下后拖出按钮松手没有 click,标记留到下一次点按被其 pointerdown
+       覆盖、或被键盘 click 清掉,不会误吞。 */
+    if(ev.detail>0&&handledPointer){ handledPointer=false; return; }
+    handledPointer=false;
     fn(ev);
   });
 }
@@ -2017,6 +2019,7 @@ var SALES_STORE_KEY="ai-office-lingxi-sales-v1";
 var salesStorageOk=true, salesStorageWarned=false, salesRestored=false;
 var salesBatch=null, pendingOfflineReport=null; /* 离线补算批处理/待汇报报告 */
 var persistedOffice=null;
+var salesLastSavedAt=0; /* 本页已知最新存档时刻,跨标签页同步防覆盖用 */
 function storeNum(v,fb,min,max){
   v=Number(v); if(!isFinite(v)) return fb;
   if(min!==undefined) v=Math.max(min,v);
@@ -2150,6 +2153,7 @@ function persistOfficeState(){
         :(persistedOffice?persistedOffice.kpi:null))};
     window.localStorage.setItem(SALES_STORE_KEY,JSON.stringify(payload));
     persistedOffice=payload;
+    salesLastSavedAt=payload.savedAt;
     salesStorageOk=true; salesStorageWarned=false;
   }catch(e){
     salesStorageOk=false; warnStorageOnce();
@@ -2162,6 +2166,31 @@ function salesPersistNote(){
 }
 persistedOffice=loadPersistedOffice();
 var salesSavedAtAtLoad=persistedOffice?(persistedOffice.savedAt||0):0;
+salesLastSavedAt=salesSavedAtAtLoad;
+/* 跨标签页同步:同一浏览器开两个页面时,心跳每 15 秒整档落盘,
+   不同步的话后写的页面会把先成交/已离线补算/已重置的存档覆盖回去,
+   营业额倒退、离线补算重复。收到其他页面更新的存档就整档采纳并刷新
+   显示;暂停/恢复状态也跟随,避免一个页面暂停、另一个还在卖。 */
+window.addEventListener("storage",function(ev){
+  if(!ev||ev.key!==SALES_STORE_KEY||!ev.newValue) return;
+  var data=null;
+  try{ data=JSON.parse(ev.newValue); }catch(e){ return; }
+  if(!data||data.v!==1||!data.sales||!(data.savedAt>salesLastSavedAt)) return;
+  salesLastSavedAt=data.savedAt;
+  persistedOffice=data;
+  salesState=sanitizeSalesState(data.sales)||salesState;
+  salesRestored=salesState.totalAmount>0||salesState.cycle>1
+    ||salesState.completedCycles>0;
+  if(typeof kpiLoad==="function") kpiLoad();
+  if(typeof autonomousOn!=="undefined"
+    &&(salesState.autoOn!==false)!==autonomousOn
+    &&typeof setAutonomous==="function"){
+    setAutonomous(salesState.autoOn!==false);
+  }
+  if(typeof renderBrandSection==="function") renderBrandSection();
+  if(typeof scheduleKpiRender==="function") scheduleKpiRender();
+  if(typeof renderAutoOps==="function") renderAutoOps();
+});
 var salesState=sanitizeSalesState(persistedOffice?persistedOffice.sales:null)
   ||salesFreshState();
 salesRestored=!!(persistedOffice&&persistedOffice.sales
@@ -2781,12 +2810,21 @@ function offlinePickMember(lastId){
   return members[members.length-1];
 }
 function offlineCatchUp(reason){
-  if(!salesState||salesState.autoOn===false) return null; /* 暂停期间不补算 */
   var now=Date.now();
+  if(!salesState) return null;
+  if(salesState.autoOn===false){
+    salesState.lastActiveAt=now; /* 暂停期间不补算,锚点跟上当前时刻 */
+    return null;
+  }
   var anchor=salesState.lastActiveAt||salesSavedAtAtLoad||0;
   if(!anchor||anchor>now){ salesState.lastActiveAt=now; return null; }
   var away=now-anchor;
-  if(away<OFFLINE_MIN_MS) return null; /* 刷新/短暂切走不补,避免重复计 */
+  if(away<OFFLINE_MIN_MS){
+    /* 刷新/短暂切走不补;锚点更新到现在,否则心跳迟到时会把回来后
+       在页面上停留的时间也误算成离开时长补一遍 */
+    salesState.lastActiveAt=now;
+    return null;
+  }
   var counted=Math.min(away,OFFLINE_MAX_MS);
   var closes=Math.max(1,Math.round(counted/OFFLINE_CLOSE_MS*(0.9+Math.random()*0.2)));
   var startAt=now-counted;
@@ -8579,9 +8617,19 @@ function processQueue(){
     processQueue();
   });
 }
+var lastDispatchKey="", lastDispatchAt=0;
 function dispatch(){
   var text=requireInput();
   if(!text) return;
+  /* 连点发送/Enter 与点击叠加:同一条指令 1.2 秒内只受理一次,
+     避免全员答复与开单重复一遍;真要重发同一句稍等一下即可 */
+  var dispatchKey=text+"|"+selectedTarget+"|"+selectedMode+"|"+(apiMode?"api":"demo");
+  var dispatchNow=Date.now();
+  if(dispatchKey===lastDispatchKey&&dispatchNow-lastDispatchAt<1200){
+    showToast("指令已收到，正在执行，不用重复发送",false,1800);
+    return;
+  }
+  lastDispatchKey=dispatchKey; lastDispatchAt=dispatchNow;
   var parsed=parseCommand(text,selectedTarget,selectedMode);
   if(parsed.actor!=="all") selectTarget(parsed.actor);
   else selectTarget("all");
