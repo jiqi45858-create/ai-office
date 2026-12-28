@@ -1426,7 +1426,7 @@
 
  <!-- ① 统计条 -->
  <section class="sec" id="statsSec" aria-label="统计概览">
-   <div class="secHead"><h2>今日统计</h2><span class="secMeta">灵犀智销 AI · 销售实时联动 · v1.34</span></div>
+   <div class="secHead"><h2>今日统计</h2><span class="secMeta">灵犀智销 AI · 销售实时联动 · v1.35</span></div>
    <div class="kpiSummary" id="kpiSummary" aria-label="统计概览"></div>
  </section>
 
@@ -1594,7 +1594,7 @@
    </div>
  </section>
 
- <div id="pageFoot">AI 办公室 v1.34 · 自研品牌灵犀智销 AI · 十二人协作冲销售目标 · 往上滑回场景</div>
+ <div id="pageFoot">AI 办公室 v1.35 · 自研品牌灵犀智销 AI · 十二人协作冲销售目标 · 往上滑回场景</div>
 </div>
 <div id="toast" role="status" aria-live="polite"></div>
 <div id="baseConfirmBackdrop" hidden>
@@ -5200,7 +5200,8 @@ var quoted=(t.match(/[「“\"]([^」”\"]{2,60})[」”\"]/)||[])[1]||"";
 var isFollow=/^(刚才那个|那个呢|这个呢|继续|接着说|然后呢|展开说说|具体点|举个例子|为什么呢|什么意思|后来呢|再说说)/.test(t)
 ||(/刚才|上次|之前|那个/.test(t)&&t.length<=16);
 var intent="qa";
-if(fb.length&&t.length<=22&&!/为什么|怎么|如何|是什么/.test(t)) intent="feedback";
+if(fb.length&&t.length<=22&&!/为什么|怎么|如何|是什么/.test(t)
+&&!/润色|改写|改一下|翻译|写一|写个|写篇/.test(t)) intent="feedback"; /* 含明确任务动词的是派活,素材里的夸奖词不算反馈 */
 else if(/记住|我喜欢|我不喜欢|我讨厌|我叫|我的名字|我习惯|我平时|我最爱/.test(t)&&!/吗|什么|为什么/.test(t)) intent="bossFact";
 else if(/你记得|还记得|我刚才说|我之前说|我说过什么|我的偏好|我喜欢什么|我叫什么/.test(t)) intent="recall";
 else if(isFollow) intent="followup";
