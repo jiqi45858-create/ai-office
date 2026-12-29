@@ -1427,7 +1427,7 @@
 
  <!-- ① 统计条 -->
  <section class="sec" id="statsSec" aria-label="统计概览">
-   <div class="secHead"><h2>今日统计</h2><span class="secMeta">灵犀智销 AI · 销售实时联动 · v1.36</span></div>
+   <div class="secHead"><h2>今日统计</h2><span class="secMeta">灵犀智销 AI · 销售实时联动 · v1.39</span></div>
    <div class="kpiSummary" id="kpiSummary" aria-label="统计概览"></div>
  </section>
 
@@ -1595,7 +1595,7 @@
    </div>
  </section>
 
- <div id="pageFoot">AI 办公室 v1.36 · 自研品牌灵犀智销 AI · 十三人协作冲销售目标 · 往上滑回场景</div>
+ <div id="pageFoot">AI 办公室 v1.39 · 自研品牌灵犀智销 AI · 十三人协作冲销售目标 · 往上滑回场景</div>
 </div>
 <div id="toast" role="status" aria-live="polite"></div>
 <div id="baseConfirmBackdrop" hidden>
@@ -2267,11 +2267,19 @@ function isSalesCommandText(text){
   /* 问方法/要方案是咨询,不是执行推销;明确命令立刻/全员行动的照常开单 */
   if(/(怎么|如何|为什么|方案|策略|建议|哪个好)/.test(t)
     &&!/(立刻|马上|现在就|都去)/.test(t)) return false;
+  /* 写/润色/翻译文案口号是文字交付,不是去开单(如「写一句获客文案」);
+     明确带「去获客/去推销/去卖/去开单」执行动作的照常开单 */
+  if(/(文案|口号|话术|标语|标题|邮件|短信|脚本|稿件)/.test(t)
+    &&/(写|润色|翻译|起草|拟|改|生成|想一句|想个)/.test(t)
+    &&!/去(获客|推销|卖货|卖|开单|签单|拉客户|找客户)/.test(t)) return false;
   return true;
 }
 function isBrandQueryText(text){
   var t=String(text||"");
   if(isSalesCommandText(t)) return false;
+  /* 写/润色/翻译文案口号是文字交付,别当品牌数据查询截走答复 */
+  if(/(文案|口号|话术|标语|标题|邮件|短信|脚本|稿件)/.test(t)
+    &&/(写|润色|翻译|起草|拟|改|生成|想一句|想个)/.test(t)) return false;
   return /(灵犀智销|卖了多少|销售额|营业额|销售目标|目标进度|还差多少|销售排行|谁卖得|卖得最好|成交了多少|订单数|品牌.*(叫什么|是什么|介绍|价格|多少钱|口号|定位|卖了)|我们的品牌.*(多少|进度|卖了|价格))/.test(t);
 }
 function saleProbability(id){
@@ -4319,6 +4327,18 @@ function renderScene(forceStruct,walkOnly){
       if(Math.abs(toy-tg.offY)<0.05) tg.offY=toy;
     }
     var fx=tg._tx+tg.offX, fy=tg._ty+tg.offY;
+    /* 边缘防裁切:锚点落在场景可见区内(或紧贴边缘)时,把名牌整体钳进
+       可见区,免得手机竖屏下靠边标签被场景卡边缘切掉半截(如开放工位);
+       放大平移后锚点已远在画面外的名牌不钳,绝不把它们拖回画面边缘脱节 */
+    if(wrapW>0&&wrapH>0){
+      var te=effTransform(cur);
+      if(te.eff>0){
+        var visL=(0-stageOffX-te.tx)/te.eff, visR=(wrapW-stageOffX-te.tx)/te.eff;
+        var visT=(0-stageOffY-te.ty)/te.eff, visB=(wrapH-stageOffY-te.ty)/te.eff;
+        if(fx>visL-w&&fx<visR+w) fx=clampN(fx,visL+w/2+3,visR-w/2-3);
+        if(fy>visT-h&&fy<visB+h) fy=clampN(fy,visT+h+3,visB-3);
+      }
+    }
     placed.push({cx:fx,w:w,top:fy-h,bottom:fy});
     var txv=fx.toFixed(1), tyv=fy.toFixed(1);
     if(txv!==tg._ltx){ tg._ltx=txv; tg.el.style.setProperty("--tx",txv+"px"); }
@@ -5190,12 +5210,9 @@ if(/不对|错了|重做|打回|太差|答非所问|没听懂|不是这个意思
 return out;
 }
 function topicOf(text){
-var t=String(text||"").trim();
+var t=stripLeadingNamePrefix(String(text||"").trim());
 var colon=t.search(/[：:]/);
 var head=colon>0?t.slice(0,colon):t;
-MEMBER_ALIASES.forEach(function(a){ a.names.forEach(function(n){
-head=head.replace(new RegExp(n,"gi"),"");
-});});
 head=head.replace(/所有人|全员|大家|每个人|老板/g,"")
 .replace(/^[\s，,。！!？?：:、；;]+/,"")
 .replace(/^(请问|请|麻烦|帮我|帮忙|我想知道|我想问|问一下|命令|让|叫)+/,"")
@@ -5470,10 +5487,7 @@ function playbookFor(text){
   return null;
 }
 function mathAnswer(text){
-  var t=text;
-  MEMBER_ALIASES.forEach(function(a){ a.names.forEach(function(n){
-    t=t.replace(new RegExp(n,"gi"),"");
-  });});
+  var t=stripLeadingNamePrefix(text);
   t=t.replace(/等于多少|是多少|等于几|得多少|算一下|计算|请问|帮我算|算算/g,"")
     .replace(/×|x|X/g,"*").replace(/÷/g,"/").replace(/＋/g,"+").replace(/－/g,"-")
     .replace(/加/g,"+").replace(/减/g,"-").replace(/乘以|乘/g,"*").replace(/除以|除/g,"/")
@@ -5647,11 +5661,9 @@ function coreAnswer(id,A,p){
   if(A.intent==="compare") return compareAnswer(id,A);
   var math=mathAnswer(t);
   if(math) return {direct:math+"。",points:["我一步步算的，你可以验算一下"],pitfall:"",next:"再来一道也可以。"};
-  /* 知识条目只在真问定义时触发,且先剔除被点名的成员名,避免「豆包,怎么拒绝…」答成豆包介绍 */
-  var cleanT=t;
-  MEMBER_ALIASES.forEach(function(a){ a.names.forEach(function(n){
-    cleanT=cleanT.replace(new RegExp(n,"gi"),"");
-  });});
+  /* 知识条目只在真问定义时触发,且只剥离句首称呼,避免「豆包,怎么拒绝…」答成豆包介绍;
+     正文提及的成员(如选中 Kimi 问「你跟混元是什么关系」)保留,命中对应条目 */
+  var cleanT=stripLeadingNamePrefix(t);
   var wantDef=(A.intent==="knowledge"||A.intent==="qa"||/什么是|是什么|什么意思|介绍一下|谁是/.test(cleanT));
   for(var i=0;i<KNOWLEDGE.length;i++){
     if(wantDef&&KNOWLEDGE[i][0].test(cleanT)){
@@ -8063,6 +8075,38 @@ var MEMBER_ALIASES=[
  {id:"hunyuan",names:["混元","hy4","腾讯"]},
  {id:"muse",names:["ceo","muse"]}
 ];
+/* 点名清理只剥离句首称呼式前缀:「混元,拓…」「Hy4,盘…」「让混元拓…」「请豆包润色…」。
+   正文里提到的成员名是话题对象(如已选中 Kimi 时问「你跟混元是什么关系」),
+   必须原样保留,不得全局删除;句首作主语的「混元是什么」「豆包和千问哪个好」同样保留。
+   函数声明提升,供上方 topicOf/mathAnswer/coreAnswer 与下方 cleanTopic 共用。 */
+function stripLeadingNamePrefix(text){
+  var t=String(text||"");
+  var names=[];
+  MEMBER_ALIASES.forEach(function(a){ a.names.forEach(function(n){ names.push(n); }); });
+  names.sort(function(x,y){ return y.length-x.length; });
+  var changed=true;
+  while(changed){
+    changed=false;
+    var m=t.match(/^\s*(命令|请(?!问)|让|叫|麻烦|派)?\s*/);
+    var rest=t.slice(m[0].length), low=rest.toLowerCase();
+    for(var i=0;i<names.length;i++){
+      var n=names[i];
+      if(low.indexOf(n)!==0) continue;
+      var after=rest.slice(n.length);
+      var sep=after.match(/^[，,：:、；;！!]\s*/);
+      var spaceSep=after.match(/^\s+/);
+      if(m[1]||sep){
+        t=after.slice(sep?sep[0].length:0);
+        changed=true;
+      }else if(spaceSep&&!/^(是|和|与|的|怎么样|怎么|谁|哪|有没有|在|跟|负责|属于|写了|做了|说了)/.test(after.slice(spaceSep[0].length))){
+        t=after.slice(spaceSep[0].length);
+        changed=true;
+      }
+      break;
+    }
+  }
+  return t;
+}
 function findMentions(text){
   var low=text.toLowerCase(), out=[];
   MEMBER_ALIASES.forEach(function(a){
@@ -8077,10 +8121,9 @@ function findMentions(text){
   return dedup;
 }
 function cleanTopic(text){
-  var t=text.replace(/^(命令|请|让|叫|麻烦|帮我|帮忙)+/,"");
-  MEMBER_ALIASES.forEach(function(a){
-    a.names.forEach(function(n){ t=t.replace(new RegExp(n,"gi"),""); });
-  });
+  var t=stripLeadingNamePrefix(text);
+  t=t.replace(/^(命令|请(?!问)|让|叫|麻烦|帮我|帮忙)+/,"");
+  t=stripLeadingNamePrefix(t);
   t=t.replace(/所有人|全员|大家|每个人/g,"")
      .replace(/谈方案/g,"方案").replace(/谈话|聊聊/g,"")
      .replace(/办公室|会议室|服务器间|服务器区|休息区|总经理室|开放工位/g,"")
