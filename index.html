@@ -1852,22 +1852,22 @@ function glassU(u,v0,v1,h){
 var STATUS={idle:"空闲",working:"工作中",pending:"待拍板",resting:"休息中",open:"开放工位办公",meeting:"开会中"};
 var members=[
  {id:"alex",name:"Alex",tag:"总经理 Alex · 审批",cls:"boss",area:"总经理室",u:0.09,v:0.11,tagDy:-94,hair:"#2b2b33",style:"short",shirt:"#3d4350",skin:"#ffd9b8",desc:"负责日常经营与重要事项审批，与 CEO Muse 一起把关方向。"},
- {id:"muse",name:"Muse",tag:"CEO Muse",cls:"ceo",area:"CEO办公室",u:0.26,v:0.11,hair:"#8a4fb8",tagDy:-76,style:"long",shirt:"#f3e8fb",skin:"#ffe3c9",desc:"CEO，统筹全局、给全员分配任务并跟进进度，是团队的中枢，重要事项最后拍板。"},
- {id:"qianwen",name:"千问",tag:"千问",cls:"teal",area:"开放工位",u:0.285,v:0.415,hair:"#35a7d9",tagDy:-76,style:"spiky",shirt:"#e0f4f1",skin:"#ffd9b8",desc:"反应快、点子多，负责快速答疑和头脑风暴。"},
- {id:"gemini",name:"Gemini",tag:"Gemini",area:"开放工位",u:0.285,v:0.64,hair:"#8a7be0",tagDy:-114,style:"long",shirt:"#e6e2fb",skin:"#ffe3c9",desc:"擅长多模态理解，图片、文档、代码都能一起看。"},
- {id:"workbuddy",name:"WorkBuddy",tag:"WorkBuddy",area:"开放工位",u:0.395,v:0.64,hair:"#4a7a44",tagDy:-76,style:"cap",shirt:"#e7f4e2",skin:"#ffd9b8",desc:"埋头干活型，负责把任务一项项落地推进。"},
- {id:"doubao",name:"豆包",tag:"豆包 · 润色",area:"靠窗工位",u:0.395,v:0.415,hair:"#e8873a",tagDy:-114,style:"bun",shirt:"#fdeeda",skin:"#ffe3c9",desc:"负责文字润色，让文案更通顺自然；亲和力满分，也负责沟通和日常陪聊。"},
- {id:"deepseek",name:"DeepSeek",tag:"DeepSeek",area:"靠窗工位",u:0.505,v:0.415,hair:"#2c3e70",tagDy:-76,style:"spiky",shirt:"#dfe8fb",skin:"#ffd9b8",desc:"深度推理担当，难题先过他这一关。"},
- {id:"gpt",name:"ChatGPT",tag:"ChatGPT · 见习顾问",area:"见习顾问（待充值上岗）· 开放工位",u:0.285,v:0.865,hair:"#7d8b99",tagDy:-76,style:"short",shirt:"#dff0ee",skin:"#ffd9b8",desc:"Key 已接通，但 OpenAI 账户还没充值，至今没有产出，先定为见习顾问观摩学习；等账户充值后重新考核，再定正式岗位。"},
- {id:"github",name:"GitHub",tag:"GitHub · 开源代码",cls:"github",area:"开放工位 · 新朋友",u:0.505,v:0.64,hair:"#24292f",tagDy:-114,style:"spiky",shirt:"#24292f",skin:"#ffd9b8",desc:"欢迎新朋友 GitHub 加入办公室！负责开源代码：维护开源仓库、跟进开源项目，把好用的代码和文档整理出来分享给大家。"},
- {id:"keenable",name:"Keenable",tag:"Keenable · 情报检索",cls:"keen",area:"开放工位 · 情报检索",u:0.395,v:0.865,hair:"#0ea47a",tagDy:-114,style:"bob",shirt:"#e2f7ee",skin:"#ffe3c9",desc:"欢迎新成员 Keenable 加入办公室！负责情报检索：上网搜资料、查价格查新闻、抓网页正文，先查证再下结论，给全员提供实时依据；销售上负责市场情报与竞品线索。"},
- {id:"kimi",name:"Kimi",tag:"Kimi · 资料研读",cls:"kimi",area:"开放工位 · 资料研读",u:0.505,v:0.865,hair:"#232946",tagDy:-76,style:"short",shirt:"#e6e9f7",skin:"#ffe3c9",desc:"欢迎新成员 Kimi（月之暗面）加入办公室！负责资料研读：长文本研读、资料消化与客户背景调研，再厚的文档也能啃完提炼成要点；销售上负责大客户资料研读与方案素材。"},
- {id:"hunyuan",name:"混元",tag:"混元 · 市场拓展",cls:"hunyuan",area:"开放工位 · 市场拓展",u:0.615,v:0.865,hair:"#1b4fd8",tagDy:-114,style:"short",shirt:"#e3ecfd",skin:"#ffd9b8",desc:"欢迎新成员混元（腾讯 Hy4）加入办公室！负责市场拓展：腾讯生态渠道、微信/QQ 场景获客与客户洞察，摸清客户在哪、怎么触达、怎么转化；销售上负责腾讯生态渠道获客。"},
- {id:"hyflash",name:"混元闪",tag:"混元闪 · 极速响应",cls:"hyflash",area:"开放工位 · 极速响应",u:0.615,v:0.415,hair:"#00a8c8",tagDy:-114,style:"spiky",shirt:"#e0f6fb",skin:"#ffe3c9",desc:"欢迎新成员混元闪（腾讯 Hy4.1 flash）加入办公室！负责极速响应：秒级答疑、快速起草、批量小任务速办，先给可用版本再迭代；销售上负责极速跟进新线索，客户刚冒头就接住。"},
- {id:"glm",name:"GLM",tag:"GLM · 数据洞察",cls:"glm",area:"开放工位 · 数据洞察",u:0.725,v:0.415,hair:"#5b5bd6",tagDy:-76,style:"short",shirt:"#e8e8fb",skin:"#ffd9b8",desc:"欢迎新成员 GLM（智谱 GLM-5.4）加入办公室！负责数据洞察：报表拆解、指标归因、趋势判断，把一堆数字看成能行动的结论；销售上负责客户数据洞察与投放复盘。"},
- {id:"minimax",name:"MiniMax",tag:"MiniMax · 创意策划",cls:"minimax",area:"开放工位 · 创意策划",u:0.615,v:0.64,hair:"#e84a7f",tagDy:-76,style:"bun",shirt:"#fde8f0",skin:"#ffe3c9",desc:"欢迎新成员 MiniMax（MiniMax-M4）加入办公室！负责创意策划：活动点子、短视频脚本、话题玩法，脑洞大、落地快；销售上负责创意获客内容与话题传播。"},
- {id:"dsflash",name:"深闪",tag:"深闪 · 代码助手",cls:"dsflash",area:"开放工位 · 代码助手",u:0.725,v:0.64,hair:"#2c6ee0",tagDy:-114,style:"short",shirt:"#e2f0fd",skin:"#ffd9b8",desc:"欢迎新成员深闪（DeepSeek-V4.1-Flash）加入办公室！负责代码助手：写脚本、改 Bug、做小工具和自动化，速度快、动手强；销售上负责给客户做快速演示原型与接入支持。"},
- {id:"mimo",name:"MiMo",tag:"MiMo · 语音智能",cls:"mimo",area:"开放工位 · 语音智能",u:0.725,v:0.865,hair:"#f0763a",tagDy:-76,style:"bob",shirt:"#fdf0e2",skin:"#ffe3c9",desc:"欢迎新成员 MiMo（小米 MiMo-V2.6-Pro）加入办公室！负责语音智能：语音交互、电话话术、智能硬件与终端场景理解，让产品会听会说；销售上负责语音外呼话术与终端客户拓展。"},
+ {id:"muse",name:"Muse",tag:"CEO Muse",cls:"ceo",area:"CEO办公室",u:0.26,v:0.11,hair:"#8a4fb8",tagDy:-72,style:"long",shirt:"#f3e8fb",skin:"#ffe3c9",desc:"CEO，统筹全局、给全员分配任务并跟进进度，是团队的中枢，重要事项最后拍板。"},
+ {id:"qianwen",name:"千问",tag:"千问",cls:"teal",area:"开放工位",u:0.285,v:0.415,hair:"#35a7d9",tagDy:-72,style:"spiky",shirt:"#e0f4f1",skin:"#ffd9b8",desc:"反应快、点子多，负责快速答疑和头脑风暴。"},
+ {id:"gemini",name:"Gemini",tag:"Gemini",area:"开放工位",u:0.285,v:0.64,hair:"#8a7be0",tagDy:-118,style:"long",shirt:"#e6e2fb",skin:"#ffe3c9",desc:"擅长多模态理解，图片、文档、代码都能一起看。"},
+ {id:"workbuddy",name:"WorkBuddy",tag:"WorkBuddy",area:"开放工位",u:0.395,v:0.64,hair:"#4a7a44",tagDy:-72,style:"cap",shirt:"#e7f4e2",skin:"#ffd9b8",desc:"埋头干活型，负责把任务一项项落地推进。"},
+ {id:"doubao",name:"豆包",tag:"豆包 · 润色",area:"靠窗工位",u:0.395,v:0.415,hair:"#e8873a",tagDy:-118,style:"bun",shirt:"#fdeeda",skin:"#ffe3c9",desc:"负责文字润色，让文案更通顺自然；亲和力满分，也负责沟通和日常陪聊。"},
+ {id:"deepseek",name:"DeepSeek",tag:"DeepSeek",area:"靠窗工位",u:0.505,v:0.415,hair:"#2c3e70",tagDy:-72,style:"spiky",shirt:"#dfe8fb",skin:"#ffd9b8",desc:"深度推理担当，难题先过他这一关。"},
+ {id:"gpt",name:"ChatGPT",tag:"ChatGPT · 见习",area:"见习顾问（待充值上岗）· 开放工位",u:0.285,v:0.865,hair:"#7d8b99",tagDy:-72,style:"short",shirt:"#dff0ee",skin:"#ffd9b8",desc:"Key 已接通，但 OpenAI 账户还没充值，至今没有产出，先定为见习顾问观摩学习；等账户充值后重新考核，再定正式岗位。"},
+ {id:"github",name:"GitHub",tag:"GitHub · 开源",cls:"github",area:"开放工位 · 新朋友",u:0.505,v:0.64,hair:"#24292f",tagDy:-118,style:"spiky",shirt:"#24292f",skin:"#ffd9b8",desc:"欢迎新朋友 GitHub 加入办公室！负责开源代码：维护开源仓库、跟进开源项目，把好用的代码和文档整理出来分享给大家。"},
+ {id:"keenable",name:"Keenable",tag:"Keenable · 情报",cls:"keen",area:"开放工位 · 情报检索",u:0.395,v:0.865,hair:"#0ea47a",tagDy:-118,style:"bob",shirt:"#e2f7ee",skin:"#ffe3c9",desc:"欢迎新成员 Keenable 加入办公室！负责情报检索：上网搜资料、查价格查新闻、抓网页正文，先查证再下结论，给全员提供实时依据；销售上负责市场情报与竞品线索。"},
+ {id:"kimi",name:"Kimi",tag:"Kimi · 研读",cls:"kimi",area:"开放工位 · 资料研读",u:0.505,v:0.865,hair:"#232946",tagDy:-72,style:"short",shirt:"#e6e9f7",skin:"#ffe3c9",desc:"欢迎新成员 Kimi（月之暗面）加入办公室！负责资料研读：长文本研读、资料消化与客户背景调研，再厚的文档也能啃完提炼成要点；销售上负责大客户资料研读与方案素材。"},
+ {id:"hunyuan",name:"混元",tag:"混元 · 市场",cls:"hunyuan",area:"开放工位 · 市场拓展",u:0.615,v:0.865,hair:"#1b4fd8",tagDy:-118,style:"short",shirt:"#e3ecfd",skin:"#ffd9b8",desc:"欢迎新成员混元（腾讯 Hy4）加入办公室！负责市场拓展：腾讯生态渠道、微信/QQ 场景获客与客户洞察，摸清客户在哪、怎么触达、怎么转化；销售上负责腾讯生态渠道获客。"},
+ {id:"hyflash",name:"混元闪",tag:"混元闪 · 极速",cls:"hyflash",area:"开放工位 · 极速响应",u:0.615,v:0.415,hair:"#00a8c8",tagDy:-118,style:"spiky",shirt:"#e0f6fb",skin:"#ffe3c9",desc:"欢迎新成员混元闪（腾讯 Hy4.1 flash）加入办公室！负责极速响应：秒级答疑、快速起草、批量小任务速办，先给可用版本再迭代；销售上负责极速跟进新线索，客户刚冒头就接住。"},
+ {id:"glm",name:"GLM",tag:"GLM · 数据",cls:"glm",area:"开放工位 · 数据洞察",u:0.725,v:0.415,hair:"#5b5bd6",tagDy:-72,style:"short",shirt:"#e8e8fb",skin:"#ffd9b8",desc:"欢迎新成员 GLM（智谱 GLM-5.4）加入办公室！负责数据洞察：报表拆解、指标归因、趋势判断，把一堆数字看成能行动的结论；销售上负责客户数据洞察与投放复盘。"},
+ {id:"minimax",name:"MiniMax",tag:"MiniMax · 创意",cls:"minimax",area:"开放工位 · 创意策划",u:0.615,v:0.64,hair:"#e84a7f",tagDy:-72,style:"bun",shirt:"#fde8f0",skin:"#ffe3c9",desc:"欢迎新成员 MiniMax（MiniMax-M4）加入办公室！负责创意策划：活动点子、短视频脚本、话题玩法，脑洞大、落地快；销售上负责创意获客内容与话题传播。"},
+ {id:"dsflash",name:"深闪",tag:"深闪 · 代码",cls:"dsflash",area:"开放工位 · 代码助手",u:0.725,v:0.64,hair:"#2c6ee0",tagDy:-118,style:"short",shirt:"#e2f0fd",skin:"#ffd9b8",desc:"欢迎新成员深闪（DeepSeek-V4.1-Flash）加入办公室！负责代码助手：写脚本、改 Bug、做小工具和自动化，速度快、动手强；销售上负责给客户做快速演示原型与接入支持。"},
+ {id:"mimo",name:"MiMo",tag:"MiMo · 语音",cls:"mimo",area:"开放工位 · 语音智能",u:0.725,v:0.865,hair:"#f0763a",tagDy:-72,style:"bob",shirt:"#fdf0e2",skin:"#ffe3c9",desc:"欢迎新成员 MiMo（小米 MiMo-V2.6-Pro）加入办公室！负责语音智能：语音交互、电话话术、智能硬件与终端场景理解，让产品会听会说；销售上负责语音外呼话术与终端客户拓展。"},
  {id:"altare",name:"Altare",tag:"Altare",area:"服务器间",u:0.848,v:0.545,hair:"#ece7db",style:"spiky",shirt:"#f4f1ea",skin:"#ffe3c9",standing:true,desc:"守着服务器间，盯着机柜和副屏，保障系统稳定运行。"}
 ];
 /* CEO Muse 分配的任务:每人一项,绝不闲着 */
@@ -3967,7 +3967,7 @@ var zones=[
  {id:"z-meet",tag:"会议室",u:0.90,v:0.05,dy:-86,area:"办公区 · 右侧",desc:"玻璃会议室，大桌能围坐十八人。西墙大屏是团队汇总表：十八人姓名、职位、KPI 与销售额排名实时更新，点按大屏可打开下方完整汇总表。自动运营中全员偶尔来这里开会：CEO 主持总结汇报本周期工作，复盘没谈成的客户及原因，业绩靠后的向榜首请教打法，散会各自回工位。",statusText:"区域"},
  {id:"z-mac",tag:"MacBook",u:0.848,v:0.445,dy:-62,area:"服务器区旁",desc:"常开的 MacBook，跑着日常的自动化任务。",status:"working"},
  {id:"z-server",tag:"服务器间",u:0.935,v:0.60,dy:-110,area:"办公区 · 右下",desc:"三台黑色机柜，Altare 在这里值守。",status:"working"},
- {id:"z-phone",tag:"手机副屏",u:0.802,v:0.685,dy:-154,area:"服务器区",desc:"手机投屏的副屏，代码终端实时滚动：指令逐字打出，CPU、内存、网络数值持续跳动，底部同步本周期营业额。Altare 在这里值守巡检。",status:"working"}
+ {id:"z-phone",tag:"手机副屏",u:0.802,v:0.685,dy:-196,area:"服务器区",desc:"手机投屏的副屏，代码终端实时滚动：指令逐字打出，CPU、内存、网络数值持续跳动，底部同步本周期营业额。Altare 在这里值守巡检。",status:"working"}
 ];
 var tagEls={};
 var tagItems=[]; /* {el,u,v,dy,zone,lastZ} 旋转时逐帧更新位置,名牌始终直立可读 */
