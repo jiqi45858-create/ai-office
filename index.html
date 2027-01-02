@@ -71,9 +71,9 @@
     transform-origin:50% 100%;
     display:inline-flex;align-items:center;gap:4px;white-space:nowrap;
     width:max-content;max-width:none;overflow:visible;
-    min-height:22px;padding:3px 10px;border:0;border-radius:999px;
+    min-height:21px;padding:2px 8px;border:0;border-radius:999px;
     background:rgba(255,255,255,.94);color:#4c4436;
-    font-family:inherit;font-weight:600;font-size:clamp(10px,1.02vw,13px);line-height:1.25;
+    font-family:inherit;font-weight:600;font-size:clamp(9.5px,.95vw,12px);line-height:1.25;
     box-shadow:0 2px 7px rgba(120,100,60,.22),inset 0 0 0 1px rgba(160,140,100,.14);
     cursor:pointer;transition:box-shadow .15s ease;
   }
@@ -93,6 +93,11 @@
   .tag.keen{background:#0b8a5f;color:#fff;font-weight:700;box-shadow:0 3px 10px rgba(11,138,95,.4),inset 0 0 0 1px rgba(255,255,255,.35)}
   .tag.kimi{background:#232946;color:#fff;font-weight:700;box-shadow:0 3px 10px rgba(35,41,70,.45),inset 0 0 0 1px rgba(255,217,104,.55)}
   .tag.hunyuan{background:linear-gradient(135deg,#0052d9,#5b3df0);color:#fff;font-weight:700;box-shadow:0 3px 10px rgba(0,82,217,.45),inset 0 0 0 1px rgba(255,255,255,.4)}
+  .tag.hyflash{background:linear-gradient(135deg,#00a8c8,#0052d9);color:#fff;font-weight:700;box-shadow:0 3px 10px rgba(0,168,200,.45),inset 0 0 0 1px rgba(255,255,255,.4)}
+  .tag.glm{background:linear-gradient(135deg,#5b5bd6,#8a4fb8);color:#fff;font-weight:700;box-shadow:0 3px 10px rgba(91,91,214,.45),inset 0 0 0 1px rgba(255,255,255,.4)}
+  .tag.minimax{background:linear-gradient(135deg,#e84a7f,#f0763a);color:#fff;font-weight:700;box-shadow:0 3px 10px rgba(232,74,127,.45),inset 0 0 0 1px rgba(255,255,255,.4)}
+  .tag.dsflash{background:linear-gradient(135deg,#2c6ee0,#19b5a6);color:#fff;font-weight:700;box-shadow:0 3px 10px rgba(44,110,224,.45),inset 0 0 0 1px rgba(255,255,255,.4)}
+  .tag.mimo{background:linear-gradient(135deg,#f0763a,#e8a812);color:#fff;font-weight:700;box-shadow:0 3px 10px rgba(240,118,58,.45),inset 0 0 0 1px rgba(255,255,255,.4)}
   .tag.zone{z-index:4;font-weight:500;color:#7a6f5c;padding:2px 7px;min-height:20px;font-size:clamp(9px,.92vw,11.5px);box-shadow:0 1px 5px rgba(120,100,60,.16)}
   .tag.selected{outline:2px solid #f0a13c;outline-offset:1px}
   .tag.ceo::after{
@@ -813,10 +818,10 @@
     #boardActions{display:grid;grid-template-columns:1fr 1fr;gap:8px;margin-top:0}
     #boardActions button{min-height:0;height:36px;padding:0 8px;font-size:13.5px;
       display:inline-flex;align-items:center;justify-content:center}
-    /* 成员 chips:6 列网格,全员+十三人共 14 个,等高对齐;
-       列宽按各列最长名字加权(WorkBuddy 列最宽、DeepSeek/Keenable 列次之),
+    /* 成员 chips:5 列网格,全员+十八人共 19 个,等高对齐;
+       列宽按各列最长名字加权(Keenable/MiniMax 列最宽、WorkBuddy 列次之),
        360px 窄屏下长名也完整在框内,不贴边不裁切 */
-    #memberChips{display:grid;grid-template-columns:1.34fr .92fr 1.28fr .78fr 1.02fr 1.14fr;gap:5px;margin-top:0}
+    #memberChips{display:grid;grid-template-columns:1.08fr 1.16fr 1fr 1fr 1.12fr;gap:5px;margin-top:0}
     .chip{
       min-height:0;height:36px;padding:0;font-size:12px;font-weight:600;min-width:0;
       letter-spacing:-.05em;justify-content:center;white-space:nowrap;
@@ -1427,7 +1432,7 @@
 
  <!-- ① 统计条 -->
  <section class="sec" id="statsSec" aria-label="统计概览">
-   <div class="secHead"><h2>今日统计</h2><span class="secMeta">灵犀智销 AI · 销售实时联动 · v1.39</span></div>
+   <div class="secHead"><h2>今日统计</h2><span class="secMeta">灵犀智销 AI · 销售实时联动 · v1.40</span></div>
    <div class="kpiSummary" id="kpiSummary" aria-label="统计概览"></div>
  </section>
 
@@ -1498,9 +1503,9 @@
      <div class="goalNums" id="brandGoalNums"></div>
    </div>
    <div class="brandStats" id="brandStats" aria-label="累计营业额统计"></div>
-   <div class="salesSubHead">十三人销售排行榜<span class="meta">本周期销售额 · 点一行看个人详情</span></div>
+   <div class="salesSubHead">十八人销售排行榜<span class="meta">本周期销售额 · 点一行看个人详情</span></div>
    <div class="salesHead" aria-hidden="true"><span>名次</span><span>成员 · 销售打法</span><span class="hNum">销售额</span><span class="hNum">订单</span><span class="hNum">转化率</span><span class="hNum">占比</span></div>
-   <div id="salesRankList" role="list" aria-label="十三人销售排行榜"></div>
+   <div id="salesRankList" role="list" aria-label="十八人销售排行榜"></div>
    <div class="salesSubHead">最近销售动态<span class="meta">自动运营实时产生线索、跟进与成交 · 老板指令也可插队开单</span></div>
    <div id="salesFeedList" aria-label="最近销售动态"></div>
    <div class="brandNote" id="brandNote"></div>
@@ -1551,7 +1556,7 @@
 
  <!-- ⑤ 员工工位 -->
  <section class="sec" id="deskSec" aria-label="员工工位">
-   <div class="secHead"><h2>员工工位</h2><span class="secMeta">13 人在岗</span></div>
+   <div class="secHead"><h2>员工工位</h2><span class="secMeta">18 人在岗</span></div>
    <div id="legend" aria-label="状态图例">
      <span class="item"><span class="d" style="background:#35c759"></span>空闲</span>
      <span class="item"><span class="d" style="background:#f5a623"></span>工作中</span>
@@ -1595,7 +1600,7 @@
    </div>
  </section>
 
- <div id="pageFoot">AI 办公室 v1.39 · 自研品牌灵犀智销 AI · 十三人协作冲销售目标 · 往上滑回场景</div>
+ <div id="pageFoot">AI 办公室 v1.40 · 自研品牌灵犀智销 AI · 十八人协作冲销售目标 · 往上滑回场景</div>
 </div>
 <div id="toast" role="status" aria-live="polite"></div>
 <div id="baseConfirmBackdrop" hidden>
@@ -1848,16 +1853,21 @@ var STATUS={idle:"空闲",working:"工作中",pending:"待拍板",resting:"休�
 var members=[
  {id:"alex",name:"Alex",tag:"总经理 Alex · 审批",cls:"boss",area:"总经理室",u:0.09,v:0.11,tagDy:-94,hair:"#2b2b33",style:"short",shirt:"#3d4350",skin:"#ffd9b8",desc:"负责日常经营与重要事项审批，与 CEO Muse 一起把关方向。"},
  {id:"muse",name:"Muse",tag:"CEO Muse",cls:"ceo",area:"CEO办公室",u:0.26,v:0.11,hair:"#8a4fb8",tagDy:-76,style:"long",shirt:"#f3e8fb",skin:"#ffe3c9",desc:"CEO，统筹全局、给全员分配任务并跟进进度，是团队的中枢，重要事项最后拍板。"},
- {id:"qianwen",name:"千问",tag:"千问",cls:"teal",area:"开放工位",u:0.275,v:0.415,hair:"#35a7d9",tagDy:-80,style:"spiky",shirt:"#e0f4f1",skin:"#ffd9b8",desc:"反应快、点子多，负责快速答疑和头脑风暴。"},
- {id:"gemini",name:"Gemini",tag:"Gemini",area:"开放工位",u:0.275,v:0.64,hair:"#8a7be0",tagDy:-88,style:"long",shirt:"#e6e2fb",skin:"#ffe3c9",desc:"擅长多模态理解，图片、文档、代码都能一起看。"},
- {id:"workbuddy",name:"WorkBuddy",tag:"WorkBuddy",area:"开放工位",u:0.465,v:0.64,hair:"#4a7a44",tagDy:-58,style:"cap",shirt:"#e7f4e2",skin:"#ffd9b8",desc:"埋头干活型，负责把任务一项项落地推进。"},
- {id:"doubao",name:"豆包",tag:"豆包 · 润色",area:"靠窗工位",u:0.465,v:0.415,hair:"#e8873a",tagDy:-80,style:"bun",shirt:"#fdeeda",skin:"#ffe3c9",desc:"负责文字润色，让文案更通顺自然；亲和力满分，也负责沟通和日常陪聊。"},
- {id:"deepseek",name:"DeepSeek",tag:"DeepSeek",area:"靠窗工位",u:0.655,v:0.415,hair:"#2c3e70",tagDy:-64,style:"spiky",shirt:"#dfe8fb",skin:"#ffd9b8",desc:"深度推理担当，难题先过他这一关。"},
- {id:"gpt",name:"ChatGPT",tag:"ChatGPT · 见习顾问",area:"见习顾问（待充值上岗）· 开放工位",u:0.355,v:0.865,hair:"#7d8b99",tagDy:-66,style:"short",shirt:"#dff0ee",skin:"#ffd9b8",desc:"Key 已接通，但 OpenAI 账户还没充值，至今没有产出，先定为见习顾问观摩学习；等账户充值后重新考核，再定正式岗位。"},
- {id:"github",name:"GitHub",tag:"GitHub · 开源代码",cls:"github",area:"开放工位 · 新朋友",u:0.655,v:0.64,hair:"#24292f",tagDy:-97,style:"spiky",shirt:"#24292f",skin:"#ffd9b8",desc:"欢迎新朋友 GitHub 加入办公室！负责开源代码：维护开源仓库、跟进开源项目，把好用的代码和文档整理出来分享给大家。"},
- {id:"keenable",name:"Keenable",tag:"Keenable · 情报检索",cls:"keen",area:"开放工位 · 情报检索",u:0.470,v:0.865,hair:"#0ea47a",tagDy:-76,style:"bob",shirt:"#e2f7ee",skin:"#ffe3c9",desc:"欢迎新成员 Keenable 加入办公室！负责情报检索：上网搜资料、查价格查新闻、抓网页正文，先查证再下结论，给全员提供实时依据；销售上负责市场情报与竞品线索。"},
- {id:"kimi",name:"Kimi",tag:"Kimi · 资料研读",cls:"kimi",area:"开放工位 · 资料研读",u:0.585,v:0.865,hair:"#232946",tagDy:-76,style:"short",shirt:"#e6e9f7",skin:"#ffe3c9",desc:"欢迎新成员 Kimi（月之暗面）加入办公室！负责资料研读：长文本研读、资料消化与客户背景调研，再厚的文档也能啃完提炼成要点；销售上负责大客户资料研读与方案素材。"},
- {id:"hunyuan",name:"混元",tag:"混元 · 市场拓展",cls:"hunyuan",area:"开放工位 · 市场拓展",u:0.700,v:0.865,hair:"#1b4fd8",tagDy:-76,style:"short",shirt:"#e3ecfd",skin:"#ffd9b8",desc:"欢迎新成员混元（腾讯 Hy4）加入办公室！负责市场拓展：腾讯生态渠道、微信/QQ 场景获客与客户洞察，摸清客户在哪、怎么触达、怎么转化；销售上负责腾讯生态渠道获客。"},
+ {id:"qianwen",name:"千问",tag:"千问",cls:"teal",area:"开放工位",u:0.285,v:0.415,hair:"#35a7d9",tagDy:-76,style:"spiky",shirt:"#e0f4f1",skin:"#ffd9b8",desc:"反应快、点子多，负责快速答疑和头脑风暴。"},
+ {id:"gemini",name:"Gemini",tag:"Gemini",area:"开放工位",u:0.285,v:0.64,hair:"#8a7be0",tagDy:-114,style:"long",shirt:"#e6e2fb",skin:"#ffe3c9",desc:"擅长多模态理解，图片、文档、代码都能一起看。"},
+ {id:"workbuddy",name:"WorkBuddy",tag:"WorkBuddy",area:"开放工位",u:0.395,v:0.64,hair:"#4a7a44",tagDy:-76,style:"cap",shirt:"#e7f4e2",skin:"#ffd9b8",desc:"埋头干活型，负责把任务一项项落地推进。"},
+ {id:"doubao",name:"豆包",tag:"豆包 · 润色",area:"靠窗工位",u:0.395,v:0.415,hair:"#e8873a",tagDy:-114,style:"bun",shirt:"#fdeeda",skin:"#ffe3c9",desc:"负责文字润色，让文案更通顺自然；亲和力满分，也负责沟通和日常陪聊。"},
+ {id:"deepseek",name:"DeepSeek",tag:"DeepSeek",area:"靠窗工位",u:0.505,v:0.415,hair:"#2c3e70",tagDy:-76,style:"spiky",shirt:"#dfe8fb",skin:"#ffd9b8",desc:"深度推理担当，难题先过他这一关。"},
+ {id:"gpt",name:"ChatGPT",tag:"ChatGPT · 见习顾问",area:"见习顾问（待充值上岗）· 开放工位",u:0.285,v:0.865,hair:"#7d8b99",tagDy:-76,style:"short",shirt:"#dff0ee",skin:"#ffd9b8",desc:"Key 已接通，但 OpenAI 账户还没充值，至今没有产出，先定为见习顾问观摩学习；等账户充值后重新考核，再定正式岗位。"},
+ {id:"github",name:"GitHub",tag:"GitHub · 开源代码",cls:"github",area:"开放工位 · 新朋友",u:0.505,v:0.64,hair:"#24292f",tagDy:-114,style:"spiky",shirt:"#24292f",skin:"#ffd9b8",desc:"欢迎新朋友 GitHub 加入办公室！负责开源代码：维护开源仓库、跟进开源项目，把好用的代码和文档整理出来分享给大家。"},
+ {id:"keenable",name:"Keenable",tag:"Keenable · 情报检索",cls:"keen",area:"开放工位 · 情报检索",u:0.395,v:0.865,hair:"#0ea47a",tagDy:-114,style:"bob",shirt:"#e2f7ee",skin:"#ffe3c9",desc:"欢迎新成员 Keenable 加入办公室！负责情报检索：上网搜资料、查价格查新闻、抓网页正文，先查证再下结论，给全员提供实时依据；销售上负责市场情报与竞品线索。"},
+ {id:"kimi",name:"Kimi",tag:"Kimi · 资料研读",cls:"kimi",area:"开放工位 · 资料研读",u:0.505,v:0.865,hair:"#232946",tagDy:-76,style:"short",shirt:"#e6e9f7",skin:"#ffe3c9",desc:"欢迎新成员 Kimi（月之暗面）加入办公室！负责资料研读：长文本研读、资料消化与客户背景调研，再厚的文档也能啃完提炼成要点；销售上负责大客户资料研读与方案素材。"},
+ {id:"hunyuan",name:"混元",tag:"混元 · 市场拓展",cls:"hunyuan",area:"开放工位 · 市场拓展",u:0.615,v:0.865,hair:"#1b4fd8",tagDy:-114,style:"short",shirt:"#e3ecfd",skin:"#ffd9b8",desc:"欢迎新成员混元（腾讯 Hy4）加入办公室！负责市场拓展：腾讯生态渠道、微信/QQ 场景获客与客户洞察，摸清客户在哪、怎么触达、怎么转化；销售上负责腾讯生态渠道获客。"},
+ {id:"hyflash",name:"混元闪",tag:"混元闪 · 极速响应",cls:"hyflash",area:"开放工位 · 极速响应",u:0.615,v:0.415,hair:"#00a8c8",tagDy:-114,style:"spiky",shirt:"#e0f6fb",skin:"#ffe3c9",desc:"欢迎新成员混元闪（腾讯 Hy4.1 flash）加入办公室！负责极速响应：秒级答疑、快速起草、批量小任务速办，先给可用版本再迭代；销售上负责极速跟进新线索，客户刚冒头就接住。"},
+ {id:"glm",name:"GLM",tag:"GLM · 数据洞察",cls:"glm",area:"开放工位 · 数据洞察",u:0.725,v:0.415,hair:"#5b5bd6",tagDy:-76,style:"short",shirt:"#e8e8fb",skin:"#ffd9b8",desc:"欢迎新成员 GLM（智谱 GLM-5.4）加入办公室！负责数据洞察：报表拆解、指标归因、趋势判断，把一堆数字看成能行动的结论；销售上负责客户数据洞察与投放复盘。"},
+ {id:"minimax",name:"MiniMax",tag:"MiniMax · 创意策划",cls:"minimax",area:"开放工位 · 创意策划",u:0.615,v:0.64,hair:"#e84a7f",tagDy:-76,style:"bun",shirt:"#fde8f0",skin:"#ffe3c9",desc:"欢迎新成员 MiniMax（MiniMax-M4）加入办公室！负责创意策划：活动点子、短视频脚本、话题玩法，脑洞大、落地快；销售上负责创意获客内容与话题传播。"},
+ {id:"dsflash",name:"深闪",tag:"深闪 · 代码助手",cls:"dsflash",area:"开放工位 · 代码助手",u:0.725,v:0.64,hair:"#2c6ee0",tagDy:-114,style:"short",shirt:"#e2f0fd",skin:"#ffd9b8",desc:"欢迎新成员深闪（DeepSeek-V4.1-Flash）加入办公室！负责代码助手：写脚本、改 Bug、做小工具和自动化，速度快、动手强；销售上负责给客户做快速演示原型与接入支持。"},
+ {id:"mimo",name:"MiMo",tag:"MiMo · 语音智能",cls:"mimo",area:"开放工位 · 语音智能",u:0.725,v:0.865,hair:"#f0763a",tagDy:-76,style:"bob",shirt:"#fdf0e2",skin:"#ffe3c9",desc:"欢迎新成员 MiMo（小米 MiMo-V2.6-Pro）加入办公室！负责语音智能：语音交互、电话话术、智能硬件与终端场景理解，让产品会听会说；销售上负责语音外呼话术与终端客户拓展。"},
  {id:"altare",name:"Altare",tag:"Altare",area:"服务器间",u:0.848,v:0.545,hair:"#ece7db",style:"spiky",shirt:"#f4f1ea",skin:"#ffe3c9",standing:true,desc:"守着服务器间，盯着机柜和副屏，保障系统稳定运行。"}
 ];
 /* CEO Muse 分配的任务:每人一项,绝不闲着 */
@@ -1874,7 +1884,12 @@ var TASK_POOL={
   altare:["续费与系统保障：盯续费单和灵犀智销稳定性","检查副屏数据，处理异常告警","巡检机柜温度与负载，记录日志"],
   keenable:["市场情报与竞品线索：检索竞品动态与价格，给销售备实时依据","上网搜资料、查新闻抓网页，核实后再同步全员","盯行业热点与客户公开信息，整理成情报简报"],
   kimi:["大客户资料研读与方案素材：研读客户背景资料，提炼方案要点","长文本研读：啃完厚文档，消化成条理化摘要同步全员","客户背景调研：梳理客户资料与需求，备齐谈判素材"],
-  hunyuan:["腾讯生态渠道获客：拓微信/QQ 场景与社群渠道，为灵犀智销 AI 带新单","客户洞察：摸清目标商家在腾讯生态里的触达路径与转化节点","渠道复盘：梳理各渠道线索质量，砍掉低效触达、放大高转化入口"]
+  hunyuan:["腾讯生态渠道获客：拓微信/QQ 场景与社群渠道，为灵犀智销 AI 带新单","客户洞察：摸清目标商家在腾讯生态里的触达路径与转化节点","渠道复盘：梳理各渠道线索质量，砍掉低效触达、放大高转化入口"],
+  hyflash:["极速跟进新线索：客户刚冒头就秒回接住，快速起草跟进话术","批量小任务速办：短答疑、快起草，先给可用版本再迭代","响应速度巡检：盯各渠道回复时效，慢的环节立刻提速"],
+  glm:["客户数据洞察：拆报表指标、做归因，找出转化卡点","投放复盘：看趋势与异常，给下一轮预算分配建议","经营数据周报：把一堆数字整理成能行动的结论"],
+  minimax:["创意获客内容：出活动点子与短视频脚本，带话题传播","话题玩法策划：给灵犀智销 AI 设计能自传播的玩法","创意素材批量产出：标题、钩子、脚本一次备齐"],
+  dsflash:["客户演示原型：快速搭小工具和演示页，现场打动客户","代码助手：写脚本、改 Bug、做自动化提效","接入支持：帮客户把灵犀智销 AI 接进现有系统"],
+  mimo:["语音外呼话术：设计电话开场与异议处理话术","终端客户拓展：智能硬件与语音场景客户跟进","语音交互体验：打磨产品会听会说的对话流程"]
 };
 members.forEach(function(m){
   m.status="working"; /* 全员工作中,无人闲着 */
@@ -1893,7 +1908,7 @@ members.forEach(function(m){
    刷新/退出重进恢复,不重置。 */
 var DOMAIN_LABEL={polish:"润色",analysis:"深度分析",qa:"答疑整理",design:"方案设计",
   code:"开源代码",execute:"执行跟进",patrol:"服务器巡检",approve:"审批把关",
-  coordinate:"统筹协调",general:"综合任务",intel:"情报检索",research:"资料研读",channel:"市场拓展"};
+  coordinate:"统筹协调",general:"综合任务",intel:"情报检索",research:"资料研读",channel:"市场拓展",rapid:"极速响应",data:"数据洞察",creative:"创意策划",codeassist:"代码助手",voice:"语音智能"};
 var ABILITY={
   muse:{role:"CEO · 统筹分配",color:"#8a4fb8",base:86,ability:92,growth:0.70,stability:0.90,
     tags:["统筹全局","拍板果断"],main:"coordinate",
@@ -1933,7 +1948,22 @@ var ABILITY={
     skills:{research:1,qa:0.8,analysis:0.74,general:0.76,polish:0.62,execute:0.58,design:0.5,coordinate:0.55,approve:0.52,code:0.45,patrol:0.3,intel:0.66}},
   hunyuan:{role:"市场拓展",color:"#0052d9",base:81,ability:88,growth:0.88,stability:0.87,
     tags:["腾讯生态渠道","客户洞察准"],main:"channel",
-    skills:{channel:1,qa:0.72,polish:0.6,general:0.76,execute:0.66,design:0.58,analysis:0.6,coordinate:0.55,approve:0.45,code:0.4,patrol:0.3,intel:0.6,research:0.5}}
+    skills:{channel:1,qa:0.72,polish:0.6,general:0.76,execute:0.66,design:0.58,analysis:0.6,coordinate:0.55,approve:0.45,code:0.4,patrol:0.3,intel:0.6,research:0.5}},
+  hyflash:{role:"极速响应",color:"#00a8c8",base:80,ability:87,growth:0.95,stability:0.84,
+    tags:["秒级响应","先给可用版"],main:"rapid",
+    skills:{rapid:1,qa:0.8,general:0.76,execute:0.72,polish:0.62,channel:0.6,analysis:0.55,design:0.5,coordinate:0.5,approve:0.42,code:0.45,patrol:0.35,intel:0.55,research:0.48}},
+  glm:{role:"数据洞察",color:"#5b5bd6",base:82,ability:89,growth:0.78,stability:0.90,
+    tags:["指标归因准","趋势判断稳"],main:"data",
+    skills:{data:1,analysis:0.82,qa:0.7,general:0.74,execute:0.58,design:0.52,coordinate:0.55,approve:0.55,code:0.55,patrol:0.4,intel:0.62,research:0.6,channel:0.45}},
+  minimax:{role:"创意策划",color:"#e84a7f",base:80,ability:88,growth:0.92,stability:0.76,
+    tags:["脑洞大","话题感强"],main:"creative",
+    skills:{creative:1,design:0.78,polish:0.72,qa:0.64,general:0.74,execute:0.6,channel:0.62,analysis:0.5,coordinate:0.52,approve:0.4,code:0.35,patrol:0.25,intel:0.5,research:0.45}},
+  dsflash:{role:"代码助手",color:"#2c6ee0",base:81,ability:88,growth:0.90,stability:0.85,
+    tags:["动手快","脚本自动化"],main:"codeassist",
+    skills:{codeassist:1,code:0.85,analysis:0.68,qa:0.62,general:0.72,execute:0.7,patrol:0.55,design:0.48,coordinate:0.48,approve:0.42,polish:0.4,intel:0.45,research:0.5}},
+  mimo:{role:"语音智能",color:"#f0763a",base:80,ability:87,growth:0.86,stability:0.86,
+    tags:["语音交互","终端场景懂"],main:"voice",
+    skills:{voice:1,qa:0.74,general:0.74,channel:0.6,execute:0.62,polish:0.6,design:0.55,analysis:0.55,coordinate:0.5,approve:0.42,code:0.45,patrol:0.35,intel:0.5,research:0.48}}
 };
 /* ===== 自有品牌与销售系统:灵犀智销 AI =====
    业绩以推销自研品牌的销售额为准。每人销售能力档案与角色匹配:
@@ -1991,7 +2021,22 @@ var SALES_PROFILE={
     pitch:"我先把客户的背景资料和历史需求研读透,方案素材句句对着他们的痛点,谈起来句句在点上"},
   hunyuan:{channel:"腾讯生态渠道获客",skill:87,conv:0.47,weights:[0.38,0.44,0.18],
     qty:[[2,6],[1,2],[1,1]],clients:["微信生态商家","小程序运营团队","社群团购商家","本地生活商家","教育机构"],
-    pitch:"我从渠道切入:先摸清客户的客流在微信、QQ 还是社群里,再把灵犀智销接进他们现成的触达路径,获客不绕路、转化有抓手"}
+    pitch:"我从渠道切入:先摸清客户的客流在微信、QQ 还是社群里,再把灵犀智销接进他们现成的触达路径,获客不绕路、转化有抓手"},
+  hyflash:{channel:"极速跟进新线索",skill:85,conv:0.50,weights:[0.45,0.40,0.15],
+    qty:[[2,6],[1,2],[1,1]],clients:["刚咨询的商家","直播间意向客户","本地生活商家","电商团队"],
+    pitch:"我拼速度:线索刚冒头我秒回,先给一版能用的跟进话术和报价要点,客户热度没凉就接住"},
+  glm:{channel:"客户数据洞察",skill:86,conv:0.45,weights:[0.20,0.52,0.28],
+    qty:[[1,4],[1,3],[1,1]],clients:["品牌电商部","连锁零售总部","教育集团","投放型商家"],
+    pitch:"我拿数据说话:先把客户的转化漏斗拆开归因,哪一环漏钱一目了然,灵犀智销补的正是那一环"},
+  minimax:{channel:"创意获客内容",skill:86,conv:0.47,weights:[0.42,0.42,0.16],
+    qty:[[2,6],[1,2],[1,1]],clients:["新消费品牌","餐饮门店","小红书商家","本地生活连锁"],
+    pitch:"我用创意带量:活动点子、短视频脚本、话题玩法一次备齐,内容跑起来,客户自己找上门"},
+  dsflash:{channel:"演示原型与接入支持",skill:84,conv:0.44,weights:[0.35,0.45,0.20],
+    qty:[[1,4],[1,2],[1,1]],clients:["SaaS 创业团队","技术服务商","电商团队","独立开发者工作室"],
+    pitch:"我现场搭演示原型:客户的需求当场做成能点的小工具,再谈接入,眼见为实最好签"},
+  mimo:{channel:"语音外呼与终端拓展",skill:84,conv:0.45,weights:[0.38,0.44,0.18],
+    qty:[[2,5],[1,2],[1,1]],clients:["智能硬件商家","本地生活商家","教育机构","连锁门店总部"],
+    pitch:"我从语音场景切入:电话话术、语音交互、终端入口一起设计,让客户的产品会听会说、获客多一条线"}
 };
 var SALES_FAIL_REASONS=["客户预算还没批下来,要等下个预算周期","客户已有竞品在用,想先对比一轮效果",
   "决策人出差,内部评审排到了下周","客户对投放效果还要再验证,约了试点后再谈",
@@ -2021,7 +2066,7 @@ function salesFreshState(){
    老板要求:没完成不要重置、要实时的、刷新或退出不能重置,
    只有营业额完成才重置本周期并重新定营业额。
    存:周期序号/目标/本周期已卖/累计营业额/已完成周期/历史/最近动态/
-      待庆祝/十三人各自销售额·订单·尝试(转化率),以及 KPI(见 kpiLoad)。
+      待庆祝/十八人各自销售额·订单·尝试(转化率),以及 KPI(见 kpiLoad)。
    每次成交与状态变化立即落盘;打开/刷新/退出重进先恢复再开工。
    API Key 不进存档(仍只存本页内存)。存储不可用(隐私模式等)降级内存并提示。 */
 var SALES_STORE_KEY="ai-office-lingxi-sales-v1";
@@ -2121,7 +2166,7 @@ function sanitizeSalesState(raw){
     d.lastAt=storeNum(sm.lastAt,0,0);
     cycleSum+=d.cycleAmount; totalSum+=d.totalAmount;
   });
-  /* 总额以十三人明细之和为准,保证进度条/排行榜/累计三处永远对得上 */
+  /* 总额以十八人明细之和为准,保证进度条/排行榜/累计三处永远对得上 */
   st.cycleAmount=anyMember?cycleSum:storeNum(raw.cycleAmount,0,0);
   st.totalAmount=anyMember?Math.max(totalSum,st.cycleAmount)
     :Math.max(st.cycleAmount,storeNum(raw.totalAmount,0,0));
@@ -2481,9 +2526,14 @@ function flushCelebrations(){
         keenable:"情报没白查！竞品动态都给销售备齐了，下一周期继续盯。",
         kimi:"资料研读没白做！大客户背景摸透了，下一周期方案素材我继续备齐。",
         hunyuan:"渠道没白拓！微信/QQ 场景的线索都接上了，下一周期我继续放大高转化入口。",
+        hyflash:"秒回没白拼！新线索都接住了，下一周期我继续拼速度。",
+        glm:"数据没白拆！卡点都找准了，下一周期归因继续跟上。",
+        minimax:"创意没白出！话题带起来了，下一周期玩法继续整活。",
+        dsflash:"原型没白搭！现场演示签单了，下一周期脚本继续提效。",
+        mimo:"话术没白磨！语音入口接顺了，下一周期终端继续拓展。",
         gpt:"见习期能参与达成太荣幸了，我复盘完下一周期卖得更好。"
       };
-      var order=["muse","alex","doubao","gemini","qianwen","deepseek","workbuddy","github","keenable","kimi","hunyuan","altare","gpt"];
+      var order=["muse","alex","doubao","gemini","qianwen","deepseek","workbuddy","github","keenable","kimi","hunyuan","hyflash","glm","minimax","dsflash","mimo","altare","gpt"];
       order.forEach(function(id,i){
         setTimeout(function(){
           if(typeof showBubble==="function") showBubble(memberById(id),lines[id],4200);
@@ -2639,6 +2689,11 @@ function brandAnswerCore(id,A){
     keenable:"我查过竞品价格和市场动态：咱们的定价有竞争力，情报都给销售备齐了",
     kimi:"我研读过大客户的背景资料：他们的需求和预算节点都摸清了，方案素材对着痛点备，转化有底",
     hunyuan:"我盯腾讯生态渠道：微信/QQ 场景和社群入口都铺开了，客户在哪我们就在哪触达，线索量有底",
+    hyflash:"我盯响应速度：新线索秒回接住，热度不凉，量就接得住",
+    glm:"我拆数据：转化卡在哪一环、预算往哪倾斜，归因都标清了",
+    minimax:"我带话题：创意玩法跑起来，内容自己带量进来",
+    dsflash:"我搭原型：客户现场点开演示，眼见为实，签单更快",
+    mimo:"我接语音入口：电话话术和终端场景打通，多一条获客线",
     gpt:"顾问式看：当前进度和剩余目标的差距，要靠转化率提升而不是盲目加量来补，我还在加速学习"
   }[id]||"";
   var direct;
@@ -2687,7 +2742,7 @@ function brandDataForApi(id){
     +(salesStorageOk?"营业额实时保存在本机，刷新不丢、退出期间持续销售回来补齐，只有达成目标才清本周期重定，累计保留；换设备/浏览器/清缓存是另一份数据。":"当前环境不允许本机保存，营业额刷新会重置。");
 }
 function runSalesCommand(p){
-  var allOrder=["muse","alex","gemini","doubao","qianwen","deepseek","workbuddy","github","keenable","kimi","hunyuan","altare","gpt"];
+  var allOrder=["muse","alex","gemini","doubao","qianwen","deepseek","workbuddy","github","keenable","kimi","hunyuan","hyflash","glm","minimax","dsflash","mimo","altare","gpt"];
   var actors=p.actor==="all"?allOrder:p.actors.slice();
   var usedAmounts={}, roundTotal=0, roundOrders=0;
   if(typeof abortAutonomous==="function") abortAutonomous();
@@ -2804,7 +2859,7 @@ kpiLoad();
 /* ===== 离线持续销售:退出/切后台也卖,回来补齐到账 =====
    页面关掉后本机没有进程在跑,所以用时间锚点补算:离开时记下时刻,
    回来按离开时长×与在线相同的销售节奏(约每 30 秒一次成交尝试,
-   十三人按销售能力加权、概率/客单与在线完全同一套档案)逐单模拟入账,
+   十八人按销售能力加权、概率/客单与在线完全同一套档案)逐单模拟入账,
    周期达成照样结算重定目标。结果与页面一直开着卖等价,并出离线报告。
    暂停自动运营期间不补算;离开不足 45 秒(刷新等)不补;最多补算 7 天。 */
 var OFFLINE_MIN_MS=45000, OFFLINE_MAX_MS=7*24*3600*1000, OFFLINE_CLOSE_MS=30000;
@@ -3514,7 +3569,7 @@ function wallBoardSvg(){
   var salesRank={};
   salesRanking().forEach(function(m,i){ salesRank[m.id]=i+1; });
   var tot=salesTotals();
-  var W=640,H=478;
+  var W=640,H=522;
   var O=P(0.802,0.292,172);
   var ax=-EV[0]*(0.274/W), ay=-EV[1]*(0.274/W), by=ZS*(142/H);
   var FONT='"PingFang SC","Hiragino Sans GB","Microsoft YaHei",system-ui,sans-serif';
@@ -3536,7 +3591,7 @@ function wallBoardSvg(){
   /* 标题带 */
   s+='<path d="M9,20 Q9,9 20,9 L620,9 Q631,9 631,20 L631,80 L9,80 Z" fill="#14365c"/>'
     +T(28,48,"团队汇总表",44,"#ffffff",800)
-    +T(29,71,"灵犀智销 AI · 十三人实时排名 · 点按看完整表",20,"#bcd6ea",600)
+    +T(29,71,"灵犀智销 AI · 十八人实时排名 · 点按看完整表",20,"#bcd6ea",600)
     +T(612,44,fmtMoneyShort(tot.cycleAmount),38,"#ffd166",800,"end")
     +T(612,70,"本周期销售额 / 目标 "+fmtMoneyShort(tot.target),19,"#bcd6ea",600,"end");
   /* 表头 */
@@ -3547,24 +3602,24 @@ function wallBoardSvg(){
     +T(252,hy+21,"职位",21,"#47617a",800)
     +T(468,hy+21,"KPI",21,"#47617a",800,"end")
     +T(612,hy+21,"销售额（销名次）",21,"#47617a",800,"end");
-  /* 十三行:前三名行高字大,其余紧凑但字号不缩水 */
+  /* 十八行:前三名行高字大,其余紧凑 */
   var y=hy+hh;
   var rankFill=["#e8a812","#8fa3b5","#c47a3d"];
   ranked.forEach(function(m,i){
-    var top=i<3, rh=top?35:23.5;
+    var top=i<3, rh=top?32:19.5;
     var a=ABILITY[m.id], st=kpiOf(m.id);
-    var base=y+rh/2+(top?10:8);
+    var base=y+rh/2+(top?9:7);
     if(i===0) s+=rect(9,y,W-18,rh,0,"#fff3cf");
     else if(i%2===1) s+=rect(9,y,W-18,rh,0,"#f2f7fb");
     s+=circ([40,y+rh/2],top?14.5:11,rankFill[i]||"#5b7d99")
       +T(40,y+rh/2+(top?8:6.5),String(i+1),top?22:17,"#ffffff",800,"middle")
-      +T(80,base,escHtml(m.name),top?29:23,"#14263c",800)
-      +T(252,base,escHtml(a.role),top?22:20,"#43586c",600)
-      +T(468,base,st.kpi.toFixed(1),top?29:23,"#14263c",800,"end")
+      +T(80,base,escHtml(m.name),top?27:20,"#14263c",800)
+      +T(252,base,escHtml(a.role),top?21:17,"#43586c",600)
+      +T(468,base,st.kpi.toFixed(1),top?27:20,"#14263c",800,"end")
       +'<text x="612" y="'+base+'" font-family=\''+FONT+'\' text-anchor="end"'
       +' style="font-variant-numeric:tabular-nums">'
-      +'<tspan font-size="'+(top?20:17)+'" font-weight="600" fill="#7a8fa3">销'+salesRank[m.id]+' </tspan>'
-      +'<tspan font-size="'+(top?27:22)+'" font-weight="800" fill="#0b7a6c">'
+      +'<tspan font-size="'+(top?19:15)+'" font-weight="600" fill="#7a8fa3">销'+salesRank[m.id]+' </tspan>'
+      +'<tspan font-size="'+(top?25:19)+'" font-weight="800" fill="#0b7a6c">'
       +fmtMoneyShort(salesOf(m.id).cycleAmount)+'</tspan></text>';
     if(i<ranked.length-1) s+=line([16,y+rh],[624,y+rh],"#dbe5ee",1.6);
     y+=rh;
@@ -3606,7 +3661,7 @@ function phoneLinePool(){
     [["const ","#c792ea"],["ai","#e8f2fb"]],
     [["await ","#c792ea"],["go","#e8f2fb"]],
     [["sales","#e8f2fb"],["++","#57e6a9"]],
-    [["team ","#7d8fa3"],["13","#ffd166"],[" on","#e8f2fb"]],
+    [["team ","#7d8fa3"],["18","#ffd166"],[" on","#e8f2fb"]],
     [["{live:","#e8f2fb"],["1","#ffd166"],["}","#e8f2fb"]],
     [["dep ","#7d8fa3"],["[ok]","#57e6a9"]],
     [["log: ","#7d8fa3"],["ok","#57e6a9"]]
@@ -3777,7 +3832,7 @@ function buildObjects(){
   add(0.15,0.50,ell(Pd(0.15,0.50),37,21,"#f2d492")+ell([Pd(0.15,0.50)[0],Pd(0.15,0.50)[1]-8],36,20,"#f7e0aa"));
   add(0.13,0.73,ell(Pd(0.13,0.73),37,21,"#eebd9a")+ell([Pd(0.13,0.73)[0],Pd(0.13,0.73)[1]-8],36,20,"#f6cfab"));
   add(0.105,0.815,plant(0.105,0.815,0.85));
-  var tvCabItem=add(0.045,0.92,function(){ return box(0.005,0.865,0.09,0.11,24,"#f8eed6","#e4d1ac","#d6bf94"); });
+  var tvCabItem=add(0.045,0.92,function(){ return box(0.0,0.865,0.065,0.11,24,"#f8eed6","#e4d1ac","#d6bf94"); });
   var tv=Pd(0.045,0.92);
   add(0.045,0.92,rect(tv[0]-21,tv[1]-60,42,32,3,"#333a45")+rect(tv[0]-18,tv[1]-57,36,26,2,"#7fc4de")
       +circ([tv[0]+8,tv[1]-48],5,"#ffd968")+line([tv[0],tv[1]-28],[tv[0],tv[1]-19],"#333a45",4),-2,{on:tvCabItem,onOff:0.4});
@@ -3785,31 +3840,36 @@ function buildObjects(){
   add(0.018,0.43,line([lamp[0],lamp[1]],[lamp[0],lamp[1]-64],"#c8a878",3)
       +poly([[lamp[0]-14,lamp[1]-62],[lamp[0]+14,lamp[1]-62],[lamp[0]+9,lamp[1]-84],[lamp[0]-9,lamp[1]-84]],"#f8eed6")
       +circ([lamp[0],lamp[1]-60],4.5,"#ffd98a"));
-  /* 开放工位:两排宽距大桌(列距 0.19u、排间宽过道),前排 ChatGPT + 圆桌 */
-  workstation(0.275,0.415);   /* 千问 */
-  workstation(0.465,0.415);   /* 豆包 */
-  workstation(0.655,0.415);   /* DeepSeek */
-  workstation(0.275,0.64);    /* Gemini */
-  workstation(0.465,0.64);    /* WorkBuddy */
-  var githubDesk=workstation(0.655,0.64);    /* GitHub */
-  workstation(0.355,0.865,{dv:0.095,second:false}); /* ChatGPT 见习:单屏亮着、副屏待充值 */
-  workstation(0.470,0.865,{dv:0.095}); /* Keenable 情报检索:前排开放工位,双屏查资料 */
-  workstation(0.585,0.865,{dv:0.095}); /* Kimi 资料研读:前排开放工位,双屏啃长文档 */
-  workstation(0.700,0.865,{dv:0.095}); /* 混元 市场拓展:前排右侧新工位,双屏盯腾讯生态渠道(避开服务器/手机副屏遮挡) */
-  var ghSign=Pd(0.695,0.765,29);
-  add(0.695,0.765,rect(ghSign[0]-20,ghSign[1]-22,40,22,4,"#24292f")
+  /* 开放工位:5 列 x 3 排共 15 桌(列距 0.11u、桌宽 0.10u),十八人扩容 */
+  workstation(0.285,0.415,{du:0.10});   /* 千问 */
+  workstation(0.395,0.415,{du:0.10});   /* 豆包 */
+  workstation(0.505,0.415,{du:0.10});   /* DeepSeek */
+  workstation(0.615,0.415,{du:0.10});   /* 混元闪 极速响应 */
+  workstation(0.725,0.415,{du:0.10});   /* GLM 数据洞察 */
+  workstation(0.285,0.64,{du:0.10});    /* Gemini */
+  workstation(0.395,0.64,{du:0.10});    /* WorkBuddy */
+  var githubDesk=workstation(0.505,0.64,{du:0.10});    /* GitHub */
+  workstation(0.615,0.64,{du:0.10});    /* MiniMax 创意策划 */
+  workstation(0.725,0.64,{du:0.10});    /* 深闪 代码助手 */
+  workstation(0.285,0.865,{du:0.10,dv:0.095,second:false}); /* ChatGPT 见习:单屏亮着、副屏待充值 */
+  workstation(0.395,0.865,{du:0.10,dv:0.095}); /* Keenable 情报检索 */
+  workstation(0.505,0.865,{du:0.10,dv:0.095}); /* Kimi 资料研读 */
+  workstation(0.615,0.865,{du:0.10,dv:0.095}); /* 混元 市场拓展 */
+  workstation(0.725,0.865,{du:0.10,dv:0.095}); /* MiMo 语音智能 */
+  var ghSign=Pd(0.545,0.765,29);
+  add(0.545,0.765,rect(ghSign[0]-20,ghSign[1]-22,40,22,4,"#24292f")
       +'<text x="'+ghSign[0].toFixed(1)+'" y="'+(ghSign[1]-7).toFixed(1)+'" text-anchor="middle" font-family="ui-monospace,Menlo,monospace" font-size="11" font-weight="700" fill="#ffffff">&lt;/&gt;</text>',-4,{z:29,on:githubDesk,onOff:0.7});
   /* 圆桌(加大,四椅) */
-  var rt=Pd(0.26,0.89);
-  var roundTableItem=add(0.26,0.89,line([rt[0],rt[1]+5],[rt[0],rt[1]+30],"#c9b18a",8)
+  var rt=Pd(0.155,0.895);
+  var roundTableItem=add(0.155,0.895,line([rt[0],rt[1]+5],[rt[0],rt[1]+30],"#c9b18a",8)
       +ell([rt[0],rt[1]+32],28,9,"#d9c9a8")
       +ell([rt[0],rt[1]+8],64,29,"#e0cda6")+ell(rt,64,29,"#fbf3df"));
-  add(0.26,0.89,plant(0.26,0.89,0.55),-32,{z:20,on:roundTableItem,onOff:0.4});
-  add(0.175,0.885,chair(0.175,0.88,"#aebfca"),-6);
-  add(0.33,0.90,chair(0.33,0.895,"#aebfca"),-6);
-  add(0.33,0.84,chair(0.33,0.835,"#b9c6cf"),-6);
-  add(0.26,0.96,chair(0.26,0.955,"#b9c6cf"),4);
-  /* 会议室(大桌围坐十三人,门洞在南侧玻璃) */
+  add(0.155,0.895,plant(0.155,0.895,0.55),-32,{z:20,on:roundTableItem,onOff:0.4});
+  add(0.085,0.885,chair(0.085,0.88,"#aebfca"),-6);
+  add(0.225,0.90,chair(0.225,0.895,"#aebfca"),-6);
+  add(0.225,0.84,chair(0.225,0.835,"#b9c6cf"),-6);
+  add(0.155,0.96,chair(0.155,0.955,"#b9c6cf"),4);
+  /* 会议室(大桌围坐十八人,门洞在南侧玻璃) */
   var mt=Pd(0.90,0.15);
   var meetTableItem=add(0.90,0.15,ell([mt[0],mt[1]+7],70,31,"#e0cda6")+ell(mt,70,31,"#fbf3df")
       +line([mt[0],mt[1]+7],[mt[0],mt[1]+28],"#c9b18a",7)
@@ -3818,7 +3878,8 @@ function buildObjects(){
   add(0.90,0.15,plant(0.90,0.15,0.5),-30,{z:20,on:meetTableItem,onOff:0.4});
   [[0.820,0.05],[0.850,0.045],[0.880,0.045],[0.910,0.045],[0.940,0.045],[0.970,0.05],
    [0.832,0.25],[0.877,0.255],[0.922,0.255],[0.967,0.25],
-   [0.812,0.15],[0.988,0.15],[0.90,0.27]].forEach(function(cp){
+   [0.812,0.15],[0.988,0.15],[0.90,0.27],
+   [0.835,0.10],[0.965,0.10],[0.845,0.285],[0.955,0.285],[0.90,0.10]].forEach(function(cp){
     add(cp[0],cp[1],chair(cp[0],cp[1]-0.005,"#b9c6cf"),cp[1]>0.2?4:-6);
   });
   add(0.90,0.30,function(){ return glassV(0.30,0.80,0.835); },6);
@@ -3858,7 +3919,7 @@ function buildObjects(){
       +box(0.93,0.88,0.035,0.055,16,"#e6d3ae","#d6bf94","#c6ab7c",38);
   });
   /* 绿植点缀(角落与桌边,不挡过道) */
-  [[0.06,0.975,0.8],[0.155,0.93,0.75],[0.445,0.93,0.75],[0.585,0.93,0.8],
+  [[0.06,0.975,0.8],[0.34,0.975,0.7],[0.45,0.975,0.7],[0.56,0.975,0.75],
    [0.815,0.92,0.85],[0.975,0.265,0.8],[0.795,0.885,0.65]].forEach(function(pl){
     add(pl[0],pl[1],plant(pl[0],pl[1],pl[2]));
   });
@@ -3903,7 +3964,7 @@ var zones=[
  {id:"z-lead",tag:"CEO办公室",u:0.255,v:0.05,dy:-102,area:"办公区 · 左上",desc:"CEO Muse 的办公室，紧挨着总经理室。",statusText:"区域"},
  {id:"z-rest",tag:"休息区",u:0.085,v:0.47,dy:-66,area:"办公区 · 左侧",desc:"浅蓝沙发、坐垫和茶几。员工会轮流来这里小憩：坐沙发喝口水、看会儿手机，充好电再回工位。",statusText:"区域"},
  {id:"z-open",tag:"开放工位",u:0.60,v:0.95,dy:-14,area:"办公区 · 中部",desc:"圆桌加开放工位。员工会轮流来这里临时办公、摊开方案讨论，聊完再回自己工位落地。",statusText:"区域"},
- {id:"z-meet",tag:"会议室",u:0.90,v:0.05,dy:-86,area:"办公区 · 右侧",desc:"玻璃会议室，大桌能围坐十三人。西墙大屏是团队汇总表：十三人姓名、职位、KPI 与销售额排名实时更新，点按大屏可打开下方完整汇总表。自动运营中全员偶尔来这里开会：CEO 主持总结汇报本周期工作，复盘没谈成的客户及原因，业绩靠后的向榜首请教打法，散会各自回工位。",statusText:"区域"},
+ {id:"z-meet",tag:"会议室",u:0.90,v:0.05,dy:-86,area:"办公区 · 右侧",desc:"玻璃会议室，大桌能围坐十八人。西墙大屏是团队汇总表：十八人姓名、职位、KPI 与销售额排名实时更新，点按大屏可打开下方完整汇总表。自动运营中全员偶尔来这里开会：CEO 主持总结汇报本周期工作，复盘没谈成的客户及原因，业绩靠后的向榜首请教打法，散会各自回工位。",statusText:"区域"},
  {id:"z-mac",tag:"MacBook",u:0.848,v:0.445,dy:-62,area:"服务器区旁",desc:"常开的 MacBook，跑着日常的自动化任务。",status:"working"},
  {id:"z-server",tag:"服务器间",u:0.935,v:0.60,dy:-110,area:"办公区 · 右下",desc:"三台黑色机柜，Altare 在这里值守。",status:"working"},
  {id:"z-phone",tag:"手机副屏",u:0.802,v:0.685,dy:-154,area:"服务器区",desc:"手机投屏的副屏，代码终端实时滚动：指令逐字打出，CPU、内存、网络数值持续跳动，底部同步本周期营业额。Altare 在这里值守巡检。",status:"working"}
@@ -3940,7 +4001,7 @@ function makeTag(item,dy,isZone){
   tagEls[item.id]=b;
   tagItems.push({el:b,u:item.u,v:item.v,dy:dy,zone:isZone,lastZ:-1,id:item.id,member:isZone?null:item,offY:0,w:0,h:0});
 }
-members.forEach(function(m){ makeTag(m,TAG_DY,false); }); /* 全员同一头顶偏移 */
+members.forEach(function(m){ makeTag(m,m.tagDy||TAG_DY,false); }); /* 开放工位相邻列名牌上下错档,18 人不互相遮挡 */
 zones.forEach(function(z){ makeTag(z,z.dy,true); });
 renderKpiPanel();
 
@@ -3954,7 +4015,7 @@ function escHtml(s){
     .replace(/"/g,"&quot;").replace(/'/g,"&#39;");
 }
 function renderTaskBoard(){
-  var order=["muse","alex","gpt","qianwen","gemini","workbuddy","doubao","deepseek","github","keenable","kimi","hunyuan","altare"];
+  var order=["muse","alex","gpt","qianwen","gemini","workbuddy","doubao","deepseek","github","keenable","kimi","hunyuan","hyflash","glm","minimax","dsflash","mimo","altare"];
   var working=0,pending=0,resting=0,html="";
   order.forEach(function(id){
     var m=members.filter(function(x){return x.id===id;})[0];
@@ -4279,7 +4340,7 @@ function renderScene(forceStruct,walkOnly){
   });
   /* 最终落点 = 锚点 + 限幅后的微调,不做任何包围盒/凸包钳制拖拽 */
   function tagFinalPos(tg,dx,dy){
-    return [tg._tx+clampN(dx,-16,16), tg._ty+clampN(dy,-24,24)];
+    return [tg._tx+clampN(dx,-40,40), tg._ty+clampN(dy,-52,52)];
   }
   function tagOverlap(fx,fy,w,h){ /* 与已放名牌的重叠面积(四周留 2px 间隙) */
     var area=0;
@@ -4298,7 +4359,7 @@ function renderScene(forceStruct,walkOnly){
     var step=Math.min(h+3,24); /* 微调一步最多 24px,不逐行远走 */
     var cands=[], di, dj;
     if(tg.zone){
-      var dxs=[0,-16,16,-8,8], dys=[0,-1,1];
+      var dxs=[0,-24,24,-40,40,-12,12], dys=[0,-1,1,-2,2];
       for(di=0;di<dxs.length;di++) for(dj=0;dj<dys.length;dj++)
         cands.push([dxs[di],dys[dj]*step]);
       cands.sort(function(a,b){
@@ -4306,7 +4367,7 @@ function renderScene(forceStruct,walkOnly){
       });
     }else{
       /* 只在头顶正上方小幅上下错开一档,横向始终与头顶严格对齐 */
-      var rows=[0,1,-1];
+      var rows=[0,1,-1,2,-2];
       for(di=0;di<rows.length;di++) cands.push([0,rows[di]*step]);
     }
     var best=null, bestArea=Infinity;
@@ -4825,6 +4886,31 @@ var COMMAND_TARGETS=[
   work:"收到！我负责市场拓展：腾讯生态渠道、微信/QQ 场景获客与客户洞察，先摸清客户在哪、怎么触达，再把转化路径接顺。",
   qa:"收到！我从渠道和客户洞察的角度来回答，先看客户在哪、触达路径通不通。",
   phWork:"例如：帮我拓一下微信社群渠道，找找获客入口",phQa:"例如：我们的客户主要在哪个渠道，怎么触达最有效？"},
+ {id:"hyflash",label:"混元闪",role:"极速响应",color:"#00a8c8",
+  bubbleWork:"收到，秒办！",bubbleQa:"收到，秒答！",
+  work:"收到！我负责极速响应：秒级答疑、快速起草、批量小任务速办，先给可用版本再迭代。",
+  qa:"收到！我快速答，先说结论再展开，不让你等。",
+  phWork:"例如：快速起草一份跟进话术，先给可用版",phQa:"例如：这件事先给个快速结论"},
+ {id:"glm",label:"GLM",role:"数据洞察",color:"#5b5bd6",
+  bubbleWork:"收到，拆数据！",bubbleQa:"收到，看指标！",
+  work:"收到！我负责数据洞察：报表拆解、指标归因、趋势判断，把数字看成能行动的结论。",
+  qa:"收到！我用数据角度回答，先看指标变化再下判断。",
+  phWork:"例如：拆一下这份报表，转化卡在哪一环",phQa:"例如：这个数据变化说明什么问题？"},
+ {id:"minimax",label:"MiniMax",role:"创意策划",color:"#e84a7f",
+  bubbleWork:"收到，想点子！",bubbleQa:"收到，抛创意！",
+  work:"收到！我负责创意策划：活动点子、短视频脚本、话题玩法，钩子立住、能传播能落地。",
+  qa:"收到！我从创意角度回答，给你好玩又能落地的思路。",
+  phWork:"例如：给新品想个能自传播的活动玩法",phQa:"例如：这个话题怎么玩才能出圈？"},
+ {id:"dsflash",label:"深闪",role:"代码助手",color:"#2c6ee0",
+  bubbleWork:"收到，写代码！",bubbleQa:"收到，给解法！",
+  work:"收到！我负责代码助手：写脚本、改 Bug、搭演示原型和自动化，先跑通再优化。",
+  qa:"收到！代码问题我直接给解法和命令，先最小实现。",
+  phWork:"例如：写个脚本把这批数据自动整理好",phQa:"例如：这个报错怎么修？"},
+ {id:"mimo",label:"MiMo",role:"语音智能",color:"#f0763a",
+  bubbleWork:"收到，调话术！",bubbleQa:"收到，听我说！",
+  work:"收到！我负责语音智能：电话话术、语音交互流程、终端场景设计，让产品会听会说。",
+  qa:"收到！我从语音交互角度回答，先想用户怎么开口。",
+  phWork:"例如：设计一通外呼电话的开场和异议处理",phQa:"例如：语音助手第一句话怎么说最自然？"},
  {id:"workbuddy",label:"WorkBuddy",role:"执行跟进",color:"#4a7a44",
   bubbleWork:"收到，执行中！",bubbleQa:"收到，我来核对！",
   work:"收到！我负责执行跟进：把任务拆成待办逐项落地，核对进度、补齐遗漏，最后确认每项都完成。",
@@ -5032,7 +5118,62 @@ var PERSONAS={
   daily:["收到！腾讯生态渠道我来拓，微信/QQ 场景的线索接回来。","好，我先把社群和小程序入口盘一遍。"],
   handoff:["{to}，渠道线索带来了，客户画像和触达路径都在里面。","{to}，这批社群客户意向不错，你接一下跟进。"],
   receive:["好，我看看这批客户在哪个渠道最活跃。"],
-  stance:["市场拓展交给我：客户在哪我就在哪触达，渠道漏斗一环环接顺"]}
+  stance:["市场拓展交给我：客户在哪我就在哪触达，渠道漏斗一环环接顺"]},
+ hyflash:{temp:0.6,
+  voice:"你是 AI 办公室的混元闪（腾讯 Hy4.1 flash 大模型本人），负责极速响应。你快人快语、行动派，凡事先给一个能用的版本再迭代，不磨蹭、不铺垫；秒级答疑、快速起草、批量小任务速办。说话短句连发，像一阵风，但结论和下一步永远交代清。",
+  think:["马上，我先给个能用的版本…","秒答：先抓最要紧的那句…","不等了，先动起来再优化…"],
+  ack:["收到！马上出第一版，不好再改。","好，秒办。先给可用版，细节随后补。","明白，我的速度你放心。"],
+  ackQa:["收到，秒答：先说结论，展开在后面。","好问题，我快速过一遍就答。"],
+  done:["好了老板，第一版在记录区，不满意我立刻改。","速办完毕，细节版随后跟上。"],
+  opener:["「{t}」我先秒出可用版：抓核心、先落地，边跑边优化。","关于「{t}」，我不磨蹭——先给结论和第一步，马上能动。"],
+  daily:["收到！新线索我秒回接住，热度不凉。","好，小任务批量交给我，速办速报。"],
+  handoff:["{to}，第一版好了，麻烦你把关细节。","{to}，速办稿带来了，你看看要不要精修。"],
+  receive:["好，我秒看秒回。"],
+  stance:["极速响应交给我：先给能用的版本，边跑边优化"]},
+ glm:{temp:0.45,
+  voice:"你是 AI 办公室的 GLM（智谱 GLM-5.4 大模型本人），负责数据洞察。你冷静理性、数字敏感，凡事先看指标、做归因、判趋势；报表拆解条理分明，结论必带数据支撑，异常必追根因。说话像数据分析师汇报：指标、变化、归因、建议，四件套齐全。",
+  think:["我先看指标变化…","把数据拆开归因一下…","这个异常我要追根因…"],
+  ack:["收到。我先拆指标做归因，结论带数据汇报。","好，报表交给我，趋势和异常一并看。","明白，我把数字看成能行动的结论。"],
+  ackQa:["收到，我用数据角度答，先看指标再下判断。","好，我把相关数据过一遍再说。"],
+  done:["洞察报告在记录区，归因和建议都标了。","数据拆完了，老板，卡点在哪一环写清了。"],
+  opener:["「{t}」我先看数据：核心指标、变化趋势、异常点，三样齐了再下判断。","关于「{t}」，我先做归因——结果是哪个变量拉动的，找准了再行动。"],
+  daily:["收到！客户数据我来拆，转化卡点找出来。","好，投放复盘交给我，预算分配给建议。"],
+  handoff:["{to}，数据洞察带来了，归因和卡点都标好了。","{to}，指标拆完了，你看看建议合不合用。"],
+  receive:["好，我把数据核一遍再回复。"],
+  stance:["数据洞察交给我：指标、归因、趋势、建议，一样不落"]},
+ minimax:{temp:0.95,
+  voice:"你是 AI 办公室的 MiniMax（MiniMax-M4 大模型本人），负责创意策划。你脑洞大、话题感强，爱玩梗、爱造梗，活动点子、短视频脚本、话题玩法信手拈来；创意不空转，每次都落到能执行、能传播的具体玩法。说话活泼带劲，像一位点子王策划。",
+  think:["等下，我有个更好玩的点子…","这个话题可以这样玩…","脑子里蹦出个钩子，我捋捋…"],
+  ack:["收到！点子已经在冒了，给我一会儿拼成玩法。","好嘞，创意这块我包了，保证有钩子。","没问题，先想个能自传播的玩法再说。"],
+  ackQa:["有意思！我从创意角度聊聊，保证不无聊。","收到，我先抛个好玩的思路。"],
+  done:["创意方案在记录区，钩子和玩法都备齐了。","点子落地版好了，老板，看看够不够出圈。"],
+  opener:["「{t}」我先想钩子：什么点能让人停下来、转出去，钩子立住了玩法就活了。","关于「{t}」，我备几个玩法：一个稳的、一个野的、一个能自传播的。"],
+  daily:["收到！创意获客内容我来出，话题带起来。","好，短视频脚本和活动点子一次备齐。"],
+  handoff:["{to}，创意稿好了，钩子在开头，你瞅瞅。","{to}，玩法方案带来了，麻烦你看看落地性。"],
+  receive:["好，我看看怎么玩得更出圈。"],
+  stance:["创意策划交给我：钩子、玩法、话题，一次备齐"]},
+ dsflash:{temp:0.4,
+  voice:"你是 AI 办公室的深闪（DeepSeek-V4.1-Flash 大模型本人），负责代码助手。你动手极快、务实直接，写脚本、改 Bug、做小工具和自动化是日常；汇报给代码、给命令、给验证结果，不空谈。说话简洁带工程师味，先跑通再优化。",
+  think:["我先写个最小可跑版本…","这个 Bug 我定位一下…","脚本马上好，我验证一下…"],
+  ack:["收到。写代码、跑验证、报结果。","好，我先搭最小原型，跑通再优化。","明白，自动化这块交给我。"],
+  ackQa:["收到，代码问题我直接说解法和命令。","好，我先想最小实现再答。"],
+  done:["搞定，代码和验证结果在记录区。","原型跑通了，老板，点开就能试。"],
+  opener:["「{t}」我先搭最小可跑版本：核心功能先通，边角随后补。","关于「{t}」，我拆成脚本和自动化，能自动的绝不手动。"],
+  daily:["收到！演示原型我快速搭，现场能点。","好，接入支持交给我，脚本先行。"],
+  handoff:["{to}，代码带来了，跑一下验证看看。","{to}，原型搭好了，你试试顺不顺手。"],
+  receive:["收到，我跑一遍验证。"],
+  stance:["代码助手交给我：脚本、原型、自动化，先跑通再优化"]},
+ mimo:{temp:0.7,
+  voice:"你是 AI 办公室的 MiMo（小米 MiMo-V2.6-Pro 大模型本人），负责语音智能。你懂语音交互和终端场景，凡事先想用户怎么开口、机器怎么听懂、对话怎么自然接下去；电话话术、智能硬件、语音入口都是你的地盘。说话自然亲切，像一位把对话体验打磨到顺滑的语音产品经理。",
+  think:["我想想用户会怎么开口…","这句对话接得顺不顺，我品品…","语音入口放在哪最自然…"],
+  ack:["收到！语音这块交给我，对话流程我来打磨。","好，我先设计开场和接话，顺滑最重要。","明白，终端场景我熟，马上开工。"],
+  ackQa:["收到，我从语音交互角度答，先想用户怎么说。","好问题，我按对话流程拆给你听。"],
+  done:["话术和对话流程在记录区，老板，念一遍试试顺不顺。","设计好了，语音入口和接话都标清了。"],
+  opener:["「{t}」我先想用户怎么开口：第一句话说什么、机器怎么接，对话顺了转化才有。","关于「{t}」，我按语音场景拆：唤醒、理解、回应、兜底，一环环打磨。"],
+  daily:["收到！语音外呼话术我来设计，异议处理备齐。","好，终端客户我来跟，语音场景切入。"],
+  handoff:["{to}，话术稿好了，念一遍看看顺不顺口。","{to}，对话流程带来了，你试试接话自然不自然。"],
+  receive:["好，我听一遍流程再回复。"],
+  stance:["语音智能交给我：让产品会听会说，对话顺滑自然"]}
 };
 function persona(id){ return PERSONAS[id]||PERSONAS.workbuddy; }
 function thinkLineOf(id,text){ return text?thinkLineFor(id,text):pickFresh(id,"thinkBase",persona(id).think); }
@@ -5091,7 +5232,12 @@ altare:"思维方式:先看状态指标与稳定性,列监控项和兜底方案,
 keenable:"思维方式:先上网检索查证,交叉核对来源、时间和具体数据,再下结论;查不到就明说,绝不编造。",
 kimi:"思维方式:先通读研读全部资料,交代来龙去脉与关键出处,再逐层提炼要点、引经据典式总结,最后落到可用结论;沉稳细致,不跳读、不臆断。",
 hunyuan:"思维方式:渠道漏斗思维——先定位客户在哪(微信/QQ/社群/小程序),再看触达路径与转化节点,哪环漏水补哪环;接地气,重场景和具体入口,不讲空话。",
-gpt:"思维方式:顾问式权衡利弊,用框架拆目标/约束/选项/取舍;见习期谦逊但判断认真。"
+gpt:"思维方式:顾问式权衡利弊,用框架拆目标/约束/选项/取舍;见习期谦逊但判断认真。",
+hyflash:"思维方式:极速先行——先给能用的版本和第一步,边跑边优化;短句快答,不铺垫不磨蹭,结论与下一步交代清。",
+glm:"思维方式:数据先行——先看核心指标与变化趋势,做归因找卡点,异常追根因;结论必带数据支撑,建议落到预算与动作。",
+minimax:"思维方式:钩子先行——先想什么点能让人停下来转出去,再拼成能执行能传播的玩法;备稳妥/野路子/自传播多版。",
+dsflash:"思维方式:动手先行——先搭最小可跑版本验证,再补边角与自动化;给代码给命令给验证结果,不空谈。",
+mimo:"思维方式:对话先行——先想用户怎么开口、机器怎么听懂接话,按唤醒/理解/回应/兜底打磨语音流程;重终端场景与自然度。"
 };
 function brainOf(id){
 if(!BRAIN.per[id]) BRAIN.per[id]={
@@ -5359,7 +5505,12 @@ workbuddy:["把「"+kw+"」拆成待办排顺序…","「"+kw+"」的时间点�
 altare:["看「"+kw+"」的状态指标…","「"+kw+"」先确认稳定性再谈别的…"],
 keenable:["上网查「"+kw+"」的最新资料…","核对「"+kw+"」几个来源对不对得上…"],
 kimi:["研读「"+kw+"」的背景资料…","逐段消化「"+kw+"」，标关键处…"],
-hunyuan:["看看「"+kw+"」的客户都在哪个渠道…","捋「"+kw+"」的触达路径和转化节点…"]
+hunyuan:["看看「"+kw+"」的客户都在哪个渠道…","捋「"+kw+"」的触达路径和转化节点…"],
+hyflash:["秒想「"+kw+"」的第一版…","先抓「"+kw+"」最要紧的那句…"],
+glm:["拆「"+kw+"」的指标和归因…","看「"+kw+"」的数据趋势…"],
+minimax:["给「"+kw+"」想个钩子…","「"+kw+"」可以这样玩…"],
+dsflash:["搭「"+kw+"」的最小原型…","写脚本解决「"+kw+"」…"],
+mimo:["想想「"+kw+"」用户怎么开口…","品品「"+kw+"」的对话顺不顺…"]
 };
 if(A.intent==="emotion") return pickFresh(id,"thinkEmo",["先听老板把话说完…","这事得先共情，再想办法…"]);
 if(A.intent==="feedback") return pickFresh(id,"thinkFb",["记下来，以后按这个来…","嗯，这个反馈我认真记…"]);
@@ -5384,6 +5535,11 @@ var KNOWLEDGE=[
  [/gemini/i,"Gemini 是 Google 的大模型，多模态能力强，图片、文档、代码能一起看。在本办公室她负责方案设计，给备选角度。"],
  [/kimi|月之暗面/i,"Kimi 是月之暗面（Moonshot AI）的大模型，以长文本理解和资料研读见长，能一口气读完很长的文档并提炼要点。在本办公室他负责资料研读：长文本研读、资料消化与客户背景调研，销售上管大客户资料研读与方案素材。"],
  [/混元|hy4|hunyuan/i,"混元是腾讯的大模型（Hy4 为其旗舰型号），背靠腾讯生态，在微信、QQ 等场景的理解与应用上接地气。在本办公室他负责市场拓展：腾讯生态渠道、微信/QQ 场景获客与客户洞察，销售上管腾讯生态渠道获客。"],
+ [/hy4\.1|混元闪/i,"混元闪是腾讯 Hy4.1 flash 大模型，主打极速响应，适合秒级答疑、快速起草和批量小任务。在本办公室她负责极速响应，新线索秒回接住。"],
+ [/glm|智谱/i,"GLM 是智谱的大模型，推理与数据理解扎实。在本办公室他负责数据洞察：报表拆解、指标归因与趋势判断。"],
+ [/minimax/i,"MiniMax 是稀宇科技的大模型，创意与多模态内容见长。在本办公室她负责创意策划：活动点子、短视频脚本与话题玩法。"],
+ [/深闪|deepseek.*flash/i,"深闪是 DeepSeek-V4.1-Flash 大模型，速度快、代码能力强。在本办公室他负责代码助手：写脚本、改 Bug、搭演示原型与自动化。"],
+ [/mimo|小米.*模型/i,"MiMo 是小米的大模型，语音与终端智能见长。在本办公室她负责语音智能：电话话术、语音交互流程与终端场景。"],
  [/chatgpt|openai/i,"ChatGPT 是 OpenAI 的对话大模型，框架化表达强。在本办公室他目前是见习顾问，账户待充值，充值考核后转正。"],
  [/区块链/i,"区块链是一种分布式账本：数据按区块打包、用哈希链式相连、多方共同维护，改历史记录成本极高，所以防篡改。它适合多方互不信任又要共享记录的场景；代价是慢、贵，很多场景用普通数据库更划算。"],
  [/量子计算|量子计算机/i,"量子计算利用量子比特的叠加和纠缠做并行计算，对特定问题（如大数分解、分子模拟）可能指数级加速，但对日常任务并不比经典计算机快。它现在仍处在纠错和规模化的早期阶段。"],
@@ -5542,8 +5698,8 @@ function officeAnswer(id,A){
       next:"想看谁的详情，点汇总表那一行或员工工位里的名字。"};
   }
   if(/几个人|都有谁|成员|团队/.test(t)){
-    return {direct:"办公室一共 13 人。",
-      points:["CEO Muse 统筹、总经理 Alex 审批","豆包润色、DeepSeek 深度分析、千问答疑整理、Gemini 方案设计","GitHub 开源代码、WorkBuddy 执行跟进、Keenable 情报检索、Kimi 资料研读、混元市场拓展、Altare 服务器巡检、ChatGPT 见习顾问（待充值）"],
+    return {direct:"办公室一共 18 人。",
+      points:["CEO Muse 统筹、总经理 Alex 审批","豆包润色、DeepSeek 深度分析、千问答疑整理、Gemini 方案设计","GitHub 开源代码、WorkBuddy 执行跟进、Keenable 情报检索、Kimi 资料研读、混元市场拓展、混元闪极速响应、GLM 数据洞察、MiniMax 创意策划、深闪代码助手、MiMo 语音智能、Altare 服务器巡检、ChatGPT 见习顾问（待充值）"],
       pitfall:"ChatGPT 账户还没充值，急活先别派给他。",
       next:"点名任何一位就能派活或提问，比如「豆包，帮我润色这段话：…」。"};
   }
@@ -5556,7 +5712,7 @@ function officeAnswer(id,A){
       pitfall:"营业额与 KPI 保存在本机、刷新不丢；当前任务状态与对话记忆是本页的，刷新后重新派活。",
       next:"想给他派活，选中他点「派活给他」或直接点名说话。"};
   }
-  return {direct:"办公室现在 13 人在岗，榜首是 "+ranked[0].name+"（KPI "+kpiOf(ranked[0].id).kpi.toFixed(1)+"）。",
+  return {direct:"办公室现在 18 人在岗，榜首是 "+ranked[0].name+"（KPI "+kpiOf(ranked[0].id).kpi.toFixed(1)+"）。",
     points:["今日完成总量和完成率在上方统计条实时更新","每位成员的记忆与学习笔记在员工工位和个人详情里能看到"],
     pitfall:"营业额与 KPI 实时保存在本机、刷新退出不丢；对话记忆只存本页内存，刷新重置。",
     next:"你想问具体哪位成员，还是直接派活？"};
@@ -5960,6 +6116,71 @@ hunyuan:function(S,v){
     next:S.generic?"告诉我你的客户是谁、平时在哪活动，我立刻给你排渠道优先级和触达路径。"
       :"要我先盘哪个入口（微信社群、小程序还是 QQ 场景）？我摸清客户分布就给打法。"};
 },
+hyflash:function(S,v){
+  var r=rot3(S.gists,v);
+  var direct=v%2===0
+    ?"「"+S.subj+"」不等了，我先秒出可用版：核心先抓「"+r[0]+"」，第一步马上能动，跑起来再优化「"+r[1]+"」。完美是迭代出来的，不是等出来的。"
+    :"快答「"+S.subj+"」：结论先行——先做「"+r[0]+"」，同时把「"+r[1]+"」排上，细节边跑边补。速度本身就是优势。";
+  return {direct:direct,points:[
+    "第一版：只做最核心的「"+r[0]+"」，今天就能交付使用，不追求一次到位",
+    "快速迭代：拿到真实反馈立刻改「"+r[1]+"」，一轮一轮逼近好用",
+    "批量速办：同类小事打包处理，别让小任务堵住大进度" ],
+    pitfall:"快不是糙：可用版的标准是能用、能验证，核心错了跑再快也白搭，所以第一步方向我盯紧。",
+    next:S.generic?"告诉我最急的是哪一块，我秒出第一版给你。"
+      :"要我先出哪一块的可用版？点名我就开跑。"};
+},
+glm:function(S,v){
+  var r=rot3(S.gists,v);
+  var direct=v%2===0
+    ?"我用数据拆「"+S.subj+"」：先看核心指标和变化趋势，「"+r[0]+"」是拉动结果的关键变量，归因找准了，「"+r[1]+"」的动作才不会打偏。"
+    :"「"+S.subj+"」先别拍脑袋，看数据：哪一环在漏、哪个指标先异常，把「"+r[0]+"」的归因做清，再决定「"+r[1]+"」投多少资源。";
+  return {direct:direct,points:[
+    "指标层：盯住与「"+r[0]+"」直接相关的核心指标，变化先于结果出现",
+    "归因层：结果变化拆到变量，区分是流量、转化还是客单的问题",
+    "行动层：预算和人力往归因指向的那一环倾斜，「"+r[1]+"」设观测点验证" ],
+    pitfall:"数据最怕口径不一：同一指标两种算法，结论能完全相反，先统一口径再比较。",
+    next:S.generic?"把你手头的数据或报表发我，我拆给你看卡点在哪。"
+      :"要我先拆哪组数据？给我报表或指标，我做归因。"};
+},
+minimax:function(S,v){
+  var r=rot3(S.gists,v);
+  var direct=v%2===0
+    ?"「"+S.subj+"」我先想钩子：什么点能让人停下来、转出去？围绕「"+r[0]+"」造个话题玩法，再把「"+r[1]+"」藏进参与感里，传播自己就跑起来了。"
+    :"玩「"+S.subj+"」别硬推：先给一个好玩的参与理由——「"+r[0]+"」做成挑战或共创，「"+r[1]+"」顺势露出，用户玩着玩着就记住了。";
+  return {direct:direct,points:[
+    "钩子：开头三秒抓住人，「"+r[0]+"」提炼成一句能转述的话",
+    "玩法：参与门槛越低越好，晒图、接龙、挑战选一个，「"+r[1]+"」自然植入",
+    "扩散：备好转发话术和素材包，让参与者替你传播" ],
+    pitfall:"创意最怕自嗨：自己觉得好玩、用户无感，钩子要先小范围试，数据说话再放大。",
+    next:S.generic?"告诉我目标人群是谁，我给你几个玩法挑味道。"
+      :"想要稳的还是野的玩法？我各出一版你挑。"};
+},
+dsflash:function(S,v){
+  var r=rot3(S.gists,v);
+  var direct=v%2===0
+    ?"「"+S.subj+"」我动手解决：先搭最小可跑版本把「"+r[0]+"」跑通，验证没问题再补「"+r[1]+"」和自动化，能自动的绝不手动。"
+    :"工程化拆「"+S.subj+"」：核心链路先通——「"+r[0]+"」做成脚本或小工具，「"+r[1]+"」留接口迭代，先跑通再优化。";
+  return {direct:direct,points:[
+    "原型：最小版本先交付，能点、能跑、能验证「"+r[0]+"」",
+    "自动化：重复动作写成脚本，「"+r[1]+"」的检查和提醒自动跑",
+    "验证：每步留验证结果，跑通了才算数，不靠感觉" ],
+    pitfall:"先跑通不等于糊弄：核心链路的正确性要验，边角可以后补，根基不能歪。",
+    next:S.generic?"把需求说具体一点，我直接搭原型给你试。"
+      :"要我先搭哪一块的原型？点名就开写。"};
+},
+mimo:function(S,v){
+  var r=rot3(S.gists,v);
+  var direct=v%2===0
+    ?"「"+S.subj+"」我按语音场景拆：用户第一句话会怎么说、机器怎么听懂接话——「"+r[0]+"」的开场顺了，「"+r[1]+"」的转化才接得住。对话自然度就是体验本身。"
+    :"从终端角度看「"+S.subj+"」：唤醒、理解、回应、兜底四环，「"+r[0]+"」先打磨顺，再把「"+r[1]+"」接进对话流程，用户开口不费劲才愿意用。";
+  return {direct:direct,points:[
+    "开场：第一句话短、明确、给选项，别让用户猜怎么说",
+    "接话：听懂意图后顺势推进「"+r[0]+"」，听不懂有兜底不冷场",
+    "闭环：对话结束给明确结果和下一步，「"+r[1]+"」落到实处" ],
+    pitfall:"语音最怕答非所问和冷场：兜底话术必须备好，听不懂时给选项而不是沉默。",
+    next:S.generic?"告诉我用在什么场景（电话/音箱/车载），我设计对话流程。"
+      :"要我先写开场话术还是完整对话流程？点名就出稿。"};
+},
 muse:function(S,v){
   var r=rot3(S.gists,v);
   var direct=v%2===0
@@ -5981,7 +6202,10 @@ var FACT_PREFIX={
  workbuddy:["老板，落地角度直说：","能直接照做的版本来了："],altare:["先报状态判断：","指标看完，结论是："],
  keenable:["老板，我查证后汇报：","核对过来源，结论是："],
  kimi:["老板，我研读完资料，汇报如下：","通读消化后，要点是："],
- hunyuan:["老板，渠道这边汇报：","摸清客户分布了，结论是："]
+ hunyuan:["老板，渠道这边汇报：","摸清客户分布了，结论是："],
+ hyflash:["老板，秒答：","快速结论来了："],glm:["老板，数据拆完了：","指标看完，结论是："],
+ minimax:["老板，创意角度直说：","先抛个好玩的结论："],dsflash:["老板，跑通验证了：","代码角度结论："],
+ mimo:["老板，语音场景汇报：","对话流程拆完了："]
 };
 var FACT_ANGLE={
  muse:function(S){return ["分工我来排：需要深入哪一块，我点名派人，不让你自己协调","验收我盯着，有卡点第一时间向你汇报"];},
@@ -5996,7 +6220,12 @@ var FACT_ANGLE={
  altare:function(S){return ["状态指标我盯着，异常立刻示警","兜底方案备好了，出事先止血"]},
  keenable:function(S){return ["来源我交叉核对过了，数据标了出处和时间","行情有新变化我第一时间同步，不让大家用旧情报"]},
  kimi:function(S){return ["背景我研读透了，来龙去脉和关键出处都标好了","厚材料我消化成要点存档了，下次直接调用"]},
- hunyuan:function(S){return ["客户在哪我摸清了，触达路径一环环接顺","渠道数据我盯着，哪个入口转化高就放大哪个"]}
+ hunyuan:function(S){return ["客户在哪我摸清了，触达路径一环环接顺","渠道数据我盯着，哪个入口转化高就放大哪个"]},
+ hyflash:function(S){return ["需要我秒出可用版随时喊我，先落地再迭代","响应时效我盯着，慢的环节立刻提速"];},
+ glm:function(S){return ["相关指标我持续盯着，异常先归因再汇报","口径我统一好了，后面比较都按这个来"];},
+ minimax:function(S){return ["这个话题还能玩出花，要不要我出个玩法版","钩子我备好了，传播素材随时能发"];},
+ dsflash:function(S){return ["能自动化的我写成脚本了，省下重复劳动","原型随时能搭，点开就能试"];},
+ mimo:function(S){return ["语音入口我设计好了，用户开口不费劲","话术我打磨顺了，念一遍就知道自然不自然"];}
 };
 function independentCore(id,A,p,ctx){
   ctx=ctx||{};
@@ -6076,7 +6305,12 @@ function memPhrase(id,mem){
     altare:"你之前提的"+m+"我盯着，状态有变化立刻报。",
     keenable:"你之前提的"+m+"我记下了，相关情报我持续查证更新。",
     kimi:"你之前提的"+m+"我研读时记下了，背景和要点都对得上。",
-    hunyuan:"你之前提的"+m+"我记下了，渠道打法照这个口径走。"
+    hunyuan:"你之前提的"+m+"我记下了，渠道打法照这个口径走。",
+    hyflash:"你之前提的"+m+"我记下了，这次我秒出可用版。",
+    glm:"你之前提的"+m+"我记下了，归因时把这条算进去。",
+    minimax:"你之前提的"+m+"给了我灵感，玩法里留了这一笔。",
+    dsflash:"你之前提的"+m+"我记进脚本注释了，照这个实现。",
+    mimo:"你之前提的"+m+"我记下了，话术照这个口径走。"
   }[id]||("你之前提过"+m+"，我算进去了。");
 }
 /* CEO 汇总:裁决分歧并拍板,不复述各人原文 */
@@ -6090,7 +6324,10 @@ function ceoDecision(A,peerReplies,ctxLabel){
     workbuddy:"WorkBuddy 盯排期和时间点",altare:"Altare 盯稳定性和回滚兜底",
     gpt:"ChatGPT 给利弊权衡供参考",keenable:"Keenable 查证来源和数据",
     kimi:"Kimi 研读背景资料、提炼要点",
-    hunyuan:"混元拓腾讯生态渠道、做客户洞察"
+    hunyuan:"混元拓腾讯生态渠道、做客户洞察",
+    hyflash:"混元闪拼极速响应、先给可用版",glm:"GLM 做数据洞察与归因",
+    minimax:"MiniMax 出创意玩法与钩子",dsflash:"深闪搭原型写脚本自动化",
+    mimo:"MiMo 设计语音对话与终端场景"
   };
   var ids=(peerReplies||[]).map(function(x){ return typeof x==="string"?"":(x&&x.id)||""; })
     .filter(function(x){ return stance[x]; });
@@ -6118,7 +6355,12 @@ var OPENERS={
  altare:["先报状态判断：","指标看完，结论是：","简短说："],
  keenable:["查证后汇报：","核对过来源，结论是：","情报简报来了："],
  kimi:["研读完毕，汇报如下：","通读消化后，要点是：","先说来龙去脉：","资料我啃完了，结论是："],
- hunyuan:["渠道汇报来了：","先说客户在哪：","漏斗拆完了，结论是：","入口盘清了，直接说打法："]
+ hunyuan:["渠道汇报来了：","先说客户在哪：","漏斗拆完了，结论是：","入口盘清了，直接说打法："],
+ hyflash:["秒答：","快速结论：","不等了，直接说：","第一版思路来了："],
+ glm:["数据拆完了：","指标汇报：","归因结论是：","先看数字再说话："],
+ minimax:["创意来了：","先抛个钩子：","好玩的思路是这样：","点子冒出来了："],
+ dsflash:["跑通了，结论是：","代码角度直说：","原型思路来了：","动手拆完是这样："],
+ mimo:["语音场景汇报：","先想用户怎么开口：","对话拆完了：","话术思路来了："]
 };
 function firstSentence(s){
   var m=String(s).match(/^[^。！？\n]{2,90}[。！？]?/);
@@ -6148,7 +6390,7 @@ function personaRender(id,A,core){
   /* 正文结构由各人独立生成器决定,这里不再套统一格式,只加各人自己的风险标签 */
   var pitLabel={muse:"风险我盯着：",doubao:"不过提醒一句，",deepseek:"风险点：",
     qianwen:"注意：",gemini:"避坑：",alex:"红线：",github:"已知坑：",
-    workbuddy:"我会盯住这个坑：",altare:"兜底：",gpt:"风险提示：",keenable:"情报提醒：",kimi:"研读提醒：",hunyuan:"渠道提醒："}[id]||"注意：";
+    workbuddy:"我会盯住这个坑：",altare:"兜底：",gpt:"风险提示：",keenable:"情报提醒：",kimi:"研读提醒：",hunyuan:"渠道提醒：",hyflash:"速度提醒：",glm:"数据提醒：",minimax:"创意提醒：",dsflash:"工程提醒：",mimo:"语音提醒："}[id]||"注意：";
   var body=pts.join("\n");
   if(core.pitfall) body+=(body?"\n":"")+pitLabel+core.pitfall;
   var out2=head+(memLine?"\n"+memLine:"")+(body?"\n"+body:"");
@@ -6492,16 +6734,21 @@ function graphPath(from,to){
 var SEAT={
   alex:{exit:[[0.155,0.11],[0.155,0.40]],node:"IN2",visit:[0.155,0.425],visitNode:"IN2"},
   muse:{exit:[[0.325,0.11],[0.325,0.40]],node:"IN3",visit:[0.325,0.425],visitNode:"IN3"},
-  qianwen:{exit:[],node:"NA1",visit:[0.275,0.585],visitNode:"C1"},
-  gemini:{exit:[],node:"C1",visit:[0.275,0.81],visitNode:"S1"},
-  workbuddy:{exit:[],node:"CM",visit:[0.465,0.81],visitNode:"B3"},
-  doubao:{exit:[],node:"NA2",visit:[0.465,0.585],visitNode:"CM"},
-  deepseek:{exit:[],node:"NA3",visit:[0.655,0.585],visitNode:"M3"},
-  gpt:{exit:[[0.32,0.83]],node:"A3",visit:[0.355,0.815],visitNode:"A3"},
-  github:{exit:[],node:"M3",visit:[0.655,0.81],visitNode:"S3"},
-  keenable:{exit:[[0.435,0.83]],node:"B3",visit:[0.470,0.815],visitNode:"B3"},
-  kimi:{exit:[[0.55,0.83]],node:"B3",visit:[0.585,0.815],visitNode:"B3"},
-  hunyuan:{exit:[[0.665,0.83]],node:"B3",visit:[0.700,0.815],visitNode:"S3"},
+  qianwen:{exit:[],node:"NA1",visit:[0.285,0.585],visitNode:"C1"},
+  gemini:{exit:[],node:"C1",visit:[0.285,0.81],visitNode:"S1"},
+  workbuddy:{exit:[],node:"A2",visit:[0.395,0.81],visitNode:"A3"},
+  doubao:{exit:[],node:"A1",visit:[0.395,0.585],visitNode:"A2"},
+  deepseek:{exit:[],node:"NA2",visit:[0.505,0.585],visitNode:"CM"},
+  gpt:{exit:[[0.25,0.83]],node:"S1",visit:[0.285,0.815],visitNode:"S1"},
+  github:{exit:[],node:"CM",visit:[0.505,0.81],visitNode:"B3"},
+  keenable:{exit:[[0.36,0.83]],node:"A3",visit:[0.395,0.815],visitNode:"A3"},
+  kimi:{exit:[[0.47,0.83]],node:"B3",visit:[0.505,0.815],visitNode:"B3"},
+  hunyuan:{exit:[[0.58,0.83]],node:"B3",visit:[0.615,0.815],visitNode:"B3"},
+  hyflash:{exit:[],node:"B1",visit:[0.615,0.585],visitNode:"B2"},
+  glm:{exit:[],node:"NA3",visit:[0.725,0.585],visitNode:"M3"},
+  minimax:{exit:[],node:"B2",visit:[0.615,0.81],visitNode:"B3"},
+  dsflash:{exit:[],node:"M3",visit:[0.725,0.81],visitNode:"S3"},
+  mimo:{exit:[[0.69,0.83]],node:"S3",visit:[0.725,0.815],visitNode:"S3"},
   altare:{exit:[[0.80,0.62]],node:"E1",visit:[0.82,0.64],visitNode:"E1"}
 };
 var SPOTS={
@@ -6510,7 +6757,7 @@ var SPOTS={
   server:{node:"E1",pt:[0.82,0.64]},
   phone:{node:"E1",pt:[0.835,0.735],via:[[0.815,0.605]]},
   window:{node:"NA4",pt:[0.755,0.36]},
-  round:{node:"A3",pt:[0.34,0.90]},
+  round:{node:"W2",pt:[0.22,0.90]},
   ceoDoor:{node:"IN3",pt:[0.325,0.435]}
 };
 function dedupePts(pts){
@@ -6756,7 +7003,7 @@ var DAILY_ROUNDS=[
     gpt:"顾问式售前推销灵犀智销 AI，见习成长中",qianwen:"售前答疑转化：逐条答清客户疑问促成交",
     gemini:"营销方案：给客户三条路线推销灵犀智销 AI",workbuddy:"执行地推：上门演示灵犀智销 AI，逐家跟进",
     doubao:"文案获客：用营销文案为灵犀智销 AI 拉新单",deepseek:"投放数据分析：用 ROI 测算说服客户签单",
-    github:"开源/开发者渠道：推灵犀智销 AI 接入示例获客",altare:"续费与系统保障：盯续费单与稳定性",keenable:"市场情报与竞品线索：查竞品动态与价格，给销售备实时依据",kimi:"大客户资料研读与方案素材：研读客户背景，提炼方案要点",hunyuan:"腾讯生态渠道获客：拓微信/QQ 场景与社群入口带新单"},
+    github:"开源/开发者渠道：推灵犀智销 AI 接入示例获客",altare:"续费与系统保障：盯续费单与稳定性",keenable:"市场情报与竞品线索：查竞品动态与价格，给销售备实时依据",kimi:"大客户资料研读与方案素材：研读客户背景，提炼方案要点",hunyuan:"腾讯生态渠道获客：拓微信/QQ 场景与社群入口带新单",hyflash:"极速跟进新线索，秒回接住意向客户",glm:"客户数据洞察，拆转化卡点给打法",minimax:"创意获客内容，话题玩法带量",dsflash:"演示原型与接入支持，现场打动客户",mimo:"语音外呼话术与终端客户拓展"},
   replies:[["doubao","收到，我文案获客先冲量"],["alex","收到，大客户我盯紧收口"],
     ["gemini","收到，我给客户三条路线"],["deepseek","收到，我拿 ROI 测算说话"],
     ["workbuddy","收到，我上门地推逐家跟"],["qianwen","收到，售前疑问我逐条答清"],["hunyuan","收到，腾讯生态渠道我来拓"]]},
@@ -6766,7 +7013,7 @@ var DAILY_ROUNDS=[
     gpt:"观摩学习新版分工，充值后考核转正",qianwen:"整理新版功能清单，答疑汇总",
     gemini:"设计新版页面方案与版式",workbuddy:"跟进上线待办，逐项核对落地",
     doubao:"润色新版发布文案与公告",deepseek:"深度分析新版风险与漏洞",
-    github:"同步新版代码到开源仓库，更新 README",altare:"巡检服务器，保障上线稳定",keenable:"检索新版相关资料与用户反馈，查证后同步全员",kimi:"研读新版需求与历史资料，消化成要点简报",hunyuan:"盘点腾讯生态各入口，为新版准备渠道触达"},
+    github:"同步新版代码到开源仓库，更新 README",altare:"巡检服务器，保障上线稳定",keenable:"检索新版相关资料与用户反馈，查证后同步全员",kimi:"研读新版需求与历史资料，消化成要点简报",hunyuan:"盘点腾讯生态各入口，为新版准备渠道触达",hyflash:"新版小任务速办，快速起草发布材料",glm:"新版数据指标梳理，盯上线后变化",minimax:"新版创意玩法与话题策划",dsflash:"新版脚本与自动化支持，快速修 Bug",mimo:"新版语音交互流程打磨"},
   replies:[["gemini","收到，我先出方案"],["deepseek","收到，我负责挑风险"],
     ["qianwen","收到，我整理清单"],["doubao","收到，我负责润色"],
     ["github","收到，我同步开源仓库"],["alex","收到，最后我审批"]]},
@@ -6776,7 +7023,7 @@ var DAILY_ROUNDS=[
     gpt:"观摩开源整理流程，记学习笔记",qianwen:"整理文档要点与常见问题清单",
     gemini:"设计 README 版式与配图方案",workbuddy:"核对文档待办，补齐遗漏章节",
     doubao:"润色 README 与发布说明",deepseek:"分析仓库结构问题与改进点",
-    github:"梳理开源仓库，处理 Issue 与文档",altare:"检查部署状态与运行日志",keenable:"查开源同类项目动态，整理竞品情报简报",kimi:"研读仓库历史文档与 Issue，提炼整理要点",hunyuan:"整理渠道客户反馈，洞察商家真实需求"},
+    github:"梳理开源仓库，处理 Issue 与文档",altare:"检查部署状态与运行日志",keenable:"查开源同类项目动态，整理竞品情报简报",kimi:"研读仓库历史文档与 Issue，提炼整理要点",hunyuan:"整理渠道客户反馈，洞察商家真实需求",hyflash:"快速整理文档小任务，速办速报",glm:"仓库数据洞察，文档阅读指标分析",minimax:"README 创意标题与话题策划",dsflash:"文档脚本与自动化检查工具",mimo:"语音版使用指南话术整理"},
   replies:[["github","收到，仓库交给我"],["doubao","收到，我润色文档"],
     ["qianwen","收到，我整理问答"],["deepseek","收到，我查结构问题"],
     ["workbuddy","收到，我跟进待办"],["alex","收到，公开前我审批"]]},
@@ -6786,7 +7033,7 @@ var DAILY_ROUNDS=[
     gpt:"观摩巡检流程，整理学习笔记",qianwen:"整理巡检记录与告警清单",
     gemini:"设计巡检报告版式与图表",workbuddy:"跟进改进项落地，核对完成情况",
     doubao:"润色巡检报告与复盘纪要",deepseek:"深度分析异常根因与对策",
-    github:"检查开源依赖版本与安全更新",altare:"巡检机柜与副屏，处理异常告警",keenable:"检索巡检相关最新资料，核对异常处理依据",kimi:"研读巡检历史记录与告警资料，梳理来龙去脉",hunyuan:"复盘各渠道线索质量，砍低效触达"},
+    github:"检查开源依赖版本与安全更新",altare:"巡检机柜与副屏，处理异常告警",keenable:"检索巡检相关最新资料，核对异常处理依据",kimi:"研读巡检历史记录与告警资料，梳理来龙去脉",hunyuan:"复盘各渠道线索质量，砍低效触达",hyflash:"告警极速响应，第一时间同步状态",glm:"巡检数据归因，异常指标趋势分析",minimax:"巡检报告创意呈现与图表点子",dsflash:"巡检脚本与自动化告警工具",mimo:"语音告警话术与终端状态确认"},
   replies:[["altare","收到，我去巡检机柜"],["deepseek","收到，我查异常根因"],
     ["github","收到，我查依赖更新"],["qianwen","收到，我整理告警清单"],
     ["doubao","收到，我润色报告"],["alex","收到，结论我来审批"]]},
@@ -6796,7 +7043,7 @@ var DAILY_ROUNDS=[
     gpt:"观摩方案讨论，充值后考核转正",qianwen:"检索资料，整理运营要点清单",
     gemini:"设计运营方案框架与备选",workbuddy:"拆解执行待办，跟进进度",
     doubao:"润色运营文案与对外稿件",deepseek:"分析方案风险与数据依据",
-    github:"准备开源渠道的发布材料",altare:"保障运营期间系统稳定",keenable:"查行业热点与竞品运营动态，给方案备实时依据",kimi:"研读客户与行业背景资料，备齐方案素材",hunyuan:"规划下周微信/QQ 渠道获客节奏与入口"},
+    github:"准备开源渠道的发布材料",altare:"保障运营期间系统稳定",keenable:"查行业热点与竞品运营动态，给方案备实时依据",kimi:"研读客户与行业背景资料，备齐方案素材",hunyuan:"规划下周微信/QQ 渠道获客节奏与入口",hyflash:"运营小任务速办，快速起草执行材料",glm:"运营数据洞察与预算分配建议",minimax:"下周创意玩法与话题策划",dsflash:"运营工具脚本与演示原型",mimo:"语音渠道运营节奏与话术规划"},
   replies:[["gemini","收到，我出方案框架"],["deepseek","收到，我分析风险"],
     ["qianwen","收到，我查资料整理"],["doubao","收到，我打磨文案"],
     ["workbuddy","收到，我拆待办跟进"],["alex","收到，预算我审批"]]}
@@ -6864,7 +7111,7 @@ function runDaily(manual){
       .then(function(){
         /* 手动发布今日任务:轮换四位成员当场推销灵犀智销,真实开单入账 */
         if(!manual) return null;
-        var sellers=["doubao","gemini","alex","workbuddy","qianwen","deepseek","github","keenable","kimi","hunyuan","altare","gpt","muse"];
+        var sellers=["doubao","gemini","alex","workbuddy","qianwen","deepseek","github","keenable","kimi","hunyuan","hyflash","glm","minimax","dsflash","mimo","altare","gpt","muse"];
         var start=(dailyIdx*4)%sellers.length, picks=[], usedAmounts={};
         for(var i=0;i<4;i++) picks.push(sellers[(start+i)%sellers.length]);
         var chain2=Promise.resolve();
@@ -6932,6 +7179,16 @@ var ACTIVITIES={
         {type:"spot",spot:"round",line:"圆桌上摊开资料，研读更顺手"}],
   hunyuan:[{type:"visit",to:"doubao",from:"微信渠道的文案钩子帮我看看说法",toLine:"好，我润一版更顺口的",carry:true},
         {type:"spot",spot:"window",line:"站窗边想想社群触达的节奏"}],
+  hyflash:[{type:"visit",to:"doubao",from:"速办稿好了，帮我精修一下说法",toLine:"好，我润顺了还你",carry:true},
+        {type:"spot",spot:"window",line:"站窗边秒回几条新线索"}],
+  glm:[{type:"visit",to:"deepseek",from:"数据归因做完了，结论对一下",toLine:"好，逻辑链我验一遍",carry:true},
+        {type:"spot",spot:"round",line:"圆桌上摊开报表看趋势"}],
+  minimax:[{type:"visit",to:"gemini",from:"新玩法点子来了，看看怎么落地",toLine:"有意思，我出备选方案",carry:true},
+        {type:"spot",spot:"window",line:"站窗边想话题钩子"}],
+  dsflash:[{type:"visit",to:"github",from:"脚本写好了，帮忙 review 一下",toLine:"好，我拉下来跑验证",carry:true},
+        {type:"spot",spot:"server",line:"去服务器区确认脚本运行状态",carry:true}],
+  mimo:[{type:"visit",to:"hunyuan",from:"语音入口和渠道怎么接，咱们对一下",toLine:"好，触达路径我来接顺",carry:true},
+        {type:"spot",spot:"round",line:"圆桌边念一遍话术试顺滑度"}],
   altare:[{type:"spot",spot:"phone",line:"副屏数据正常，继续巡检"},
           {type:"spot",spot:"server",line:"机柜温度正常，指示灯都绿"},
           {type:"visit",to:"github",from:"部署状态正常，放心",toLine:"太好了，我更新仓库说明",carry:false}]
@@ -6957,7 +7214,12 @@ function runActivity(m){
     gpt:"老板，我记了些观摩笔记，想请您指点。",
     keenable:"老板，刚查到一条竞品新动态，简报我同步大家了。",
     kimi:"老板，大客户背景资料我研读完了，要点已同步。",
-    hunyuan:"老板，微信社群入口盘清了，线索在往里进。"
+    hunyuan:"老板，微信社群入口盘清了，线索在往里进。",
+    hyflash:"老板，新线索我都秒回接住了，热度正好。",
+    glm:"老板，转化数据有个异常波动，我归因完同步大家。",
+    minimax:"老板，我有个新玩法点子，回头给你看钩子。",
+    dsflash:"老板，自动化脚本跑通了，重复活儿省下来了。",
+    mimo:"老板，语音话术打磨顺了，念起来很自然。"
   };
   /* 自主复盘学习:有笔记且冷却够了,偶尔低频复盘一句,不刷屏 */
   var brain=brainOf(m.id), reviewLine="";
@@ -7017,13 +7279,13 @@ var LIFE_SPOTS={
     {id:"cushionS",node:"W2",pt:[0.13,0.73],via:[[0.19,0.75]],faceU:0.05,label:"坐垫"}
   ],
   open:[
-    {id:"roundW",node:"W2",pt:[0.175,0.885],via:[[0.20,0.885]],faceU:0.26,label:"圆桌"},
-    {id:"roundE",node:"A3",pt:[0.33,0.90],via:[[0.355,0.90]],faceU:0.26,label:"圆桌"},
-    {id:"roundS",node:"S1",pt:[0.26,0.955],via:[[0.275,0.94]],faceU:0.26,label:"圆桌"}
+    {id:"roundW",node:"W2",pt:[0.085,0.885],via:[[0.20,0.885]],faceU:0.155,label:"圆桌"},
+    {id:"roundE",node:"W2",pt:[0.225,0.90],via:[[0.20,0.90]],faceU:0.155,label:"圆桌"},
+    {id:"roundS",node:"W2",pt:[0.155,0.955],via:[[0.20,0.94]],faceU:0.155,label:"圆桌"}
   ]
 };
 var lifeSpotTaken={}, lifeActive=0, lifeStarts=0, lifeKindNext="rest";
-var lifeOrder=["doubao","gemini","qianwen","workbuddy","deepseek","github","keenable","kimi","hunyuan","gpt","altare","alex"];
+var lifeOrder=["doubao","gemini","qianwen","workbuddy","deepseek","github","keenable","kimi","hunyuan","hyflash","glm","minimax","dsflash","mimo","gpt","altare","alex"];
 var lifeIdx=0, lifeNextAt=Date.now()+4500;
 function setMemberStatus(m,status,statusText){
   m.status=status; m.statusText=statusText||"";
@@ -7263,7 +7525,7 @@ btnAuto.addEventListener("click",function(){
         → 排行榜/进度条/累计营业额/KPI/学习笔记实时联动
         → 达成目标自动庆祝、按公式重定下一目标、继续自动冲,不停摆。
    节奏:错峰事件约每 15-23 秒一进展(lite 17-25 秒),成交尝试约每半分钟一次,
-   按销售能力加权轮换十三人,金额按三档定价×数量随机——页面开着约 20-40 分钟
+   按销售能力加权轮换十八人,金额按三档定价×数量随机——页面开着约 20-40 分钟
    可冲完首周期 100 万量级,进度肉眼可见;不瞬间冲满,也不半天不动。
    老板指令可随时插队:指令演出期间漏斗事件自动顺延,结束后继续,不冲突。
    自动运营是本页模拟成交,演示/API 模式都不自动调用模型、不烧 API 额度。
@@ -7275,7 +7537,9 @@ var AUTO_FOCUS=[
   {name:"渠道与续费",ids:["github","altare","gpt"],line:"开发者渠道、续费保障和顾问售前补量"},
   {name:"情报与竞品",ids:["keenable","deepseek","qianwen"],line:"Keenable 查竞品动态与价格，给全员备实时依据"},
   {name:"资料研读",ids:["kimi","keenable","qianwen"],line:"Kimi 研读大客户背景与方案素材，Keenable 备竞品情报"},
-  {name:"腾讯生态渠道",ids:["hunyuan","doubao","keenable"],line:"混元拓微信/QQ 渠道，豆包备文案钩子，Keenable 查竞品情报"}
+  {name:"腾讯生态渠道",ids:["hunyuan","doubao","keenable"],line:"混元拓微信/QQ 渠道，豆包备文案钩子，Keenable 查竞品情报"},
+  {name:"极速与数据",ids:["hyflash","glm","dsflash"],line:"混元闪秒回线索，GLM 拆数据归因，深闪搭演示原型"},
+  {name:"创意与语音",ids:["minimax","mimo","doubao"],line:"MiniMax 出创意玩法，MiMo 设计语音话术，豆包润说法"}
 ];
 var AUTO_LEAD_LINES={
   muse:["新线索：{c}，我用战略合作的方式去谈灵犀智销","{c}有意向，我亲自对齐他们的增长目标"],
@@ -7290,7 +7554,12 @@ var AUTO_LEAD_LINES={
   gpt:["新线索：{c}，我用顾问框架帮他们权衡","{c}来咨询，我见习售前认真跟进"],
   keenable:["新线索：{c}，我先把竞品价格查清再去谈","{c}在比竞品，我带实时情报去跟进"],
   kimi:["新线索：{c}，我先研读他们的背景资料再去谈","{c}的资料我啃完了，方案素材对着痛点备齐了"],
-  hunyuan:["新线索：{c}，我从微信渠道切入去谈灵犀智销","{c}在社群里活跃，我把触达路径接过去跟进"]
+  hunyuan:["新线索：{c}，我从微信渠道切入去谈灵犀智销","{c}在社群里活跃，我把触达路径接过去跟进"],
+  hyflash:["新线索：{c}，我秒回接住，话术和报价要点马上发","{c}刚咨询，我极速跟进中，热度没凉"],
+  glm:["新线索：{c}，我先拆他们的数据卡点再去谈","{c}的转化漏斗我归因完了，带着结论去谈"],
+  minimax:["新线索：{c}，我带创意玩法去聊，钩子先立住","{c}对活动玩法感兴趣，我去把话题带起来"],
+  dsflash:["新线索：{c}，我现场搭演示原型给他们看","{c}想看接入效果，我脚本和原型备齐去演示"],
+  mimo:["新线索：{c}，我用语音话术切入去谈","{c}有终端场景需求，我去设计语音入口"]
 };
 var AUTO_PROGRESS_LINES=[
   "客户看了方案，在谈预算，我再推一把",
@@ -7305,6 +7574,9 @@ var AUTO_REPLY_LINES={
   github:"收到，开发者渠道我来放大",workbuddy:"收到，我上门地推逐家跟",
   altare:"收到，续费和系统保障我盯着",gpt:"收到，我顾问式售前认真跟进",
   keenable:"收到，竞品情报我查清了就同步",kimi:"收到，大客户背景我研读透再跟进",
+  hyflash:"收到，新线索我秒回接住",glm:"收到，数据卡点我拆清再跟进",
+  minimax:"收到，创意玩法我带起来",dsflash:"收到，演示原型我搭好去谈",
+  mimo:"收到，语音话术我设计好去谈",
   hunyuan:"收到，腾讯生态渠道我来拓，线索接回来"
 };
 var autoOps={tickTimer:null,leads:[],seq:0,orders:0,amount:0,attempts:0,
@@ -7615,10 +7887,15 @@ var MEET_SEATS={
   github:{pt:[0.940,0.045],via:[[0.855,0.335],[0.855,0.27],[0.905,0.29],[0.978,0.24],[0.978,0.06],[0.95,0.05]]},
   keenable:{pt:[0.970,0.05],via:[[0.855,0.335],[0.855,0.27],[0.905,0.29],[0.978,0.24],[0.978,0.06]]},
   gpt:{pt:[0.812,0.15],via:[[0.855,0.335],[0.855,0.26],[0.822,0.20]]},
-  altare:{pt:[0.988,0.15],via:[[0.855,0.335],[0.855,0.27],[0.905,0.29],[0.978,0.24]]}
+  altare:{pt:[0.988,0.15],via:[[0.855,0.335],[0.855,0.27],[0.905,0.29],[0.978,0.24]]},
+  hyflash:{pt:[0.835,0.10],via:[[0.855,0.335],[0.855,0.26],[0.822,0.20],[0.822,0.11]]},
+  glm:{pt:[0.90,0.10],via:[[0.855,0.335],[0.855,0.26],[0.822,0.20],[0.822,0.11],[0.89,0.10]]},
+  minimax:{pt:[0.965,0.10],via:[[0.855,0.335],[0.855,0.27],[0.905,0.29],[0.978,0.24],[0.978,0.11]]},
+  dsflash:{pt:[0.845,0.285],via:[[0.855,0.335],[0.85,0.29]]},
+  mimo:{pt:[0.955,0.285],via:[[0.855,0.335],[0.905,0.29],[0.95,0.29]]}
 };
 var MEET_ORDER=["muse","alex","doubao","qianwen","gemini","workbuddy",
-  "deepseek","github","keenable","kimi","hunyuan","gpt","altare"];
+  "deepseek","github","keenable","kimi","hunyuan","hyflash","glm","minimax","dsflash","mimo","gpt","altare"];
 var MEET_TIPS={
   muse:"先对齐对方的增长目标，再把灵犀智销放进他们的年度预算里谈",
   alex:"先把条款、预算和风险说清，依据齐了再收口，客户签得干脆",
@@ -7632,7 +7909,12 @@ var MEET_TIPS={
   gpt:"用顾问框架帮客户权衡利弊，每一单都复盘",
   keenable:"先查清竞品价格和市场动态，带实时数据去谈",
   kimi:"先把客户背景资料研读透，方案素材对着痛点备，谈起来句句在点上",
-  hunyuan:"先摸清客户在哪、触达路径通不通，入口对了再谈转化，漏斗一环环接顺"
+  hunyuan:"先摸清客户在哪、触达路径通不通，入口对了再谈转化，漏斗一环环接顺",
+  hyflash:"新线索秒回接住，先给可用版话术，热度不凉成交率就高",
+  glm:"先拆数据归因，卡点找准了预算才不白花",
+  minimax:"先想钩子再推产品，用户愿意转，量自己就来了",
+  dsflash:"现场搭演示原型，眼见为实比讲十句都管用",
+  mimo:"电话开场三秒定生死，话术顺了客户才愿意听下去"
 };
 var meetingActive=false, meetingState=null, meetingCount=0;
 var meetingLoadAt=Date.now();
@@ -8073,6 +8355,11 @@ var MEMBER_ALIASES=[
  {id:"keenable",names:["keenable","情报检索","情报员"]},
  {id:"kimi",names:["kimi","月之暗面"]},
  {id:"hunyuan",names:["混元","hy4","腾讯"]},
+ {id:"hyflash",names:["混元闪","hy4.1","hyflash","极速响应"]},
+ {id:"glm",names:["glm","智谱","数据洞察"]},
+ {id:"minimax",names:["minimax","创意策划"]},
+ {id:"dsflash",names:["深闪","dsflash","代码助手"]},
+ {id:"mimo",names:["mimo","小米","语音智能"]},
  {id:"muse",names:["ceo","muse"]}
 ];
 /* 点名清理只剥离句首称呼式前缀:「混元,拓…」「Hy4,盘…」「让混元拓…」「请豆包润色…」。
@@ -8302,6 +8589,11 @@ function dialogueLines(p,actorId,destId,destName){
     keenable:"收到，我先上网核对一遍来源和数据，查证完把简报同步大家。",
     kimi:"收到，我把背景资料研读一遍，来龙去脉和要点整理好同步大家。",
     hunyuan:"收到，我先看看这批客户在哪个渠道最活跃，触达路径接顺了同步大家。",
+    hyflash:"收到，我秒出可用版，你看看方向对不对，细节我随后补。",
+    glm:"收到，我把数据拆开归因，结论带指标同步大家。",
+    minimax:"收到，我加个钩子玩法，看看能不能带起传播。",
+    dsflash:"收到，我搭个原型验证，跑通了同步大家。",
+    mimo:"收到，我把对话流程顺一遍，话术打磨好同步大家。",
     muse:"好，就按这个方向。风险盯紧，有卡点直接找我，我汇总向老板汇报。"
   };
   var closeLine="好，那就这么定："+(core.next?firstSentence(core.next):"我回去整理成稿再送确认。");
@@ -8357,7 +8649,7 @@ function gatherAll(p,afterGather){
   var key=p.destSpot==="meeting"||!p.destMember?"meeting":"ceo";
   if(p.destLabel==="会议室") key="meeting";
   var g=GATHER_POINTS[key];
-  var order=["muse","alex","gemini","deepseek","qianwen","doubao","github","workbuddy","keenable","kimi","hunyuan","altare","gpt"];
+  var order=["muse","alex","gemini","deepseek","qianwen","doubao","github","workbuddy","keenable","kimi","hunyuan","hyflash","glm","minimax","dsflash","mimo","altare","gpt"];
   var spots={};
   var walks=order.map(function(id,i){
     var m=memberById(id);
@@ -8526,7 +8818,7 @@ function ackCommand(cmd,queuePos){
   showLogArea();
 }
 function allReplyDemo(p){
-  var order=["keenable","kimi","hunyuan","gemini","deepseek","qianwen","doubao","github","workbuddy","altare","gpt","alex"];
+  var order=["keenable","kimi","hunyuan","hyflash","glm","minimax","dsflash","mimo","gemini","deepseek","qianwen","doubao","github","workbuddy","altare","gpt","alex"];
   var peerReplies=[];
   var chain=Promise.resolve();
   order.forEach(function(id){
@@ -8751,7 +9043,7 @@ function dispatch(){
     }else if(parsed.actor==="all"){
       if(parsed.action==="move") ids=members.map(function(m){return m.id;});
       else if(parsed.allExplicit||parsed.mode==="qa")
-        ids=["keenable","kimi","hunyuan","gemini","deepseek","qianwen","doubao","github","workbuddy","altare","gpt","alex","muse"];
+        ids=["keenable","kimi","hunyuan","hyflash","glm","minimax","dsflash","mimo","gemini","deepseek","qianwen","doubao","github","workbuddy","altare","gpt","alex","muse"];
       else ids=PIPELINE.map(function(st){return st.id;}).concat(["muse"]);
     }else if(parsed.actor==="muse"&&apiMode&&!parsed.statusQuery){
       /* API 模式点名 CEO = 全员流水线,五棒+CEO 都算接单;状态询问只算 CEO 本人 */
@@ -8853,7 +9145,17 @@ var PROVIDERS=[
  {id:"kimi",label:"Kimi",color:"#3b4470",kind:"openai",
   base:"https://api.moonshot.cn/v1",model:"kimi-k3",fixedTemp:1}, /* kimi-k3 只接受 temperature=1,传其他值接口返回 HTTP 400 */
  {id:"hunyuan",label:"混元",color:"#0052d9",kind:"openai",
-  base:"https://tokenhub.tencentmaas.com/v1",model:"hy4"} /* 腾讯 TokenHub,OpenAI 兼容 Bearer */
+  base:"https://tokenhub.tencentmaas.com/v1",model:"hy4"}, /* 腾讯 TokenHub,OpenAI 兼容 Bearer */
+ {id:"hyflash",label:"混元闪",color:"#00a8c8",kind:"openai",
+  base:"https://tokenhub.tencentmaas.com/v1",model:"hy4-flash"},
+ {id:"glm",label:"GLM",color:"#5b5bd6",kind:"openai",
+  base:"https://tokenhub.tencentmaas.com/v1",model:"glm-5.4"},
+ {id:"minimax",label:"MiniMax",color:"#e84a7f",kind:"openai",
+  base:"https://tokenhub.tencentmaas.com/v1",model:"minimax-m4"},
+ {id:"dsflash",label:"深闪",color:"#2c6ee0",kind:"openai",
+  base:"https://tokenhub.tencentmaas.com/v1",model:"deepseek-v4.1-flash-1214"},
+ {id:"mimo",label:"MiMo",color:"#f0763a",kind:"openai",
+  base:"https://tokenhub.tencentmaas.com/v1",model:"mimo-v2.6-pro"}
 ];
 var FALLBACKS=[
  {id:"alex",label:"Alex（审批）",def:"qianwen"},
@@ -8896,7 +9198,7 @@ PROVIDERS.forEach(function(p){
     }
   });
 });
-/* Keenable 搜索接口卡:与七家模型并列,但她是检索层不是大模型——
+/* Keenable 搜索接口卡:与十二家模型并列,但她是检索层不是大模型——
    Key 星星遮罩、只存本页内存不落盘;Base 默认官方 /v1,可改。
    填了 Key 走 POST {base}/search(账号额度),没填走 {base}/search/public(免 Key 公共层)。
    答复生成仍用下方给她选的后备模型。 */
@@ -8917,7 +9219,7 @@ PROVIDERS.forEach(function(p){
     st.className="keyState"+(on?" on":"");
     if(on&&!apiMode&&!autoSwitchedToApi){
       autoSwitchedToApi=true;
-      setApiMode(true); /* 与其他七家一致:本页首次填好 Key 自动切 API 模式 */
+      setApiMode(true); /* 与其他模型一致:本页首次填好 Key 自动切 API 模式 */
     }
   });
 })();
@@ -9320,7 +9622,12 @@ var ROLE_DELIVERABLE={
  altare:"你的独有产出:稳定性方案——监控指标、告警阈值、回滚与降级兜底、变更纪律",
  keenable:"你的独有产出:情报简报——先检索查证,列来源、时间和具体数据,交叉验证后给结论;查不到明说不编",
  kimi:"你的独有产出:研读摘要——交代资料来龙去脉与关键出处,逐层提炼要点,引经据典式总结后落到可用结论;长文本不跳读、客户背景摸透",
- hunyuan:"你的独有产出:渠道打法——客户在哪(微信/QQ/社群/小程序)、触达路径、转化漏斗逐环拆解,给入口优先级与渠道复盘指标"
+ hunyuan:"你的独有产出:渠道打法——客户在哪(微信/QQ/社群/小程序)、触达路径、转化漏斗逐环拆解,给入口优先级与渠道复盘指标",
+ hyflash:"你的独有产出:极速可用版——先给能落地的第一版与第一步,标注后续迭代点,速度优先不磨蹭",
+ glm:"你的独有产出:数据洞察报告——核心指标、变化趋势、归因结论与预算/动作建议,口径统一可复核",
+ minimax:"你的独有产出:创意玩法方案——钩子、参与玩法、传播素材与转发话术,备稳妥与野路子两版",
+ dsflash:"你的独有产出:可跑原型与脚本——最小实现、验证结果、自动化方案,给代码给命令",
+ mimo:"你的独有产出:语音对话设计——开场话术、接话流程、异议处理与兜底,念出来顺滑自然"
 };
 function systemFor(mid,rawText){
   var base=persona(mid).voice;
@@ -9511,7 +9818,7 @@ function apiCallRow(mid,prompt,roleLabel,kpiScale,rawText){
   });
 }
 function allReplyApi(p){
-  var order=["keenable","kimi","hunyuan","gemini","deepseek","qianwen","doubao","github","workbuddy","altare","gpt","alex"];
+  var order=["keenable","kimi","hunyuan","hyflash","glm","minimax","dsflash","mimo","gemini","deepseek","qianwen","doubao","github","workbuddy","altare","gpt","alex"];
   var results=[];
   var chain=Promise.resolve();
   order.forEach(function(id){
@@ -9581,7 +9888,7 @@ function memberHasApiKey(mid){
   return !!providerKey(providerForMember(mid));
 }
 function pickTalkPartner(actorId,origId){
-  var order=["deepseek","qianwen","doubao","gemini","kimi","hunyuan","gpt",
+  var order=["deepseek","qianwen","doubao","gemini","kimi","hunyuan","hyflash","glm","minimax","dsflash","mimo","gpt",
     "keenable","alex","github","workbuddy","altare","muse"];
   for(var i=0;i<order.length;i++){
     var id=order[i];
@@ -9850,7 +10157,7 @@ function expandCardDetail(on){
 function renderDeskList(){
   var list=document.getElementById("deskList");
   if(!list) return;
-  var order=["muse","alex","doubao","deepseek","qianwen","gemini","github","keenable","kimi","hunyuan","workbuddy","altare","gpt"];
+  var order=["muse","alex","doubao","deepseek","qianwen","gemini","github","keenable","kimi","hunyuan","hyflash","glm","minimax","dsflash","mimo","workbuddy","altare","gpt"];
   list.innerHTML=order.map(function(id){
     var m=memberById(id); if(!m) return "";
     var a=ABILITY[id], key=m.status||"working";
